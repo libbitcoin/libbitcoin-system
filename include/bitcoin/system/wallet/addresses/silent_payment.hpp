@@ -201,7 +201,7 @@ protected:
     static bool append(rows& out, const Transaction& tx, uint32_t position,
         bool summarize) NOEXCEPT;
 
-    /// Invoke handler(index, key) for each pay-to-taproot output.
+    /// Invoke handler(index, key) for each pay-to-taproot output, stop on true.
     template <typename Handler>
     static void for_each_output(const chain::transaction& tx,
         Handler&& handler) NOEXCEPT;

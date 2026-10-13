@@ -127,6 +127,7 @@ bool silent_payment::get_outputs(scan_outputs& out,
     for_each_output(tx, [&](uint32_t index, const ec_xonly& key) NOEXCEPT
     {
         out.push_back({ index, key });
+        return false;
     });
 
     return !out.empty();
@@ -139,6 +140,7 @@ bool silent_payment::get_outputs(scan_outputs& out,
     for_each_output(tx, [&](uint32_t index, const ec_xonly& key) NOEXCEPT
     {
         out.push_back({ index, key });
+        return false;
     });
 
     return !out.empty();
@@ -159,6 +161,7 @@ bool silent_payment::has_outputs(const view::transaction& tx) NOEXCEPT
     for_each_output(tx, [&](uint32_t, const ec_xonly&) NOEXCEPT
     {
         found = true;
+        return true;
     });
 
     return found;
@@ -529,6 +532,7 @@ bool silent_payment::append(rows& out, const Transaction& tx,
     for_each_output(tx, [&](uint32_t, const ec_xonly& key) NOEXCEPT
     {
         out.prefixes.push_back(array_cast<uint8_t, prefix_size>(key));
+        return false;
     });
 
     const auto outs = out.prefixes.size() - first;
@@ -553,7 +557,8 @@ void silent_payment::for_each_output(const transaction& tx,
         if (script::is_pay_witness_taproot_pattern(ops))
         {
             const auto data = ops.back().data().data();
-            handler(index, unsafe_array_cast<uint8_t, ec_xonly_size>(data));
+            if (handler(index, unsafe_array_cast<uint8_t, ec_xonly_size>(data)))
+                return;
         }
 
         ++index;
@@ -577,8 +582,9 @@ void silent_payment::for_each_output(const view::transaction& tx,
         }
 
         const auto script = source.read_forward<taproot_size>();
-        if (is_taproot(script))
-            handler(index, array_cast<uint8_t, ec_xonly_size, two>(script));
+        if (is_taproot(script) &&
+            handler(index, array_cast<uint8_t, ec_xonly_size, two>(script)))
+            return;
     }
 }
 
