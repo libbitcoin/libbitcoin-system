@@ -102,8 +102,8 @@ data_chunk batch_verify_(const stopper& cancel, const Batch& batch,
 LCOV_EXCL_START("Requires a gpu.")
 
 template <typename Batch, typename Verify>
-data_chunk batch_verify(const stopper& cancel, bool& used_gpu, Batch& batch,
-    Verify&& verify) NOEXCEPT
+data_chunk batch_verify(const stopper& cancel, bool& used_gpu,
+    const Batch& batch, Verify&& verify) NOEXCEPT
 {
     data_chunk results{};
     used_gpu = cuda::available() && cuda::verify(cancel, results, batch);
