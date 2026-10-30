@@ -34,8 +34,8 @@ constexpr size_t signers = 4096;
 
 struct rows
 {
-    std_vector<ecdsa::batch::correlate_t> ecdsa_correlates{};
-    std_vector<schnorr::batch::correlate_t> schnorr_correlates{};
+    std::vector<ecdsa::batch::correlate_t> ecdsa_correlates{};
+    std::vector<schnorr::batch::correlate_t> schnorr_correlates{};
     hashes digests{};
     ec_compresseds keys{};
     ec_xonlys xonlys{};
@@ -99,7 +99,7 @@ template <typename Function>
 static double seconds(Function&& function) NOEXCEPT
 {
     using duration = std::chrono::duration<double>;
-    std_array<double, repeats> times{};
+    std::array<double, repeats> times{};
     for (auto& time: times)
     {
         const auto start = std::chrono::steady_clock::now();

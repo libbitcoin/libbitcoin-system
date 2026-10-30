@@ -371,7 +371,7 @@ block_mix(rblock_t& rblock) NOEXCEPT
     // Make R working blocks (half rblock).
     // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     // [P * (R * 64)] bytes heap allocated.
-    const auto ptr = to_shared<std_array<block_t, R>>();
+    const auto ptr = to_shared<std::array<block_t, R>>();
     if (!ptr) return false;
     auto& yblock = *ptr;
     // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -390,7 +390,7 @@ block_mix(rblock_t& rblock) NOEXCEPT
     // Make R-1 working blocks.
     // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     // [P * (sub1(R) * 64)] bytes heap allocated.
-    const auto ptr = to_shared<std_array<block_t, sub1(R)>>();
+    const auto ptr = to_shared<std::array<block_t, sub1(R)>>();
     if (!ptr) return false;
     auto& yblock = *ptr;
     // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

@@ -43,9 +43,9 @@ public:
     /// Canonical code and its root decoding table.
     struct huffman
     {
-        std_array<uint16_t, add1(maximum_bits)> count{};
-        std_array<uint16_t, literal_codes> symbol{};
-        std_array<uint16_t, power2(root_bits)> table{};
+        std::array<uint16_t, add1(maximum_bits)> count{};
+        std::array<uint16_t, literal_codes> symbol{};
+        std::array<uint16_t, power2(root_bits)> table{};
     };
 
     DEFAULT_COPY_MOVE_DESTRUCT(inflater);
@@ -117,7 +117,7 @@ private:
     size_t distance_count_{};
     size_t length_count_{};
     size_t index_{};
-    std_array<uint8_t, literal_codes + distance_codes> lengths_{};
+    std::array<uint8_t, literal_codes + distance_codes> lengths_{};
     huffman code_lengths_{};
     huffman literals_{};
     huffman distances_{};

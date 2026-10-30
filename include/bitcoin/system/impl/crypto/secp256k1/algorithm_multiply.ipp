@@ -189,12 +189,12 @@ constexpr uint64_t algorithm::multiply_naf(jacobian_t<uint64_t>& r,
     const scalar_t& g, const affine_t<uint64_t>& a,
     const scalar_t& k) NOEXCEPT
 {
-    std_array<scalar_t, 4> halves{};
+    std::array<scalar_t, 4> halves{};
     split(halves[0], halves[1], g);
     split(halves[2], halves[3], k);
 
-    std_array<naf_t, 4> digits{};
-    std_array<bool, 4> negatives{};
+    std::array<naf_t, 4> digits{};
+    std::array<bool, 4> negatives{};
     size_t top{};
     for (size_t half{}; half < halves.size(); ++half)
     {
@@ -433,7 +433,7 @@ constexpr void algorithm::lookup(affine_t<Word>& r, Word entry, bool mapped,
     else
     {
         const auto entries = unpack(entry);
-        std_array<words_t<Word>, size> xs{}, ys{};
+        std::array<words_t<Word>, size> xs{}, ys{};
         for (size_t lane{}; lane < lanes<Word>; ++lane)
         {
             const auto value = possible_narrow_cast<size_t>(entries[lane]);
@@ -466,7 +466,7 @@ constexpr void algorithm::lookup(affine_t<Word>& r, Word entry, bool mapped,
 // Where Secret every entry is read and entry is taken by mask.
 template <bool Secret, size_t Size, typename Word>
 constexpr void algorithm::lookup(affine_t<Word>& r,
-    const std_array<affine_t<Word>, Size>& table, Word offset,
+    const std::array<affine_t<Word>, Size>& table, Word offset,
     Word negative) NOEXCEPT
 {
     constexpr auto size = array_count<field_t<Word>>;

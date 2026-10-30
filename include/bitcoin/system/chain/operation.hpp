@@ -200,7 +200,7 @@ private:
     bool underflow_;
 };
 
-typedef std_vector<operation> operations;
+typedef std::vector<operation> operations;
 
 } // namespace chain
 } // namespace system

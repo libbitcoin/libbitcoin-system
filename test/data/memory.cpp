@@ -163,7 +163,7 @@ BC_AUTO_TEST_CASE(memory__to_non_const_raw_ptr__always__equals_parameter)
 
 // to_shareds
 
-using test_shareds_ptr = std::shared_ptr<std_vector<std::shared_ptr<const type>>>;
+using test_shareds_ptr = std::shared_ptr<std::vector<std::shared_ptr<const type>>>;
 
 BC_AUTO_TEST_CASE(memory__to_shareds1__empty__empty)
 {
@@ -173,7 +173,7 @@ BC_AUTO_TEST_CASE(memory__to_shareds1__empty__empty)
 
 BC_AUTO_TEST_CASE(memory__to_shareds1__non_empty__expected)
 {
-    const test_shareds_ptr ptr = to_shareds<type>(std_vector<type>{ {}, { 1, 2 } });
+    const test_shareds_ptr ptr = to_shareds<type>(std::vector<type>{ {}, { 1, 2 } });
     BC_REQUIRE_EQUAL(ptr->size(), 2u);
     BC_REQUIRE_EQUAL(ptr->at(0)->left, 0);
     BC_REQUIRE_EQUAL(ptr->at(0)->right, type::expected);
@@ -183,7 +183,7 @@ BC_AUTO_TEST_CASE(memory__to_shareds1__non_empty__expected)
 
 BC_AUTO_TEST_CASE(memory__to_shareds1__non_empty__source_emptied)
 {
-    auto instance = std_vector<type>{ {}, { 1, 2 } };
+    auto instance = std::vector<type>{ {}, { 1, 2 } };
     const test_shareds_ptr ptr = to_shareds<type>(std::move(instance));
     BC_REQUIRE_EQUAL(ptr->size(), 2u);
     BC_REQUIRE(instance.empty());
@@ -191,14 +191,14 @@ BC_AUTO_TEST_CASE(memory__to_shareds1__non_empty__source_emptied)
 
 BC_AUTO_TEST_CASE(memory__to_shareds2__empty__empty)
 {
-    const auto instance = std_vector<type>{};
+    const auto instance = std::vector<type>{};
     const test_shareds_ptr ptr = to_shareds<type>(instance);
     BC_REQUIRE(ptr->empty());
 }
 
 BC_AUTO_TEST_CASE(memory__to_shareds2__non_empty__expected)
 {
-    const auto instance = std_vector<type>{ {}, { 1, 2 } };
+    const auto instance = std::vector<type>{ {}, { 1, 2 } };
     const test_shareds_ptr ptr = to_shareds<type>(instance);
     BC_REQUIRE_EQUAL(ptr->size(), 2u);
     BC_REQUIRE_EQUAL(ptr->at(0)->left, 0);
@@ -306,7 +306,7 @@ BC_AUTO_TEST_CASE(memory__to_allocated__test_resource_values_non_pmr_vector_push
 
 BC_AUTO_TEST_CASE(memory__to_allocated__test_resource_empty_vector__cascading_allocations)
 {
-    using pmr_vector_type = std_vector<type>;
+    using pmr_vector_type = std::vector<type>;
     using test_shared_vector_ptr = std::shared_ptr<const pmr_vector_type>;
 
     test::reporting_arena<false> resource{};

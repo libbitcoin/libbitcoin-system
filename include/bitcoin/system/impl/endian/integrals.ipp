@@ -39,7 +39,7 @@ namespace system {
 template <size_t Offset, typename Byte, size_t Size, typename Integral,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
-constexpr void to_big(std_array<Byte, Size>& data, Integral value) NOEXCEPT
+constexpr void to_big(std::array<Byte, Size>& data, Integral value) NOEXCEPT
 {
     BC_PUSH_WARNING(NO_ARRAY_INDEXING)
     if constexpr (sizeof(Integral) == sizeof(uint64_t))
@@ -78,7 +78,7 @@ constexpr void to_big(std_array<Byte, Size>& data, Integral value) NOEXCEPT
 template <size_t Offset, typename Byte, size_t Size, typename Integral,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
-constexpr void to_little(std_array<Byte, Size>& data, Integral value) NOEXCEPT
+constexpr void to_little(std::array<Byte, Size>& data, Integral value) NOEXCEPT
 {
     BC_PUSH_WARNING(NO_ARRAY_INDEXING)
     if constexpr (sizeof(Integral) == sizeof(uint64_t))
@@ -121,7 +121,7 @@ template <size_t Offset, typename Integral, typename Byte, size_t Size,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
 constexpr void from_big(Integral& value,
-    const std_array<Byte, Size>& data) NOEXCEPT
+    const std::array<Byte, Size>& data) NOEXCEPT
 {
     BC_PUSH_WARNING(NO_ARRAY_INDEXING)
     if constexpr (sizeof(Integral) == sizeof(uint64_t))
@@ -164,7 +164,7 @@ template <size_t Offset, typename Integral, typename Byte, size_t Size,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
 constexpr void from_little(Integral& value,
-    const std_array<Byte, Size>& data) NOEXCEPT
+    const std::array<Byte, Size>& data) NOEXCEPT
 {
     BC_PUSH_WARNING(NO_ARRAY_INDEXING)
     if constexpr (sizeof(Integral) == sizeof(uint64_t))
@@ -209,7 +209,7 @@ constexpr void from_little(Integral& value,
 template<typename Integral, size_t Offset, typename Byte, size_t Size,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
-constexpr Integral from_big(const std_array<Byte, Size>& data) NOEXCEPT
+constexpr Integral from_big(const std::array<Byte, Size>& data) NOEXCEPT
 {
     Integral out{};
     from_big<Offset>(out, data);
@@ -219,7 +219,7 @@ constexpr Integral from_big(const std_array<Byte, Size>& data) NOEXCEPT
 template<typename Integral, size_t Offset, typename Byte, size_t Size,
     if_one_byte<Byte>,
     if_integral_integer<Integral>>
-constexpr Integral from_little(const std_array<Byte, Size>& data) NOEXCEPT
+constexpr Integral from_little(const std::array<Byte, Size>& data) NOEXCEPT
 {
     Integral out{};
     from_little<Offset>(out, data);
@@ -254,7 +254,7 @@ constexpr data_array<sizeof(Integral)> to_little(Integral value) NOEXCEPT
 template<place1, typename Byte, size_t Size,
     if_one_byte<Byte >>
 constexpr unsigned_type<Size> from_big(
-    const std_array<Byte, Size>& data) NOEXCEPT
+    const std::array<Byte, Size>& data) NOEXCEPT
 {
     unsigned_type<Size> out{};
     from_big<zero>(out, data);
@@ -264,7 +264,7 @@ constexpr unsigned_type<Size> from_big(
 template<place1, typename Byte, size_t Size,
     if_one_byte<Byte>>
 constexpr unsigned_type<Size> from_little(
-    const std_array<Byte, Size>& data) NOEXCEPT
+    const std::array<Byte, Size>& data) NOEXCEPT
 {
     unsigned_type<Size> out{};
     from_little<zero>(out, data);

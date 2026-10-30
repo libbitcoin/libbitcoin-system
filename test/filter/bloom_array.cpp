@@ -68,11 +68,11 @@ static uint64_t to_entropy(size_t index)
 }
 
 // The entropies of [first, first + count).
-static std_vector<uint64_t> to_entropies(size_t first, size_t count)
+static std::vector<uint64_t> to_entropies(size_t first, size_t count)
 {
-    std_vector<size_t> indexes(count);
+    std::vector<size_t> indexes(count);
     std::iota(indexes.begin(), indexes.end(), first);
-    std_vector<uint64_t> entropies(count);
+    std::vector<uint64_t> entropies(count);
     std::ranges::transform(indexes, entropies.begin(), to_entropy);
 
     return entropies;

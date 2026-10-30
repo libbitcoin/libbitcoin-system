@@ -61,7 +61,6 @@ typedef std::shared_ptr<const quarter_hash> quarter_hash_cptr;
 typedef std::shared_ptr<const half_hash> half_hash_cptr;
 typedef std::shared_ptr<const mini_hash> mini_hash_cptr;
 
-/// Hashes are not pmr types, preserves constexpr.
 typedef std::vector<hash_digest> hashes;
 
 /// Null-valued common hashes.

@@ -28,7 +28,7 @@ struct ipv4_vector
     ipv4::bytes_type bytes;
 };
 
-const std_vector<ipv4_vector> valid_ipv4
+const std::vector<ipv4_vector> valid_ipv4
 {
     { "0.0.0.0", { 0, 0, 0, 0 } },
     { "127.0.0.1", { 127, 0, 0, 1 } },
@@ -37,7 +37,7 @@ const std_vector<ipv4_vector> valid_ipv4
     { "255.255.255.255", { 255, 255, 255, 255 } }
 };
 
-const std_vector<std::string> invalid_ipv4
+const std::vector<std::string> invalid_ipv4
 {
     "",
     ".",

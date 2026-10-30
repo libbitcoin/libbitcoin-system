@@ -26,7 +26,7 @@
 namespace libbitcoin {
 namespace system {
 
-typedef std_vector<uint11_t> base2048_chunk;
+typedef std::vector<uint11_t> base2048_chunk;
 
 // Encoding used by both BIP39 and Electrum mnemonics.
 // Dictionaries are unicode lower case and nfkd normalized.

@@ -33,31 +33,18 @@ namespace libbitcoin {
 /// ---------------------------------------------------------------------------
 /// is_same_type (is_same_v) and is_signed (is_signed_v) aliased in typelets.
 
-/// std_array aliased because MSVS highlights `array` as a reserved word.
-template <typename Type, size_t Size>
-using std_array = std::array<Type, Size>;
-
-/// std_array aligned to its element, as clang-cl under-aligns std::array of
+/// std::array aligned to its element, as clang-cl under-aligns std::array of
 /// vectors (MSVC STL declares std::array under pragma pack). Alignment is
 /// requested only for over-aligned elements, as requested alignment alters
 /// msvc x86 argument passing.
 template <typename Type, size_t Size,
     bool = (alignof(Type) > alignof(std::max_align_t))>
 struct aligned_array
-  : std_array<Type, Size> {};
+  : std::array<Type, Size> {};
 
 template <typename Type, size_t Size>
 struct alignas(Type) aligned_array<Type, Size, true>
-  : std_array<Type, Size> {};
-
-/// std_vector aliased to allow seamless conditional allocator usage.
-/// Default area is applied by default, so remains globally relocatable.
-/// Some library code requires default allocator vectors, so these are
-/// retained but thus not usable with utilities that accept std_vector. As
-/// string and other containers are not widely used in high performance
-/// scenarios requiring performant memory allocation, they are not specialized.
-template <typename Type>
-using std_vector = std::vector<Type /*, allocator<Type>*/>;
+  : std::array<Type, Size> {};
 
 /// Const and non-const reference wrappers.
 template <typename Type>
@@ -320,11 +307,11 @@ namespace std
 {
 template <typename Type, size_t Size, bool Aligned>
 struct tuple_size<libbitcoin::aligned_array<Type, Size, Aligned>>
-  : tuple_size<libbitcoin::std_array<Type, Size>> {};
+  : tuple_size<std::array<Type, Size>> {};
 
 template <size_t Index, typename Type, size_t Size, bool Aligned>
 struct tuple_element<Index, libbitcoin::aligned_array<Type, Size, Aligned>>
-  : tuple_element<Index, libbitcoin::std_array<Type, Size>> {};
+  : tuple_element<Index, std::array<Type, Size>> {};
 } // namespace std
 
 #endif

@@ -37,12 +37,12 @@ namespace system {
 template <size_t Offset = zero, typename Byte, size_t Size, typename Integral,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-constexpr void to_big(std_array<Byte, Size>& data, Integral value) NOEXCEPT;
+constexpr void to_big(std::array<Byte, Size>& data, Integral value) NOEXCEPT;
 
 template <size_t Offset = zero, typename Byte, size_t Size, typename Integral,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-constexpr void to_little(std_array<Byte, Size>& data, Integral value) NOEXCEPT;
+constexpr void to_little(std::array<Byte, Size>& data, Integral value) NOEXCEPT;
 
 /// from_big/from_little (by reference, implicit, offsettable).
 /// ---------------------------------------------------------------------------
@@ -51,13 +51,13 @@ template <size_t Offset = zero, typename Integral, typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
 constexpr void from_big(Integral& value,
-    const std_array<Byte, Size>& data) NOEXCEPT;
+    const std::array<Byte, Size>& data) NOEXCEPT;
 
 template <size_t Offset = zero, typename Integral, typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
 constexpr void from_little(Integral& value,
-    const std_array<Byte, Size>& data) NOEXCEPT;
+    const std::array<Byte, Size>& data) NOEXCEPT;
 
 /// from_big/from_little (by value, explicit, offsettable).
 /// ---------------------------------------------------------------------------
@@ -65,12 +65,12 @@ constexpr void from_little(Integral& value,
 template<typename Integral, size_t Offset = zero, typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-constexpr Integral from_big(const std_array<Byte, Size>& data) NOEXCEPT;
+constexpr Integral from_big(const std::array<Byte, Size>& data) NOEXCEPT;
 
 template<typename Integral, size_t Offset = zero, typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-constexpr Integral from_little(const std_array<Byte, Size>& data) NOEXCEPT;
+constexpr Integral from_little(const std::array<Byte, Size>& data) NOEXCEPT;
 
 /// to_big/to_little (by value, implicit).
 /// ---------------------------------------------------------------------------
@@ -89,12 +89,12 @@ constexpr data_array<sizeof(Integral)> to_little(Integral value) NOEXCEPT;
 template<place1 = place1{}, typename Byte, size_t Size,
     if_one_byte<Byte> = true>
 constexpr unsigned_type<Size> from_big(
-    const std_array<Byte, Size>& data) NOEXCEPT;
+    const std::array<Byte, Size>& data) NOEXCEPT;
 
 template<place1 = place1{}, typename Byte, size_t Size,
     if_one_byte<Byte> = true>
 constexpr unsigned_type<Size> from_little(
-    const std_array<Byte, Size>& data) NOEXCEPT;
+    const std::array<Byte, Size>& data) NOEXCEPT;
 
 } // namespace system
 } // namespace libbitcoin

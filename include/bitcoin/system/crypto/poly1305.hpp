@@ -58,7 +58,7 @@ protected:
     static constexpr size_t limb_count = 5;
 
     template <typename Word>
-    using limbs_t = std_array<Word, limb_count>;
+    using limbs_t = std::array<Word, limb_count>;
 
     /// The number of concurrent blocks computed by an extended word.
     template <typename xWord>
@@ -66,7 +66,7 @@ protected:
 
     /// The ascending scalar powers of r, one for each lane.
     template <typename xWord>
-    using ladder_t = std_array<limbs_t<uint64_t>, lanes<xWord>>;
+    using ladder_t = std::array<limbs_t<uint64_t>, lanes<xWord>>;
 
     /// multiplication
     /// -----------------------------------------------------------------------
@@ -113,7 +113,7 @@ protected:
 private:
     limbs_t<uint32_t> r_{};
     limbs_t<uint32_t> h_{};
-    std_array<uint32_t, 4> pad_{};
+    std::array<uint32_t, 4> pad_{};
     data_array<block_size> buffer_{};
     size_t offset_{};
 };

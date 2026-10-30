@@ -81,7 +81,7 @@ struct vectors
     ec_signatures ecdsas{};
     ec_signatures canonicals{};
     ec_signatures schnorrs{};
-    std_vector<affine> points{};
+    std::vector<affine> points{};
 };
 
 static const vectors& signed_vectors() NOEXCEPT
@@ -169,7 +169,7 @@ static void report_lanes(const std::string& name) NOEXCEPT
 
         accessor::affine_t<xWord> points{};
         accessor::scalars_t<xWord> lefts{}, rights{};
-        std_array<std_array<uint64_t, lanes>, 5> x{}, y{};
+        std::array<std::array<uint64_t, lanes>, 5> x{}, y{};
         for (size_t lane{}; lane < lanes; ++lane)
         {
             lefts[lane] = left;
@@ -435,8 +435,8 @@ static batched::link link_of(size_t row) NOEXCEPT
 BC_AUTO_TEST_CASE(secp256k1_performance__verify__batch_wrappers)
 {
     const auto& in = signed_vectors();
-    std_vector<ecdsa::batch::correlate_t> ecdsa_correlates(count);
-    std_vector<schnorr::batch::correlate_t> schnorr_correlates(count);
+    std::vector<ecdsa::batch::correlate_t> ecdsa_correlates(count);
+    std::vector<schnorr::batch::correlate_t> schnorr_correlates(count);
     for (size_t row{}; row < count; ++row)
     {
         ecdsa_correlates[row] = { link_of(row), 0, 0 };

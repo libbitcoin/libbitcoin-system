@@ -216,7 +216,7 @@ TEMPLATE
 consteval typename CLASS::digest_t CLASS::
 empty_single() NOEXCEPT
 {
-    return Algorithm::hash(std_array<block_t, zero>{});
+    return Algorithm::hash(std::array<block_t, zero>{});
 }
 
 TEMPLATE
@@ -224,7 +224,7 @@ consteval typename CLASS::digest_t CLASS::
 empty_double() NOEXCEPT
 {
     static_assert(half_size == digest_size);
-    return Algorithm::double_hash(std_array<block_t, zero>{});
+    return Algorithm::double_hash(std::array<block_t, zero>{});
 }
 
 // constructors

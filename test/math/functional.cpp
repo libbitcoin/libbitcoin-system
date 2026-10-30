@@ -78,7 +78,7 @@ static_assert(f::any(0x80_u8));
 // gather
 // ----------------------------------------------------------------------------
 
-constexpr std_array<uint64_t, 4> table{ 100, 101, 102, 103 };
+constexpr std::array<uint64_t, 4> table{ 100, 101, 102, 103 };
 static_assert(f::gather(table.data(), 0_u64) == 100_u64);
 static_assert(f::gather(table.data(), 3_u64) == 103_u64);
 

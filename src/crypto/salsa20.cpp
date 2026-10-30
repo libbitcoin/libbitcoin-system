@@ -36,7 +36,7 @@ BC_PUSH_WARNING(NO_USE_OF_SPAN)
 BC_PUSH_WARNING(NO_ARRAY_INDEXING)
 BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 
-constexpr std_array<uint32_t, 4> sigma
+constexpr std::array<uint32_t, 4> sigma
 {
     0x61707865_u32, 0x3320646e_u32, 0x79622d32_u32, 0x6b206574_u32
 };

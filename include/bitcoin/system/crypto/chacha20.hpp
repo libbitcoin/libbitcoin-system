@@ -62,8 +62,8 @@ protected:
     /// State is sixteen words, over integral or extended integral words, latter
     /// computing one block per 32 bit lane.
     static constexpr size_t state_words = 16;
-    typedef std_array<uint32_t, 8> keys_t;
-    typedef std_array<uint32_t, 3> nonce_t;
+    typedef std::array<uint32_t, 8> keys_t;
+    typedef std::array<uint32_t, 3> nonce_t;
 
     template <typename Word>
     using state_t = aligned_array<Word, state_words>;
@@ -103,7 +103,7 @@ protected:
     static xWord counters(uint32_t counter) NOEXCEPT;
 
     template <typename xWord>
-    using rows_t = std_array<xWord, lanes<xWord>>;
+    using rows_t = std::array<xWord, lanes<xWord>>;
 
     template <size_t Index, typename xWord>
     static void interleave32(rows_t<xWord>& to,

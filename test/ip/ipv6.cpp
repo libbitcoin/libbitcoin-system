@@ -29,7 +29,7 @@ struct ipv6_vector
 };
 
 // rfc4291 2.2 and rfc5952 4 examples, with canonical text (rfc5952).
-const std_vector<ipv6_vector> valid_ipv6
+const std::vector<ipv6_vector> valid_ipv6
 {
     { "2001:DB8:0:0:8:800:200C:417A", "2001:db8::8:800:200c:417a" },
     { "2001:DB8::8:800:200C:417A", "2001:db8::8:800:200c:417a" },
@@ -59,7 +59,7 @@ const std_vector<ipv6_vector> valid_ipv6
     { "42:42::42:42", "42:42::42:42" }
 };
 
-const std_vector<std::string> invalid_ipv6
+const std::vector<std::string> invalid_ipv6
 {
     "",
     ":",

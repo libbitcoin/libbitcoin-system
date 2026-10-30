@@ -283,7 +283,7 @@ BC_AUTO_TEST_CASE(descriptor__signings__origin_pkh__origin_derivation)
     BC_REQUIRE_EQUAL(derived.size(), 1u);
     BC_REQUIRE_EQUAL(derived.front().origin.fingerprint, 0xefbeadde_u32);
 
-    const std_vector<uint32_t> path{ 0x80000001_u32, 2_u32 };
+    const std::vector<uint32_t> path{ 0x80000001_u32, 2_u32 };
     BC_REQUIRE(derived.front().origin.path == path);
 }
 
@@ -319,7 +319,7 @@ BC_AUTO_TEST_CASE(descriptor__signings__ranged_xpub__own_origin_with_index)
     const auto fingerprint = from_little_endian<uint32_t>(hash);
     BC_REQUIRE_EQUAL(origin.fingerprint, fingerprint);
 
-    const std_vector<uint32_t> path{ 1_u32, 7_u32 };
+    const std::vector<uint32_t> path{ 1_u32, 7_u32 };
     BC_REQUIRE(origin.path == path);
 }
 

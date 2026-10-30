@@ -31,33 +31,33 @@ namespace system {
 /// Private key:
 static constexpr size_t ec_secret_size = 32;
 typedef data_array<ec_secret_size> ec_secret;
-typedef std_vector<ec_secret> ec_secrets;
+typedef std::vector<ec_secret> ec_secrets;
 
 /// Compressed ECDSA public key:
 static constexpr size_t ec_compressed_size = 33;
 typedef data_array<ec_compressed_size> ec_compressed;
-typedef std_vector<ec_compressed> ec_compresseds;
+typedef std::vector<ec_compressed> ec_compresseds;
 
 /// Uncompressed ECDSA public key:
 static constexpr size_t ec_uncompressed_size = 65;
 typedef data_array<ec_uncompressed_size> ec_uncompressed;
-typedef std_vector<ec_uncompressed> ec_uncompresseds;
+typedef std::vector<ec_uncompressed> ec_uncompresseds;
 
 /// X-only Schnorr public key:
 static constexpr size_t ec_xonly_size = 32;
 typedef data_array<ec_xonly_size> ec_xonly;
-typedef std_vector<ec_xonly> ec_xonlys;
+typedef std::vector<ec_xonly> ec_xonlys;
 
 /// ElligatorSwift encoded public key:
 static constexpr size_t ec_ellswift_size = 64;
 typedef data_array<ec_ellswift_size> ec_ellswift;
-typedef std_vector<ec_ellswift> ec_ellswifts;
+typedef std::vector<ec_ellswift> ec_ellswifts;
 
 // Parsed ECDSA signature (r then s, each as four native 64 bit words, least
 // significant first) or BIP340 Schnorr signature:
 static constexpr size_t ec_signature_size = 64;
 typedef data_array<ec_signature_size> ec_signature;
-typedef std_vector<ec_signature> ec_signatures;
+typedef std::vector<ec_signature> ec_signatures;
 
 // DER encoded signature:
 static constexpr size_t max_der_signature_size = 72;
@@ -67,7 +67,7 @@ typedef data_chunk der_signature;
 static constexpr size_t min_endorsement_size = 9;
 static constexpr size_t max_endorsement_size = 73;
 typedef data_chunk endorsement;
-typedef std_vector<endorsement> endorsements;
+typedef std::vector<endorsement> endorsements;
 
 /// Sign byte values for ec public keys:
 static constexpr uint8_t ec_even_sign = 2;

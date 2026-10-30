@@ -227,7 +227,7 @@ public:
     mutable iterator offset;
 };
 
-typedef std_vector<script> scripts;
+typedef std::vector<script> scripts;
 
 } // namespace chain
 } // namespace system

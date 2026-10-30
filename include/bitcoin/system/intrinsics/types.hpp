@@ -23,7 +23,7 @@
 #include <bitcoin/system/math/math.hpp>
 
 // xint types are always defined, though must be mocked when not aliased.
-#define MOCK_TYPE(bits) std_array<uint8_t, bytes<bits>>
+#define MOCK_TYPE(bits) std::array<uint8_t, bytes<bits>>
 
 // Intrinsic headers declare at global scope, so cannot be namespace-included.
 #if defined(HAVE_NEON)

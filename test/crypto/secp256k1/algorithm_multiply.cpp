@@ -539,7 +539,7 @@ BC_AUTO_TEST_CASE(secp256k1_algorithm_multiply__naf__window__expected)
 // multiscalar
 // ----------------------------------------------------------------------------
 
-using terms = std_vector<accessor::term_t>;
+using terms = std::vector<accessor::term_t>;
 
 constexpr scalar small1{ 0x123456789abcdef0, 0x0fedcba987654321, 0, 0 };
 constexpr scalar small2{ 0xfedcba9876543210, 0xffffffffffffffff, 3, 0 };
@@ -581,7 +581,7 @@ struct random_row
     affine point{};
 };
 
-static bool random_rows(std_vector<random_row>& rows, size_t seed,
+static bool random_rows(std::vector<random_row>& rows, size_t seed,
     size_t count) NOEXCEPT
 {
     rows.resize(count);
@@ -606,7 +606,7 @@ static bool random_rows(std_vector<random_row>& rows, size_t seed,
 // Products by sparse windows and by buckets agree with those by bits.
 static bool is_consistent(size_t rounds) NOEXCEPT
 {
-    std_vector<random_row> rows{};
+    std::vector<random_row> rows{};
     if (!random_rows(rows, 0, rounds))
         return false;
 
@@ -647,10 +647,10 @@ using xjacobian = accessor::jacobian_t<xWord>;
 template <typename xWord>
 constexpr auto lanes = capacity<xWord, uint64_t>;
 
-using fields = std_array<field, 8>;
-using affines = std_array<affine, 8>;
-using scalars = std_array<scalar, 8>;
-using masks = std_array<uint64_t, 8>;
+using fields = std::array<field, 8>;
+using affines = std::array<affine, 8>;
+using scalars = std::array<scalar, 8>;
+using masks = std::array<uint64_t, 8>;
 
 [[maybe_unused]] static const scalars left_scalars
 {
@@ -825,7 +825,7 @@ BC_AUTO_TEST_CASE(secp256k1_algorithm_multiply__multiply__lanes__match_integral)
 
 template <size_t Lane, typename xWord>
 static bool lane_matches(const xjacobian<xWord>& out, xWord lane_faults,
-    const std_vector<random_row>& rows) NOEXCEPT
+    const std::vector<random_row>& rows) NOEXCEPT
 {
     if (is_nonzero(f::get<uint64_t, Lane>(lane_faults)))
         return false;
@@ -836,7 +836,7 @@ static bool lane_matches(const xjacobian<xWord>& out, xWord lane_faults,
 
 template <typename xWord>
 static bool lanes_match(const xjacobian<xWord>& out, xWord lane_faults,
-    const std_vector<random_row>& rows) NOEXCEPT
+    const std::vector<random_row>& rows) NOEXCEPT
 {
     auto match = lane_matches<0>(out, lane_faults, rows) &&
         lane_matches<1>(out, lane_faults, rows);
@@ -862,7 +862,7 @@ static bool is_lanes_consistent(size_t rounds) NOEXCEPT
     {
         for (size_t round{}; round < rounds; ++round)
         {
-            std_vector<random_row> rows{};
+            std::vector<random_row> rows{};
             if (!random_rows(rows, round * 8, 8))
                 return false;
 

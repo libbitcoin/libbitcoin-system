@@ -56,7 +56,7 @@ constexpr data_array<64> plain = base16_array("6bc1bee22e409f96e93d7e117393172aa
 
 // Lane and pass boundaries of native (8, 16, 32 block) and bitsliced
 // (4, 8, 16, 32 block) passes, with remainders.
-constexpr std_array<size_t, 24> sizes
+constexpr std::array<size_t, 24> sizes
 {
     0, 1, 15, 16, 17, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 575, 576, 577, 1023, 1024, 1025, 1100
 };
@@ -70,7 +70,7 @@ struct block_vector
 };
 
 // fips197 (appendix C) and sp800-38a (F.1.1, F.1.5).
-const std_vector<block_vector<16>> aes128_vectors
+const std::vector<block_vector<16>> aes128_vectors
 {
     { base16_array("000102030405060708090a0b0c0d0e0f"), base16_array("00112233445566778899aabbccddeeff"), base16_array("69c4e0d86a7b0430d8cdb78070b4c55a") },
     { key128, base16_array("6bc1bee22e409f96e93d7e117393172a"), base16_array("3ad77bb40d7a3660a89ecaf32466ef97") },
@@ -79,7 +79,7 @@ const std_vector<block_vector<16>> aes128_vectors
     { key128, base16_array("f69f2445df4f9b17ad2b417be66c3710"), base16_array("7b0c785e27e8ad3f8223207104725dd4") }
 };
 
-const std_vector<block_vector<32>> aes256_vectors
+const std::vector<block_vector<32>> aes256_vectors
 {
     { base16_array("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"), base16_array("00112233445566778899aabbccddeeff"), base16_array("8ea2b7ca516745bfeafc49904b496089") },
     { key256, base16_array("6bc1bee22e409f96e93d7e117393172a"), base16_array("f3eed1bdb5d2a03c064b5a7e3db181f8") },
@@ -301,7 +301,7 @@ BC_AUTO_TEST_CASE(aes__ctr__sizes__variants_agree)
 BC_AUTO_TEST_CASE(aes__ctr__unaligned__variants_agree)
 {
     constexpr auto initial = base16_array("000102030405060708090a0bfffffff0");
-    constexpr std_array<size_t, 5> offsets{ 1, 5, 16, 32, 48 };
+    constexpr std::array<size_t, 5> offsets{ 1, 5, 16, 32, 48 };
     alignas(64) data_array<sizes.back() + 64> data{};
     alignas(64) data_array<sizes.back() + 64> out{};
     chacha20{ key256 }.stream(data);

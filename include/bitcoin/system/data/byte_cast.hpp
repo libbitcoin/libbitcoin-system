@@ -41,21 +41,21 @@ namespace system {
 template <typename Byte = uint8_t, typename Integral,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-inline std_array<Byte, sizeof(Integral)>&
+inline std::array<Byte, sizeof(Integral)>&
 byte_cast(Integral& value) NOEXCEPT;
 
 /// Cast const integral& to const byte array& with byte length of the integral.
 template <typename Byte = uint8_t, typename Integral,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-inline const std_array<Byte, sizeof(Integral)>&
+inline const std::array<Byte, sizeof(Integral)>&
 byte_cast(const Integral& value) NOEXCEPT;
 
 /// Cast integral&& to byte array with byte length of the integral.
 template <typename Byte = uint8_t, typename Integral,
     if_one_byte<Byte> = true,
     if_integral_integer<Integral> = true>
-inline std_array<Byte, sizeof(Integral)>
+inline std::array<Byte, sizeof(Integral)>
 byte_cast(Integral&& value) NOEXCEPT;
 
 /// Cast array& of Byte to same-sized Integral&.
@@ -67,21 +67,21 @@ template <typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_size<Size> = true>
 inline unsigned_type<Size>&
-byte_cast(std_array<Byte, Size>& bytes) NOEXCEPT;
+byte_cast(std::array<Byte, Size>& bytes) NOEXCEPT;
 
 /// Cast const byte array& to const unsigned integral& of same byte length.
 template <typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_size<Size> = true>
 inline const unsigned_type<Size>&
-byte_cast(const std_array<Byte, Size>& bytes) NOEXCEPT;
+byte_cast(const std::array<Byte, Size>& bytes) NOEXCEPT;
 
 /// Cast byte array&& to unsigned integral of same byte length.
 template <typename Byte, size_t Size,
     if_one_byte<Byte> = true,
     if_integral_size<Size> = true>
 inline unsigned_type<Size>
-byte_cast(std_array<Byte, Size>&& bytes) NOEXCEPT;
+byte_cast(std::array<Byte, Size>&& bytes) NOEXCEPT;
 
 /// Cast Byte* to Integral&.
 /// ---------------------------------------------------------------------------

@@ -65,11 +65,11 @@ namespace system {
 
 /// Generate array sequence from [0..sub1(Size)] of Integer.
 template<typename Integer, size_t Size>
-consteval std_array<Integer, Size> to_sequence() NOEXCEPT;
+consteval std::array<Integer, Size> to_sequence() NOEXCEPT;
 
 /// Non-function alias for to_sequence().
 template <typename Integer, size_t Size>
-constexpr std_array<Integer, Size> sequence = to_sequence<Integer, Size>();
+constexpr std::array<Integer, Size> sequence = to_sequence<Integer, Size>();
 
 /// Array casting helpers.
 /// ---------------------------------------------------------------------------
@@ -94,16 +94,16 @@ constexpr size_t proportion = (FromCount * size_of<From>()) / size_of<To>();
 /// Casting fractional portions of element T1 is precluded by "proportion".
 
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline std_array<To, proportion<Count, From, To>>&
-array_cast(std_array<From, Count>& values) NOEXCEPT;
+HOST_DEVICE inline std::array<To, proportion<Count, From, To>>&
+array_cast(std::array<From, Count>& values) NOEXCEPT;
 
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline const std_array<To, proportion<Count, From, To>>&
-array_cast(const std_array<From, Count>& values) NOEXCEPT;
+HOST_DEVICE inline const std::array<To, proportion<Count, From, To>>&
+array_cast(const std::array<From, Count>& values) NOEXCEPT;
 
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline std_array<To, proportion<Count, From, To>>
-array_cast(std_array<From, Count>&& values) NOEXCEPT;
+HOST_DEVICE inline std::array<To, proportion<Count, From, To>>
+array_cast(std::array<From, Count>&& values) NOEXCEPT;
 
 /// Cast array(T1)& to not-greater-sized array(T2, Size)&, with offsetting.
 /// ---------------------------------------------------------------------------
@@ -114,20 +114,20 @@ template <typename To, size_t ToCount, size_t FromOffset = zero, typename From,
     size_t FromCount,
     if_lesser<FromOffset, FromCount> = true,
     if_portional<ToCount, To, FromCount - FromOffset, From> = true>
-HOST_DEVICE inline std_array<To, ToCount>&
-array_cast(std_array<From, FromCount>& values) NOEXCEPT;
+HOST_DEVICE inline std::array<To, ToCount>&
+array_cast(std::array<From, FromCount>& values) NOEXCEPT;
 
 template <typename To, size_t ToCount, size_t FromOffset = zero, typename From,
     size_t FromCount,
     if_lesser<FromOffset, FromCount> = true,
     if_portional<ToCount, To, FromCount - FromOffset, From> = true>
-HOST_DEVICE inline const std_array<To, ToCount>&
-array_cast(const std_array<From, FromCount>& values) NOEXCEPT;
+HOST_DEVICE inline const std::array<To, ToCount>&
+array_cast(const std::array<From, FromCount>& values) NOEXCEPT;
 
 template <typename To, size_t ToCount, typename From, size_t FromCount,
     if_portional<ToCount, To, FromCount, From> = true>
-HOST_DEVICE inline std_array<To, ToCount>
-array_cast(std_array<From, FromCount>&& values) NOEXCEPT;
+HOST_DEVICE inline std::array<To, ToCount>
+array_cast(std::array<From, FromCount>&& values) NOEXCEPT;
 
 /// Cast Integral1* to array(Integral2)&, defaults to singleton.
 /// ---------------------------------------------------------------------------
@@ -136,13 +136,13 @@ array_cast(std_array<From, FromCount>&& values) NOEXCEPT;
 template <typename To, size_t Size = one, typename From,
     if_integral_integer<From> = true,
     if_integral_integer<To> = true>
-HOST_DEVICE inline std_array<To, Size>&
+HOST_DEVICE inline std::array<To, Size>&
 unsafe_array_cast(From* bytes) NOEXCEPT;
 
 template <typename To, size_t Size = one, typename From,
     if_integral_integer<From> = true,
     if_integral_integer<To> = true>
-HOST_DEVICE inline const std_array<To, Size>&
+HOST_DEVICE inline const std::array<To, Size>&
 unsafe_array_cast(const From* bytes) NOEXCEPT;
 
 /// Cast Integral1* to array(array(Integral2), Size)&, defaults to singleton.
@@ -152,13 +152,13 @@ unsafe_array_cast(const From* bytes) NOEXCEPT;
 template <typename To, size_t Size = one, typename From,
     if_integral_integer<From> = true,
     if_integral_array<To> = true>
-HOST_DEVICE inline std_array<To, Size>&
+HOST_DEVICE inline std::array<To, Size>&
 unsafe_array_cast(From* bytes) NOEXCEPT;
 
 template <typename To, size_t Size = one, typename From,
     if_integral_integer<From> = true,
     if_integral_array<To> = true>
-HOST_DEVICE inline const std_array<To, Size>&
+HOST_DEVICE inline const std::array<To, Size>&
 unsafe_array_cast(const From* bytes) NOEXCEPT;
 
 /// Cast Integral1* to a vector(array(Integral)&, count).
@@ -167,13 +167,13 @@ unsafe_array_cast(const From* bytes) NOEXCEPT;
 template <typename To, typename From,
     if_integral_integer<From> = true,
     if_integral_array<To> = true>
-inline std_vector<std::reference_wrapper<To>>
+inline std::vector<std::reference_wrapper<To>>
 unsafe_vector_cast(From* bytes, size_t count) NOEXCEPT;
 
 template <typename To, typename From,
     if_integral_integer<From> = true,
     if_integral_array<To> = true>
-inline std_vector<std::reference_wrapper<const To>>
+inline std::vector<std::reference_wrapper<const To>>
 unsafe_vector_cast(const From* bytes, size_t count) NOEXCEPT;
 
 } // namespace system

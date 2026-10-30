@@ -79,13 +79,13 @@ public:
     using byte_t    = uint8_t;
 
     /// Word-based types.
-    using chunk_t   = std_array<word_t, SHA::chunk_words>;
-    using words_t   = std_array<word_t, SHA::block_words>;
-    using buffer_t  = std_array<word_t, K::rounds>;
+    using chunk_t   = std::array<word_t, SHA::chunk_words>;
+    using words_t   = std::array<word_t, SHA::block_words>;
+    using buffer_t  = std::array<word_t, K::rounds>;
 
     /// Byte-based types.
     template <size_t Size>
-    using bytes_t   = std_array<byte_t, Size>;
+    using bytes_t   = std::array<byte_t, Size>;
     using quart_t   = bytes_t<to_half(SHA::chunk_words) * SHA::word_bytes>;
     using half_t    = bytes_t<SHA::chunk_words * SHA::word_bytes>;
     using block_t   = bytes_t<SHA::block_words * SHA::word_bytes>;
@@ -93,7 +93,7 @@ public:
 
     /// Collection types.
     template <size_t Size>
-    using ablocks_t = std_array<block_t, Size>;
+    using ablocks_t = std::array<block_t, Size>;
     using iblocks_t = iterable<block_t>;
     using digests_t = std::vector<digest_t>;
 
@@ -201,7 +201,7 @@ protected:
     /// Expand is multiple of buffer/state for Lane concurrent blocks.
     /// Multiple blocks are "striped" across expanded buffer in xWords.
     template <size_t Lanes, bool_if<is_valid_lanes<Lanes>> = true>
-    using xblock_t = std_array<words_t, Lanes>;
+    using xblock_t = std::array<words_t, Lanes>;
 
     template <typename xWord, if_extended<xWord> = true>
     using xbuffer_t = aligned_array<xWord, SHA::rounds>;
@@ -225,7 +225,7 @@ protected:
 
     using uint = unsigned int;
     using idigests_t = mutable_iterable<digest_t>;
-    using pad_t = std_array<word_t, subtract(SHA::block_words,
+    using pad_t = std::array<word_t, subtract(SHA::block_words,
         count_bytes / SHA::word_bytes)>;
 
     /// Functions.

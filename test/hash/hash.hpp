@@ -230,7 +230,7 @@ struct rmd128_test
     const data_array<128/8> expected;
 };
 
-const std_array<rmd128_test, rmd_test_count> rmd128_tests
+const std::array<rmd128_test, rmd_test_count> rmd128_tests
 {
     rmd128_test
     { rmd_1, base16_array("cdf26213a150dc3ecb610f18f6b38b46") },
@@ -253,7 +253,7 @@ struct rmd160_test
     const data_array<160/8> expected;
 };
 
-const std_array<rmd160_test, rmd_test_count> rmd160_tests
+const std::array<rmd160_test, rmd_test_count> rmd160_tests
 {
     rmd160_test
     { rmd_1, base16_array("9c1185a5c5e9fc54612808977ee8f548b2258d31") },
@@ -289,7 +289,7 @@ const auto sha_5 = data_chunk(1'000'000_size, to_byte('a'));
     constexpr auto alpha_count = 16'777'216_size;
     constexpr auto long_alpha_size = alpha_size * alpha_count;
     const auto alpha2 = to_array<alpha_size>("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmno");
-    const std_vector<long_hash> long_alpha(alpha_count, alpha2);
+    const std::vector<long_hash> long_alpha(alpha_count, alpha2);
     const auto long_alpha_data = pointer_cast<const uint8_t>(
         long_alpha.front().data());
     const auto sha_6 = to_chunk(
@@ -305,7 +305,7 @@ struct sha160_test
     const data_array<160/8> expected;
 };
 
-const std_array<sha160_test, sha_test_count> sha160_tests
+const std::array<sha160_test, sha_test_count> sha160_tests
 {
     sha160_test
     { sha_1, base16_array("a9993e364706816aba3e25717850c26c9cd0d89d") },
@@ -327,7 +327,7 @@ struct sha256_256_test
     const data_array<256/8> expected;
 };
 
-const std_array<sha256_256_test, sha_test_count> sha256_256_tests
+const std::array<sha256_256_test, sha_test_count> sha256_256_tests
 {
     sha256_256_test
     { sha_1, base16_array("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") },
@@ -349,7 +349,7 @@ struct sha256_224_test
     const data_array<224/8> expected;
 };
 
-const std_array<sha256_224_test, sha_test_count> sha256_224_tests
+const std::array<sha256_224_test, sha_test_count> sha256_224_tests
 {
     sha256_224_test
     { sha_1, base16_array("23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7") },
@@ -371,7 +371,7 @@ struct sha512_512_test
     const data_array<512/8> expected;
 };
 
-const std_array<sha512_512_test, sha_test_count> sha512_512_tests
+const std::array<sha512_512_test, sha_test_count> sha512_512_tests
 {
     sha512_512_test
     { sha_1, base16_array("ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f") },
@@ -393,7 +393,7 @@ struct sha512_384_test
     const data_array<384/8> expected;
 };
 
-const std_array<sha512_384_test, sha_test_count> sha512_384_tests
+const std::array<sha512_384_test, sha_test_count> sha512_384_tests
 {
     sha512_384_test
     { sha_1, base16_array("cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7") },
@@ -426,7 +426,7 @@ struct sha512_256_test
     const data_array<256/8> expected;
 };
 
-const std_array<sha512_256_test, nist_256_test_count> sha512_256_tests
+const std::array<sha512_256_test, nist_256_test_count> sha512_256_tests
 {
     sha512_256_test
     { nist_256_0, base16_array("c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a") },
@@ -457,7 +457,7 @@ struct sha512_224_test
     const data_array<224/8> expected;
 };
 
-const std_array<sha512_224_test, nist_224_test_count> sha512_224_tests
+const std::array<sha512_224_test, nist_224_test_count> sha512_224_tests
 {
     sha512_224_test
     { nist_224_0, base16_array("6ed0dd02806fa89e25de060c19d3ac86cabb87d6a0ddd05c333b84f4") },
@@ -502,7 +502,7 @@ struct hmac_sha160_test
 };
 
 // This is the subset of rfc2202 vectors in common with rfc4231.
-const std_array<hmac_sha160_test, 2> hmac_sha160_tests
+const std::array<hmac_sha160_test, 2> hmac_sha160_tests
 {
     hmac_sha160_test
     { hmac_1k, hmac_1d, base16_array("b617318655057264e28bc0b6fb378c8ef146be00") },
@@ -519,7 +519,7 @@ struct hmac_sha256_test
     const hash_digest expected;
 };
 
-const std_array<hmac_sha256_test, hmac_test_count> hmac_sha256_tests
+const std::array<hmac_sha256_test, hmac_test_count> hmac_sha256_tests
 {
     hmac_sha256_test
     { hmac_1k, hmac_1d, base16_array("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7") },
@@ -541,7 +541,7 @@ struct hmac_sha512_test
     const long_hash expected;
 };
 
-const std_array<hmac_sha512_test, hmac_test_count> hmac_sha512_tests
+const std::array<hmac_sha512_test, hmac_test_count> hmac_sha512_tests
 {
     hmac_sha512_test
     { hmac_1k, hmac_1d, base16_array("87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854") },
@@ -569,7 +569,7 @@ struct pbkd_sha160_test
     const short_hash expected;
 };
 
-const std_array<pbkd_sha160_test, 3> pbkd_sha160_tests
+const std::array<pbkd_sha160_test, 3> pbkd_sha160_tests
 {
     pbkd_sha160_test
     {
@@ -604,7 +604,7 @@ struct pbkd_sha256_test
     const long_hash expected;
 };
 
-const std_array<pbkd_sha256_test, 2> pbkd_sha256_tests
+const std::array<pbkd_sha256_test, 2> pbkd_sha256_tests
 {
     pbkd_sha256_test
     {
@@ -633,7 +633,7 @@ struct pbkd_sha512_test
     const long_hash expected;
 };
 
-const std_array<pbkd_sha512_test, 5> pbkd_sha512_tests
+const std::array<pbkd_sha512_test, 5> pbkd_sha512_tests
 {
     pbkd_sha512_test
     {
@@ -678,7 +678,7 @@ struct scrypt_hash_test
     const hash_digest expected;
 };
 
-const std_array<scrypt_hash_test, 5> scrypt_hash_tests
+const std::array<scrypt_hash_test, 5> scrypt_hash_tests
 {
     scrypt_hash_test
     {

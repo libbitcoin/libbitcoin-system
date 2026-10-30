@@ -62,7 +62,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__nullptr__false)
 // zero-size array .data is null pointer.
 BC_AUTO_TEST_CASE(flip_sink__read__empty__false)
 {
-    std_array<char, 0> to;
+    std::array<char, 0> to;
     data_chunk sink{ 0x42 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to.data(), 0), -1);
@@ -70,7 +70,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__empty__false)
 
 BC_AUTO_TEST_CASE(flip_sink__read__negative__false)
 {
-    std_array<char, 1> to{ { 0x00 } };
+    std::array<char, 1> to{ { 0x00 } };
     data_chunk sink{ 0x42 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to.data(), -1), -1);
@@ -79,7 +79,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__negative__false)
 
 BC_AUTO_TEST_CASE(flip_sink__read__past_end__expected)
 {
-    std_array<char, 1> to{ { 0x00 } };
+    std::array<char, 1> to{ { 0x00 } };
     data_chunk sink{ 0x42 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to.data(), 2), 1);
@@ -89,7 +89,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__past_end__expected)
 // This was tested with a temporary manual hack of size_type to uint8_t.
 ////BC_AUTO_TEST_CASE(flip_sink__read__overflow__expected)
 ////{
-////    std_array<char, max_uint8> to;
+////    std::array<char, max_uint8> to;
 ////    data_chunk sink(add1<int>(max_uint8), 0x42);
 ////    flip_sink<data_slab> instance(sink);
 ////    BC_REQUIRE_EQUAL(instance.read(to.data(), from.size()), max_uint8);
@@ -97,7 +97,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__past_end__expected)
 
 BC_AUTO_TEST_CASE(flip_sink__read__zero__zero)
 {
-    std_array<char, 1> to{ { 0x00 } };
+    std::array<char, 1> to{ { 0x00 } };
     data_chunk sink{ 0x42 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to.data(), 0), 0);
@@ -106,7 +106,7 @@ BC_AUTO_TEST_CASE(flip_sink__read__zero__zero)
 
 BC_AUTO_TEST_CASE(flip_sink__read__one__expected)
 {
-    std_array<char, 1> to;
+    std::array<char, 1> to;
     data_chunk sink{ 0x42 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to.data(), 1), 1);
@@ -115,10 +115,10 @@ BC_AUTO_TEST_CASE(flip_sink__read__one__expected)
 
 BC_AUTO_TEST_CASE(flip_sink__read__multiple__correct_tracking)
 {
-    std_array<char, 1> to1;
-    std_array<char, 2> to2;
-    std_array<char, 3> to3;
-    std_array<char, 42> to0;
+    std::array<char, 1> to1;
+    std::array<char, 2> to2;
+    std::array<char, 3> to3;
+    std::array<char, 42> to0;
     data_chunk sink{ 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
     flip_sink<data_slab> instance(sink);
     BC_REQUIRE_EQUAL(instance.read(to1.data(), 1), 1);
@@ -207,8 +207,8 @@ BC_AUTO_TEST_CASE(flip_sink__write__multiple__correct_tracking)
 
 BC_AUTO_TEST_CASE(flip_sink__read_write__read_first__expected)
 {
-    std_array<char, 1> to1;
-    std_array<char, 1> to2;
+    std::array<char, 1> to1;
+    std::array<char, 1> to2;
     const std::string from{ "b" };
     data_chunk sink{ 'a', 0x00, 'c' };
     flip_sink<data_slab> instance(sink);
@@ -224,7 +224,7 @@ BC_AUTO_TEST_CASE(flip_sink__read_write__read_first__expected)
 
 BC_AUTO_TEST_CASE(flip_sink__read_write__write_first__expected)
 {
-    std_array<char, 1> to;
+    std::array<char, 1> to;
     const std::string from1{ "a" };
     const std::string from2{ "c" };
     data_chunk sink{ 0x00, 'b', 0x00 };

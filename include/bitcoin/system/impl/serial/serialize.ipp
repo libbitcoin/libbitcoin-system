@@ -66,7 +66,7 @@ inline std::string serialize(const data_chunk& value,
 }
 
 template <typename Value, size_t Size>
-std::string serialize(const std_array<Value, Size>& values,
+std::string serialize(const std::array<Value, Size>& values,
     const std::string& fallback) NOEXCEPT
 {
     string_list tokens(values.size());
@@ -80,7 +80,7 @@ std::string serialize(const std_array<Value, Size>& values,
 }
 
 template <typename Value>
-std::string serialize(const std_vector<Value>& values,
+std::string serialize(const std::vector<Value>& values,
     const std::string& fallback) NOEXCEPT
 {
     string_list tokens(values.size());
@@ -125,7 +125,7 @@ std::string serialize_fixed(Float value) NOEXCEPT
     using limits = std::numeric_limits<Float>;
     constexpr auto size = to_unsigned(add1(limits::max_exponent10)) +
         fixed_decimals<Float> + two;
-    std_array<char, size> buffer{};
+    std::array<char, size> buffer{};
     const auto first = buffer.data();
     const auto last = std::next(first, size);
     const auto [end, ec] = std::to_chars(first, last, value,

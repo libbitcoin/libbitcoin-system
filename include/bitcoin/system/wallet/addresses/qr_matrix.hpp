@@ -63,7 +63,7 @@ protected:
     static void write_format(data_chunk& frame, size_t width,
         recovery_level level, size_t mask) NOEXCEPT;
     static size_t penalty(const data_chunk& modules, size_t width) NOEXCEPT;
-    static size_t penalty_runs(const std_vector<size_t>& runs) NOEXCEPT;
+    static size_t penalty_runs(const std::vector<size_t>& runs) NOEXCEPT;
 };
 
 } // namespace wallet

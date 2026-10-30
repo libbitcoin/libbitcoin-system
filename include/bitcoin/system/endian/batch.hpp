@@ -29,46 +29,46 @@ namespace system {
 
 /// Copy an array of native integral integers to big-endian.
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> to_big_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT;
+constexpr std::array<Integral, Count> to_big_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT;
 
 /// Copy an array of native integral integers to little-endian.
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> to_little_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT;
+constexpr std::array<Integral, Count> to_little_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT;
 
 /// Copy an array of big-endian integral integers to native.
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> from_big_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT;
+constexpr std::array<Integral, Count> from_big_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT;
 
 /// Copy an array of little-endian integral integers to native.
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> from_little_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT;
+constexpr std::array<Integral, Count> from_little_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT;
 
 /// Array endian conversion (return by reference).
 /// ---------------------------------------------------------------------------
 
 /// Copy an array of native integral integers to big-endian.
 template <typename Integral, size_t Count>
-constexpr void to_big_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+constexpr void to_big_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Copy an array of native integral integers to little-endian.
 template <typename Integral, size_t Count>
-constexpr void to_little_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+constexpr void to_little_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Copy an array of big-endian integral integers to native.
 template <typename Integral, size_t Count>
-constexpr void from_big_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+constexpr void from_big_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Copy an array of little-endian integral integers to native.
 template <typename Integral, size_t Count>
-constexpr void from_little_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+constexpr void from_little_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Byte array endian conversion (return by reference).
 /// ---------------------------------------------------------------------------
@@ -76,23 +76,24 @@ constexpr void from_little_endians(std_array<Integral, Count>& out,
 
 /// Copy an array of native integral integers to big-endian bytes.
 template <typename Integral, size_t Count, if_not_one_byte<Integral> = true>
-inline void to_big_endians(std_array<uint8_t, Count * sizeof(Integral)>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+inline void to_big_endians(std::array<uint8_t, Count * sizeof(Integral)>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Copy an array of native integral integers to little-endian bytes.
 template <typename Integral, size_t Count, if_not_one_byte<Integral> = true>
-inline void to_little_endians(std_array<uint8_t, Count * sizeof(Integral)>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT;
+inline void to_little_endians(
+    std::array<uint8_t, Count * sizeof(Integral)>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT;
 
 /// Copy big-endian bytes to an array of native integral integers.
 template <typename Integral, size_t Count, if_not_one_byte<Integral> = true>
-inline void from_big_endians(std_array<Integral, Count>& out,
-    const std_array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT;
+inline void from_big_endians(std::array<Integral, Count>& out,
+    const std::array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT;
 
 /// Copy little-endian bytes to an array of native integral integers.
 template <typename Integral, size_t Count, if_not_one_byte<Integral> = true>
-inline void from_little_endians(std_array<Integral, Count>& out,
-    const std_array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT;
+inline void from_little_endians(std::array<Integral, Count>& out,
+    const std::array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT;
 
 } // namespace system
 } // namespace libbitcoin

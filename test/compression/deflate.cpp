@@ -70,7 +70,7 @@ static data_chunk written(const data_chunk& data, size_t step)
 
 const auto counted = to_chunk(std::string{ "0=,1=a,2=aa,3=aaa,4=aaaa,5=aaaaa,6=aaaaab,7=aaaaabb,8=aaaaabbb,9=aaaaabbbc,10=,11=a,12=aa,13=aaa,14=aaaa,15=aaaaa,16=aaaaab,17=aaaaabb,18=aaaaabbb,19=aaaaabbbc,20=,21=a,22=aa,23=aaa,24=aaaa,25=aaaaa,26=aaaaab,27=aaaaabb,28=aaaaabbb,29=aaaaabbbc,30=,31=a,32=aa,33=aaa,34=aaaa,35=aaaaa,36=aaaaab,37=aaaaabb,38=aaaaabbb,39=aaaaabbbc,40=,41=a,42=aa,43=aaa,44=aaaa,45=aaaaa,46=aaaaab,47=aaaaabb,48=aaaaabbb,49=aaaaabbbc,50=,51=a,52=aa,53=aaa,54=aaaa,55=aaaaa,56=aaaaab,57=aaaaabb,58=aaaaabbb,59=aaaaabbbc," });
 
-const std_vector<data_chunk> round_trips
+const std::vector<data_chunk> round_trips
 {
     {},
     { 'a' },

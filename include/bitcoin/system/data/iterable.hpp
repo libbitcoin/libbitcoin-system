@@ -30,7 +30,7 @@ namespace system {
 
 ////template <size_t Lanes, typename Iterable,
 ////    if_std_array<typename Iterable::value_t> = true>
-////inline std_array<typename Iterable::value_t, Lanes>&
+////inline std::array<typename Iterable::value_t, Lanes>&
 ////array_cast(Iterable& it) NOEXCEPT
 ////{
 ////    return unsafe_array_cast<typename Iterable::value_t, Lanes>(it.data());
@@ -38,7 +38,7 @@ namespace system {
 ////
 ////template <size_t Lanes, typename Iterable,
 ////    if_std_array<typename Iterable::value_t> = true>
-////inline const std_array<typename Iterable::value_t, Lanes>&
+////inline const std::array<typename Iterable::value_t, Lanes>&
 ////array_cast(const Iterable& it) NOEXCEPT
 ////{
 ////    return unsafe_array_cast<typename Iterable::value_t, Lanes>(it.data());
@@ -46,7 +46,7 @@ namespace system {
 ////
 ////template <size_t Lanes, typename Iterable,
 ////    if_std_array<typename Iterable::value_t> = true>
-////inline std_array<typename Iterable::value_t, Lanes>&
+////inline std::array<typename Iterable::value_t, Lanes>&
 ////array_cast(Iterable& it, size_t offset) NOEXCEPT
 ////{
 ////    using block = typename Iterable::value_t;
@@ -56,7 +56,7 @@ namespace system {
 ////
 ////template <size_t Lanes, typename Iterable,
 ////    if_std_array<typename Iterable::value_t> = true>
-////inline const std_array<typename Iterable::value_t, Lanes>&
+////inline const std::array<typename Iterable::value_t, Lanes>&
 ////array_cast(const Iterable& it, size_t offset) NOEXCEPT
 ////{
 ////    using block = typename Iterable::value_t;
@@ -64,7 +64,7 @@ namespace system {
 ////    return unsafe_array_cast<block, Lanes>(std::next(it.data(), offset * size));
 ////}
 
-/// Iterate any data souce as a set of const std_array&.
+/// Iterate any data souce as a set of const std::array&.
 template<typename Array, if_std_array<Array> = true>
 class iterable
 {
@@ -185,7 +185,7 @@ public:
     }
 
     template <size_t Elements = one>
-    inline const std_array<value_t, Elements>& to_array() const NOEXCEPT
+    inline const std::array<value_t, Elements>& to_array() const NOEXCEPT
     {
         return unsafe_array_cast<value_t, Elements>(begin_);
     }
@@ -208,7 +208,7 @@ private:
     uint8_t const* end_;
 };
 
-/// Iterate any non-const data souce as a non-const set of std_array&.
+/// Iterate any non-const data souce as a non-const set of std::array&.
 template<typename Array, if_std_array<Array> = true>
 class mutable_iterable
 {
@@ -330,7 +330,7 @@ public:
     }
 
     template <size_t Elements>
-    inline std_array<value_t, Elements>& to_array() NOEXCEPT
+    inline std::array<value_t, Elements>& to_array() NOEXCEPT
     {
         return unsafe_array_cast<value_t, Elements>(begin_);
     }

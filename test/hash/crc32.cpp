@@ -37,7 +37,7 @@ struct crc32_length_vector
 };
 
 // Lengths about each word and fold boundary.
-const std_vector<crc32_length_vector> crc32_length_vectors
+const std::vector<crc32_length_vector> crc32_length_vectors
 {
     { 15, 0x7c619edc },
     { 16, 0x191f3d9f },
@@ -66,7 +66,7 @@ struct crc32_vector
 };
 
 // CRC-32/ISO-HDLC check value and common vectors.
-const std_vector<crc32_vector> crc32_vectors
+const std::vector<crc32_vector> crc32_vectors
 {
     { "", 0x00000000 },
     { "a", 0xe8b7be43 },

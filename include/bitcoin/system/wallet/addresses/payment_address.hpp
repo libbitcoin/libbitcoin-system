@@ -46,7 +46,7 @@ public:
     static constexpr uint8_t testnet_p2kh = 0x6f;
     static constexpr uint8_t testnet_p2sh = 0xc4;
 
-    typedef std_vector<payment_address> list;
+    typedef std::vector<payment_address> list;
     typedef std::shared_ptr<payment_address> ptr;
 
     /// Extract a payment address from an input or output script.

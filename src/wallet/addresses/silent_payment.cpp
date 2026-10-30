@@ -339,7 +339,7 @@ bool silent_payment::from_spend_key(ec_secret& scan_secret,
 
 silent_payment::silent_payment(const ec_secret& scan_secret,
     const ec_compressed& spend_key,
-    const std_vector<uint32_t>& labels) NOEXCEPT
+    const std::vector<uint32_t>& labels) NOEXCEPT
   : keys_{ .scan = scan_secret }, labels_(labels)
 {
     if (!verify_secret(keys_.scan) || !decompress(keys_.spend, spend_key))

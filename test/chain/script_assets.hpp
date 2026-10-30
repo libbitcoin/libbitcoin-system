@@ -29,7 +29,7 @@ struct script_asset
     std::string description;
 };
 
-typedef std_vector<script_asset> script_asset_list;
+typedef std::vector<script_asset> script_asset_list;
 
 inline std::string repeat_asset(const std::string& text, size_t count)
 {

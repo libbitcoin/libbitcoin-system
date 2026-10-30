@@ -42,7 +42,7 @@ constexpr data_reference::data_reference(const std::string& text) NOEXCEPT
 {
 }
 
-// data_slice(std_vector) is constexpr.
+// data_slice(std::vector) is constexpr.
 constexpr data_reference::data_reference(const data_chunk& data) NOEXCEPT
   : data_slice(data)
 {
@@ -58,16 +58,16 @@ constexpr data_reference::data_reference(const data_array<Size>& data) NOEXCEPT
 // Byte array constructor (casts Byte to uint8_t).
 template <data_reference::size_type Size, typename Byte, if_one_byte<Byte>>
 constexpr data_reference::data_reference(
-    const std_array<Byte, Size>& data) NOEXCEPT
+    const std::array<Byte, Size>& data) NOEXCEPT
   : data_slice(data)
 {
 }
 
-// data_slice(std_vector) is constexpr.
+// data_slice(std::vector) is constexpr.
 // Byte vector constructor (casts Byte to uint8_t).
 template <typename Byte, if_one_byte<Byte>>
 constexpr data_reference::data_reference(
-    const std_vector<Byte>& data) NOEXCEPT
+    const std::vector<Byte>& data) NOEXCEPT
   : data_slice(data)
 {
 }

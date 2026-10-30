@@ -104,8 +104,8 @@ INLINE xWord replicate(xint128_t key) NOEXCEPT
 
 /// Encrypt Count words of blocks (interleaved to cover round latency).
 template <size_t Rounds, typename xWord, size_t Count>
-INLINE void encrypt(std_array<xWord, Count>& state,
-    const std_array<xWord, add1(Rounds)>& keys) NOEXCEPT
+INLINE void encrypt(std::array<xWord, Count>& state,
+    const std::array<xWord, add1(Rounds)>& keys) NOEXCEPT
 {
     for (auto& word: state)
         word = f::xor_(word, keys[0]);
@@ -120,8 +120,8 @@ INLINE void encrypt(std_array<xWord, Count>& state,
 
 /// Decrypt Count blocks with equivalent inverse cipher keys.
 template <size_t Rounds, size_t Count>
-INLINE void decrypt(std_array<xint128_t, Count>& state,
-    const std_array<xint128_t, add1(Rounds)>& keys) NOEXCEPT
+INLINE void decrypt(std::array<xint128_t, Count>& state,
+    const std::array<xint128_t, add1(Rounds)>& keys) NOEXCEPT
 {
     for (auto& word: state)
         word = f::xor_(word, keys[0]);

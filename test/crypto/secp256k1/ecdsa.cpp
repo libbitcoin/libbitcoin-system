@@ -49,7 +49,7 @@ const hash_digest sighash3 = base16_hash(
 const der_signature der_signature3 = base16_chunk(
     "3044022057d0b4fb0df5cefa245e76ba9b099bb63aa46340cb152a927c1cb3f8"
     "befe324802203750eae5727db3e6cc4275062971552e467f7cfd7269fec2626588b6c6d58e92");
-const ec_signature signature3 = array_cast<uint8_t>(std_array<uint64_t, 8>
+const ec_signature signature3 = array_cast<uint8_t>(std::array<uint64_t, 8>
 {
     0x7c1cb3f8befe3248_u64, 0x3aa46340cb152a92_u64,
     0x245e76ba9b099bb6_u64, 0x57d0b4fb0df5cefa_u64,
@@ -172,7 +172,7 @@ BC_AUTO_TEST_CASE(secp256k1__verify_signature__block_704789__expected)
     const der_signature der_signature = base16_chunk(
         "3044022043f141440d4cd28cae8903cb59ce706763fff70d746d13e1713dd620c7c734"
         "b4022008dac3365610ad1a3f78fd989ea60d81c6b2e4c8ecae3f68b4326fc3dbe1f401");
-    const ec_signature expected_signature = array_cast<uint8_t>(std_array<uint64_t, 8>
+    const ec_signature expected_signature = array_cast<uint8_t>(std::array<uint64_t, 8>
     {
         0x713dd620c7c734b4_u64, 0x63fff70d746d13e1_u64,
         0xae8903cb59ce7067_u64, 0x43f141440d4cd28c_u64,

@@ -84,7 +84,7 @@ chains_sign(const seed_t& seed, const hash_t& secret, const hash_t& message,
 TEMPLATE
 template <size_t Height>
 typename CLASS::hash_t CLASS::
-tree_path(hashes_t<Height>& path, std_vector<hash_t>& nodes,
+tree_path(hashes_t<Height>& path, std::vector<hash_t>& nodes,
     const seed_t& seed, uint32_t position, uint8_t layer, uint64_t tree,
     kind type, uint32_t keypair) NOEXCEPT
 {
@@ -120,7 +120,7 @@ layer_root(path_t& path, const seed_t& seed, const hash_t& secret,
     uint8_t layer, uint64_t tree, uint32_t leaf) NOEXCEPT
 {
     constexpr auto leaves = power2<uint32_t>(P::height);
-    std_vector<hash_t> nodes(leaves);
+    std::vector<hash_t> nodes(leaves);
 
     for (uint32_t at{}; at < leaves; ++at)
         nodes[at] = chains_leaf(seed, secret, layer, tree, at);
@@ -142,7 +142,7 @@ forest_sign(const seed_t& seed, const hash_t& secret, const digest_t& digest,
 
     forest_t out{};
     auto& to = array_cast<forest_tree_t, P::trees>(out);
-    std_vector<hash_t> nodes(leaves);
+    std::vector<hash_t> nodes(leaves);
 
     for (uint32_t at{}; at < P::trees; ++at)
     {

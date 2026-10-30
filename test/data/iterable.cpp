@@ -132,7 +132,7 @@ BC_AUTO_TEST_CASE(iterable__data_arrays__parsing__expected)
 BC_AUTO_TEST_CASE(iterable__nested_arrays__parsing__expected)
 {
     const data_chunk data{};
-    using type = std_array<std_array<uint8_t, 8>, 2>;
+    using type = std::array<std::array<uint8_t, 8>, 2>;
     static_assert(is_same_type<decltype(*iterable<type>(data).begin()), const type&>);
     static_assert(is_same_type<decltype(*(++iterable<type>(data).begin())), const type&>);
 
@@ -161,7 +161,7 @@ BC_AUTO_TEST_CASE(iterable__nested_arrays__parsing__expected)
 BC_AUTO_TEST_CASE(iterable__nested_arrays__advance__expected)
 {
     const data_chunk data{};
-    using type = std_array<std_array<uint8_t, 8>, 2>;
+    using type = std::array<std::array<uint8_t, 8>, 2>;
 
     constexpr auto expected = type
     {
@@ -179,7 +179,7 @@ BC_AUTO_TEST_CASE(iterable__nested_arrays__advance__expected)
 BC_AUTO_TEST_CASE(mutable_iterable__nested_arrays__insertions__expected)
 {
     data_chunk data{};
-    using type = std_array<std_array<uint8_t, 2>, 4>;
+    using type = std::array<std::array<uint8_t, 2>, 4>;
     static_assert(is_same_type<decltype(*mutable_iterable<type>(data).begin()), type&> );
     static_assert(is_same_type<decltype(*(++mutable_iterable<type>(data).begin())), type&> );
 
@@ -197,7 +197,7 @@ BC_AUTO_TEST_CASE(mutable_iterable__nested_arrays__insertions__expected)
 BC_AUTO_TEST_CASE(mutable_iterable__nested_arrays__advance__expected)
 {
     data_chunk data{};
-    using type = std_array<std_array<uint8_t, 2>, 4>;
+    using type = std::array<std::array<uint8_t, 2>, 4>;
     auto hash = base16_array("1111111122222222333333334444444455555555666666667777777788888888");
     auto iterator = mutable_iterable<type>(hash);
 
@@ -228,7 +228,7 @@ BC_AUTO_TEST_CASE(iterable__array_cast__always__expected)
     constexpr sha256::block_t expected15{ 15 };
 
     using iterable_t = iterable<sha256::block_t>;
-    std_vector<sha256::block_t> data{};
+    std::vector<sha256::block_t> data{};
     data.reserve(15);
 
     data.push_back(expected1);
@@ -260,11 +260,11 @@ BC_AUTO_TEST_CASE(iterable__array_cast__always__expected)
     ////const auto& blocks1 = array_cast<1>(iterable, 14);
     ////const auto& blocks0 = array_cast<0>(iterable, 15); // ok
 
-    ////static_assert(is_same_type<decltype(blocks8), const std_array<sha256::block_t, 8>&>);
-    ////static_assert(is_same_type<decltype(blocks4), const std_array<sha256::block_t, 4>&>);
-    ////static_assert(is_same_type<decltype(blocks2), const std_array<sha256::block_t, 2>&>);
-    ////static_assert(is_same_type<decltype(blocks1), const std_array<sha256::block_t, 1>&>);
-    ////static_assert(is_same_type<decltype(blocks0), const std_array<sha256::block_t, 0>&>);
+    ////static_assert(is_same_type<decltype(blocks8), const std::array<sha256::block_t, 8>&>);
+    ////static_assert(is_same_type<decltype(blocks4), const std::array<sha256::block_t, 4>&>);
+    ////static_assert(is_same_type<decltype(blocks2), const std::array<sha256::block_t, 2>&>);
+    ////static_assert(is_same_type<decltype(blocks1), const std::array<sha256::block_t, 1>&>);
+    ////static_assert(is_same_type<decltype(blocks0), const std::array<sha256::block_t, 0>&>);
 
     ////// 8 lanes
     ////BC_REQUIRE_EQUAL(blocks8[0], expected1);
@@ -295,11 +295,11 @@ BC_AUTO_TEST_CASE(iterable__array_cast__always__expected)
     const auto& blocks1_ = iterable.template to_array<1>();
     const auto& blocks0_ = iterable.template to_array<0>(); // ok
 
-    static_assert(is_same_type<decltype(blocks8_), const std_array<sha256::block_t, 8>&>);
-    static_assert(is_same_type<decltype(blocks4_), const std_array<sha256::block_t, 4>&>);
-    static_assert(is_same_type<decltype(blocks2_), const std_array<sha256::block_t, 2>&>);
-    static_assert(is_same_type<decltype(blocks1_), const std_array<sha256::block_t, 1>&>);
-    static_assert(is_same_type<decltype(blocks0_), const std_array<sha256::block_t, 0>&>);
+    static_assert(is_same_type<decltype(blocks8_), const std::array<sha256::block_t, 8>&>);
+    static_assert(is_same_type<decltype(blocks4_), const std::array<sha256::block_t, 4>&>);
+    static_assert(is_same_type<decltype(blocks2_), const std::array<sha256::block_t, 2>&>);
+    static_assert(is_same_type<decltype(blocks1_), const std::array<sha256::block_t, 1>&>);
+    static_assert(is_same_type<decltype(blocks0_), const std::array<sha256::block_t, 0>&>);
 
     // 8 lanes
     BC_REQUIRE_EQUAL(blocks8_[0], expected1);

@@ -51,9 +51,9 @@ public:
     using K = AES;
     static constexpr auto block_bytes = 16_size;
     static constexpr auto key_bytes = bytes<K::strength>;
-    using block_t    = std_array<uint8_t, block_bytes>;
-    using key_t      = std_array<uint8_t, key_bytes>;
-    using schedule_t = std_array<block_t, K::round_keys>;
+    using block_t    = std::array<uint8_t, block_bytes>;
+    using key_t      = std::array<uint8_t, key_bytes>;
+    using schedule_t = std::array<block_t, K::round_keys>;
 
     /// Key expansion.
     /// -----------------------------------------------------------------------
@@ -98,16 +98,16 @@ protected:
     /// extended integral words (lanes of four blocks each).
     static constexpr auto planes = 8_size;
     static constexpr auto slice_blocks = 4_size;
-    using words_t = std_array<uint32_t, 4>;
+    using words_t = std::array<uint32_t, 4>;
 
     template <typename Word>
     using xplanes_t = aligned_array<Word, planes>;
 
     template <typename Word>
-    using xkeys_t = std_array<xplanes_t<Word>, K::round_keys>;
+    using xkeys_t = std::array<xplanes_t<Word>, K::round_keys>;
 
     template <size_t Lanes>
-    using xblocks_t = std_array<block_t, Lanes>;
+    using xblocks_t = std::array<block_t, Lanes>;
 
     /// Native types.
     /// -----------------------------------------------------------------------

@@ -517,8 +517,8 @@ data_chunk qr_encoder::interleave(const data_chunk& data, uint8_t version,
     const auto shorts = count - (total % count);
     const auto short_data = total / count - error;
 
-    std_vector<data_chunk> data_blocks{};
-    std_vector<data_chunk> error_blocks{};
+    std::vector<data_chunk> data_blocks{};
+    std::vector<data_chunk> error_blocks{};
     data_blocks.reserve(count);
     error_blocks.reserve(count);
 

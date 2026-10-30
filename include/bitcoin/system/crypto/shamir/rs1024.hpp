@@ -40,8 +40,8 @@ public:
     static constexpr auto word_bits = 10_size;
     static constexpr auto checksum_words = 3_size;
     using word_t = uint16_t;
-    using words_t = std_vector<word_t>;
-    using checksum_t = std_array<word_t, checksum_words>;
+    using words_t = std::vector<word_t>;
+    using checksum_t = std::array<word_t, checksum_words>;
 
     /// The customization string, which binds the codeword to the flag.
     static data_slice customize(bool extendable) NOEXCEPT;

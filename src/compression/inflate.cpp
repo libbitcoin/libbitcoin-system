@@ -105,8 +105,8 @@ static bool build(huffman& out, const uint8_t* lengths, size_t size) NOEXCEPT
     }
 
     size_t code{};
-    std_array<uint16_t, add1(maximum_bits)> offsets{};
-    std_array<size_t, add1(maximum_bits)> next{};
+    std::array<uint16_t, add1(maximum_bits)> offsets{};
+    std::array<size_t, add1(maximum_bits)> next{};
     for (auto length = one; length <= maximum_bits; ++length)
     {
         code = shift_left(code + out.count[sub1(length)]);
@@ -200,12 +200,12 @@ static decoded decode(size_t& symbol, size_t& length, const huffman& code,
     return decoded::invalid;
 }
 
-static const std_array<huffman, two>& fixed() NOEXCEPT
+static const std::array<huffman, two>& fixed() NOEXCEPT
 {
     static const auto codes = []() NOEXCEPT
     {
         size_t start{};
-        std_array<uint8_t, literal_codes> lengths{};
+        std::array<uint8_t, literal_codes> lengths{};
         for (size_t range{}; range < fixed_ends.size(); ++range)
         {
             const auto end = fixed_ends[range];
@@ -215,10 +215,10 @@ static const std_array<huffman, two>& fixed() NOEXCEPT
             start = end;
         }
 
-        std_array<uint8_t, distance_codes> distance{};
+        std::array<uint8_t, distance_codes> distance{};
         distance.fill(fixed_distance_length);
 
-        std_array<huffman, two> out{};
+        std::array<huffman, two> out{};
         build(out.front(), lengths.data(), lengths.size());
         build(out.back(), distance.data(), distance.size());
         return out;

@@ -54,7 +54,8 @@ inline bool deserialize(data_chunk& out, const std::string_view& text) NOEXCEPT;
 
 /// Specialize arrays to add space delimiter.
 template <typename Value>
-bool deserialize(std_vector<Value>& out, const std::string_view& text) NOEXCEPT;
+bool deserialize(std::vector<Value>& out,
+    const std::string_view& text) NOEXCEPT;
 
 /// Specialize integrals as decimal text.
 template <typename Integer, if_integral<Integer> = true>

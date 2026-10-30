@@ -33,7 +33,7 @@ class bloom_array
 {
 public:
     /// Zero initialized words are an empty bloom.
-    using type = std_array<uint64_t, ceilinged_divide(M, bits<uint64_t>)>;
+    using type = std::array<uint64_t, ceilinged_divide(M, bits<uint64_t>)>;
 
     /// Bloom is bypassed.
     static constexpr bool disabled = is_zero(M) || is_zero(K);

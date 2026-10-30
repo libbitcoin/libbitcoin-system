@@ -146,7 +146,7 @@ struct inverse_vector
     bytes u;
     bytes x;
     uint8_t valid;
-    std_array<bytes, 8> t;
+    std::array<bytes, 8> t;
 };
 
 const std::vector<inverse_vector> inverse_vectors

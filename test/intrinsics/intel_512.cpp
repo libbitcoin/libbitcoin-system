@@ -265,7 +265,7 @@ BC_AUTO_TEST_CASE(intrinsics__intel_512__gather__expected)
 {
     if constexpr (have_512)
     {
-        constexpr std_array<uint64_t, 16> table{ 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115 };
+        constexpr std::array<uint64_t, 16> table{ 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115 };
         const auto xword = f::gather(table.data(), f::set<xint512_t>(3_u64, 0_u64, 15_u64, 5_u64, 8_u64, 8_u64, 1_u64, 12_u64));
         BC_CHECK_EQUAL((f::get<uint64_t, 0>(xword)), 103_u64);
         BC_CHECK_EQUAL((f::get<uint64_t, 1>(xword)), 100_u64);

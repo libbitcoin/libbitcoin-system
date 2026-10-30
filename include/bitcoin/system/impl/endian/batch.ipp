@@ -32,12 +32,12 @@ namespace system {
 // ----------------------------------------------------------------------------
     
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> from_big_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT
+constexpr std::array<Integral, Count> from_big_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT
 {
     if constexpr (is_little_endian)
     {
-        std_array<Integral, Count> out{};
+        std::array<Integral, Count> out{};
         from_big_endians(out, values);
         return out;
     }
@@ -49,12 +49,12 @@ constexpr std_array<Integral, Count> from_big_endians(
 }
 
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> from_little_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT
+constexpr std::array<Integral, Count> from_little_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT
 {
     if constexpr (is_big_endian)
     {
-        std_array<Integral, Count> out{};
+        std::array<Integral, Count> out{};
         from_little_endians(out, values);
         return out;
     }
@@ -66,15 +66,15 @@ constexpr std_array<Integral, Count> from_little_endians(
 }
 
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> to_big_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT
+constexpr std::array<Integral, Count> to_big_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT
 {
     return from_big_endians(values);
 }
 
 template <typename Integral, size_t Count>
-constexpr std_array<Integral, Count> to_little_endians(
-    const std_array<Integral, Count>& values) NOEXCEPT
+constexpr std::array<Integral, Count> to_little_endians(
+    const std::array<Integral, Count>& values) NOEXCEPT
 {
     return from_little_endians(values);
 }
@@ -83,8 +83,8 @@ constexpr std_array<Integral, Count> to_little_endians(
 // ----------------------------------------------------------------------------
 
 template <typename Integral, size_t Count>
-constexpr void from_big_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+constexpr void from_big_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     if constexpr (is_little_endian)
     {
@@ -141,8 +141,8 @@ constexpr void from_big_endians(std_array<Integral, Count>& out,
 }
 
 template <typename Integral, size_t Count>
-constexpr void from_little_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+constexpr void from_little_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     if constexpr (is_big_endian)
     {
@@ -199,15 +199,15 @@ constexpr void from_little_endians(std_array<Integral, Count>& out,
 }
 
 template <typename Integral, size_t Count>
-constexpr void to_big_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+constexpr void to_big_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     from_big_endians(out, in);
 }
 
 template <typename Integral, size_t Count>
-constexpr void to_little_endians(std_array<Integral, Count>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+constexpr void to_little_endians(std::array<Integral, Count>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     from_little_endians(out, in);
 }
@@ -216,13 +216,13 @@ constexpr void to_little_endians(std_array<Integral, Count>& out,
 // ----------------------------------------------------------------------------
 
 template <typename Integral, size_t Count, if_not_one_byte<Integral>>
-inline void from_big_endians(std_array<Integral, Count>& out,
-    const std_array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT
+inline void from_big_endians(std::array<Integral, Count>& out,
+    const std::array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT
 {
     if constexpr (have_arm32)
     {
         // copy/swap.
-        std_array<Integral, Count> words{};
+        std::array<Integral, Count> words{};
         std::copy(in.cbegin(), in.cend(), array_cast<uint8_t>(words).begin());
         from_big_endians(out, words);
     }
@@ -234,13 +234,13 @@ inline void from_big_endians(std_array<Integral, Count>& out,
 }
 
 template <typename Integral, size_t Count, if_not_one_byte<Integral>>
-inline void from_little_endians(std_array<Integral, Count>& out,
-    const std_array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT
+inline void from_little_endians(std::array<Integral, Count>& out,
+    const std::array<uint8_t, Count * sizeof(Integral)>& in) NOEXCEPT
 {
     if constexpr (have_arm32)
     {
         // copy/swap.
-        std_array<Integral, Count> words{};
+        std::array<Integral, Count> words{};
         std::copy(in.cbegin(), in.cend(), array_cast<uint8_t>(words).begin());
         from_little_endians(out, words);
     }
@@ -252,8 +252,8 @@ inline void from_little_endians(std_array<Integral, Count>& out,
 }
 
 template <typename Integral, size_t Count, if_not_one_byte<Integral>>
-inline void to_big_endians(std_array<uint8_t, Count * sizeof(Integral)>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+inline void to_big_endians(std::array<uint8_t, Count * sizeof(Integral)>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     if constexpr (have_arm32)
     {
@@ -270,8 +270,9 @@ inline void to_big_endians(std_array<uint8_t, Count * sizeof(Integral)>& out,
 }
 
 template <typename Integral, size_t Count, if_not_one_byte<Integral>>
-inline void to_little_endians(std_array<uint8_t, Count * sizeof(Integral)>& out,
-    const std_array<Integral, Count>& in) NOEXCEPT
+inline void to_little_endians(
+    std::array<uint8_t, Count * sizeof(Integral)>& out,
+    const std::array<Integral, Count>& in) NOEXCEPT
 {
     if constexpr (have_arm32)
     {

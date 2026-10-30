@@ -147,7 +147,7 @@ private:
     chain::annex annex_;
 };
 
-typedef std_vector<witness> witnesses;
+typedef std::vector<witness> witnesses;
 
 } // namespace chain
 } // namespace system

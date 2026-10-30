@@ -57,7 +57,7 @@ public:
         secret_t value{};
     };
 
-    using shares_t = std_vector<share_t>;
+    using shares_t = std::vector<share_t>;
 
     /// Sharing.
     /// -----------------------------------------------------------------------

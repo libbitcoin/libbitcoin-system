@@ -84,15 +84,10 @@ struct hierarchy_arena
     chunky chunk;
 };
 
-// std_vector and data_chunk are automatically allocator-injected.
-// std_vector of emplaced shared_ptr is allocator allocated, with constructing
-// pointer, deleter copied to allocation.
 static_assert(!std::uses_allocator_v<hierarchy, arena>);
 static_assert(!std::uses_allocator_v<std::vector<uint8_t>, allocator<>>);
 static_assert(!std::uses_allocator_v<std::array<uint8_t, 42>, allocator<>>);
 static_assert(!std::uses_allocator_v<std::shared_ptr<uint8_t>, allocator<>>);
-////static_assert(std::uses_allocator_v<std_vector<uint8_t>, allocator<>>);
-////static_assert(std::uses_allocator_v<data_chunk, allocator<>>);
 
 ///////////////////////////////////////////////////////////////////////////////
 

@@ -24,7 +24,7 @@ BC_AUTO_TEST_SUITE(data_slice_tests)
 
 BC_AUTO_TEST_CASE(data_slice__construct__default__empty)
 {
-    // Empty data_slice.data() is nullptr, like std_array and std_vector.
+    // Empty data_slice.data() is nullptr, like std::array and std::vector.
     static_assert(is_null(data_array<0>{}.data()));
     BC_REQUIRE(is_null(data_chunk{}.data()));
 
@@ -126,8 +126,8 @@ const auto size = 6u;
 const std::string string{ "foobar" };
 const data_chunk data{ 'f', 'o', 'o', 'b', 'a', 'r' };
 const data_array<size> byte{ { 'f', 'o', 'o', 'b', 'a', 'r' } };
-const std_vector<char> char_vector{ 'f', 'o', 'o', 'b', 'a', 'r' };
-const std_array<char, size> char_array{ { 'f', 'o', 'o', 'b', 'a', 'r' } };
+const std::vector<char> char_vector{ 'f', 'o', 'o', 'b', 'a', 'r' };
+const std::array<char, size> char_array{ { 'f', 'o', 'o', 'b', 'a', 'r' } };
 ////const auto encoded = encode_base16(string);
 
 

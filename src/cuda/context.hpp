@@ -872,7 +872,7 @@ private:
     pool_kernels settle_{};
     pointer_t staging_{};
     size_t half_bytes_{};
-    std_array<handle_t, two> streams_{};
+    std::array<handle_t, two> streams_{};
     size_t ecdsa_rows_{};
     size_t schnorr_rows_{};
     size_t scan_rows_{};

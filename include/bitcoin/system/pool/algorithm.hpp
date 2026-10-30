@@ -77,15 +77,15 @@ public:
     /// Rows of a component, with ancestor and clique masks over its members.
     struct component_t
     {
-        std_array<link_t, bits<mask_t>> rows{};
-        std_array<mask_t, bits<mask_t>> ancestors{};
-        std_array<mask_t, bits<mask_t>> cliques{};
+        std::array<link_t, bits<mask_t>> rows{};
+        std::array<mask_t, bits<mask_t>> ancestors{};
+        std::array<mask_t, bits<mask_t>> cliques{};
         size_t count{};
         size_t contests{};
     };
 
     /// Weight of each member of a component (twos complement if negative).
-    using weights_t = std_array<uint64_t, bits<mask_t>>;
+    using weights_t = std::array<uint64_t, bits<mask_t>>;
 
     /// Columns of rows and of their inputs.
     struct columns_t
@@ -626,22 +626,22 @@ protected:
     template <typename Capacity>
     struct residual_t
     {
-        std_array<Capacity, maximum_members> source{};
-        std_array<Capacity, maximum_members> sink{};
+        std::array<Capacity, maximum_members> source{};
+        std::array<Capacity, maximum_members> sink{};
         std::vector<Capacity> flows{};
     };
 
     /// Rows of cluster as nodes, flow from fees to sizes leaving best closure.
     struct flow_t
     {
-        std_array<link_t, maximum_members> rows{};
-        std_array<uint64_t, maximum_members> fees{};
-        std_array<uint64_t, maximum_members> sizes{};
-        std_array<mask_t, maximum_members> parents{};
-        std_array<mask_t, maximum_members> fed{};
-        std_array<size_t, maximum_members> links{};
-        std_array<size_t, maximum_members> before{};
-        std_array<size_t, maximum_members> queue{};
+        std::array<link_t, maximum_members> rows{};
+        std::array<uint64_t, maximum_members> fees{};
+        std::array<uint64_t, maximum_members> sizes{};
+        std::array<mask_t, maximum_members> parents{};
+        std::array<mask_t, maximum_members> fed{};
+        std::array<size_t, maximum_members> links{};
+        std::array<size_t, maximum_members> before{};
+        std::array<size_t, maximum_members> queue{};
         residual_t<uint64_t> narrow{};
         residual_t<uint128_t> wide{};
     };

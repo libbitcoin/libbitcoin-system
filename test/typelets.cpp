@@ -345,7 +345,7 @@ static_assert(capacity<data_array<64>, uint64_t> == 8);
 static_assert(capacity<uint64_t, data_array<64>> == 0);
 static_assert(capacity<data_array<64>, data_array<64>> == 1);
 
-// std_array
+// std::array
 // ----------------------------------------------------------------------------
 
 static_assert(is_same_type<uint8_t, const uint8_t>);
@@ -360,61 +360,49 @@ static_assert(is_same_type<std::decay_t<uint8_t&>, uint8_t>);
 static_assert(is_same_type<const volatile uint8_t&, uint8_t>);
 static_assert(is_same_type<std::decay_t<const volatile uint8_t&>, uint8_t>);
 
-static_assert(is_std_array<std_array<uint8_t, 42>>);
 static_assert(is_std_array<std::array<uint8_t, 42>>);
 static_assert(!is_std_array<std::vector<uint8_t>>);
-static_assert(!is_std_array<std_vector<uint8_t>>);
 static_assert(!is_std_array<uint8_t>);
-static_assert(is_same_type<decltype(is_std_array<std_array<uint8_t, 0>>), const bool>);
-static_assert(is_same_type<decltype(is_std_array<const volatile std_array<uint8_t, 0>&>), const bool>);
+static_assert(is_same_type<decltype(is_std_array<std::array<uint8_t, 0>>), const bool>);
+static_assert(is_same_type<decltype(is_std_array<const volatile std::array<uint8_t, 0>&>), const bool>);
 
 static_assert(is_std_vector<std::vector<uint8_t>>);
-static_assert(is_std_vector<std_vector<uint8_t>>);
-static_assert(!is_std_vector<std_array<uint8_t, 42>>);
 static_assert(!is_std_vector<std::array<uint8_t, 42>>);
 static_assert(!is_std_vector<uint8_t>);
 static_assert(is_same_type<decltype(is_std_vector<std::vector<uint8_t>>), const bool>);
 static_assert(is_same_type<decltype(is_std_vector<const volatile std::vector<uint8_t>&>), const bool>);
 
-static_assert(is_pmr_vector<std_vector<uint8_t>>);
-static_assert(is_pmr_vector<std::vector<uint8_t>>);
-static_assert(!is_pmr_vector<std_array<uint8_t, 42>>);
-static_assert(!is_pmr_vector<std::array<uint8_t, 42>>);
-static_assert(!is_pmr_vector<uint8_t>);
-static_assert(is_same_type<decltype(is_pmr_vector<std_vector<uint8_t>>), const bool>);
-static_assert(is_same_type<decltype(is_pmr_vector<const volatile std_vector<uint8_t>&>), const bool>);
+static_assert(array_count<std::array<uint8_t, 42>> == 42);
+static_assert(array_count<std::array<std::array<uint32_t, 42>, 24>> == 24);
+static_assert(array_count<const volatile std::array<std::array<uint32_t, 42>, 24>&> == 24);
+static_assert(array_count<std::array<const volatile std::array<uint32_t, 42>, 24>> == 24);
+static_assert(array_count<const volatile std::array<const volatile std::array<uint32_t, 42>, 24>&> == 24);
 
-static_assert(array_count<std_array<uint8_t, 42>> == 42);
-static_assert(array_count<std_array<std_array<uint32_t, 42>, 24>> == 24);
-static_assert(array_count<const volatile std_array<std_array<uint32_t, 42>, 24>&> == 24);
-static_assert(array_count<std_array<const volatile std_array<uint32_t, 42>, 24>> == 24);
-static_assert(array_count<const volatile std_array<const volatile std_array<uint32_t, 42>, 24>&> == 24);
-
-static_assert(is_same_type<array_element<std_array<uint32_t, 42>>, uint32_t>);
-static_assert(is_same_type<array_element<std_array<derived, 42>>, derived>);
-static_assert(!is_same_type<array_element<std_array<base, 42>>, derived>);
+static_assert(is_same_type<array_element<std::array<uint32_t, 42>>, uint32_t>);
+static_assert(is_same_type<array_element<std::array<derived, 42>>, derived>);
+static_assert(!is_same_type<array_element<std::array<base, 42>>, derived>);
 
 // std::remove_cvref applied.
-static_assert(is_same_type<array_element<const volatile std_array<uint32_t, 42>&>, uint32_t>);
-static_assert(is_same_type<array_element<const volatile std_array<derived, 42>&>, derived>);
-static_assert(!is_same_type<array_element<const volatile std_array<base, 42>&>, derived>);
+static_assert(is_same_type<array_element<const volatile std::array<uint32_t, 42>&>, uint32_t>);
+static_assert(is_same_type<array_element<const volatile std::array<derived, 42>&>, derived>);
+static_assert(!is_same_type<array_element<const volatile std::array<base, 42>&>, derived>);
 
-static_assert(std_array<uint8_t, 42>{}.size() == 42);
-static_assert(std_array<std_array<uint32_t, 42>, 24>{}.size() == 24);
-static_assert(std_array<std_array<std_array<uint32_t, 42>, 24>, 8>{}.size() == 8);
+static_assert(std::array<uint8_t, 42>{}.size() == 42);
+static_assert(std::array<std::array<uint32_t, 42>, 24>{}.size() == 24);
+static_assert(std::array<std::array<std::array<uint32_t, 42>, 24>, 8>{}.size() == 8);
 
 static_assert(size_of<uint32_t>() == sizeof(uint32_t));
-static_assert(size_of<std_array<uint32_t, 42>>() == sizeof(uint32_t) * 42);
-static_assert(size_of<std_array<std_array<uint32_t, 42>, 24>>() == sizeof(uint32_t) * 42 * 24);
-static_assert(size_of<std_array<std_array<std_array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
+static_assert(size_of<std::array<uint32_t, 42>>() == sizeof(uint32_t) * 42);
+static_assert(size_of<std::array<std::array<uint32_t, 42>, 24>>() == sizeof(uint32_t) * 42 * 24);
+static_assert(size_of<std::array<std::array<std::array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
 
 static_assert(size_of<const volatile uint32_t>() == sizeof(uint32_t));
-static_assert(size_of<const volatile std_array<uint32_t, 42>&>() == sizeof(uint32_t) * 42);
-static_assert(size_of<const volatile std_array<std_array<uint32_t, 42>, 24>&>() == sizeof(uint32_t) * 42 * 24);
-static_assert(size_of<const volatile std_array<std_array<std_array<uint32_t, 42>, 24>, 8>&>() == sizeof(uint32_t) * 42 * 24 * 8);
-static_assert(size_of<std_array<const volatile std_array<std_array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
-static_assert(size_of<std_array<std_array<const volatile std_array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
-static_assert(size_of<const volatile std_array<const volatile std_array<const volatile std_array<uint32_t, 42>, 24>, 8>&>() == sizeof(uint32_t) * 42 * 24 * 8);
+static_assert(size_of<const volatile std::array<uint32_t, 42>&>() == sizeof(uint32_t) * 42);
+static_assert(size_of<const volatile std::array<std::array<uint32_t, 42>, 24>&>() == sizeof(uint32_t) * 42 * 24);
+static_assert(size_of<const volatile std::array<std::array<std::array<uint32_t, 42>, 24>, 8>&>() == sizeof(uint32_t) * 42 * 24 * 8);
+static_assert(size_of<std::array<const volatile std::array<std::array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
+static_assert(size_of<std::array<std::array<const volatile std::array<uint32_t, 42>, 24>, 8>>() == sizeof(uint32_t) * 42 * 24 * 8);
+static_assert(size_of<const volatile std::array<const volatile std::array<const volatile std::array<uint32_t, 42>, 24>, 8>&>() == sizeof(uint32_t) * 42 * 24 * 8);
 
 // std::tuple.
 // ----------------------------------------------------------------------------
@@ -425,7 +413,7 @@ static_assert(!is_tuple<std::string>);
 static_assert(!is_tuple<std::array<uint8_t, 42>>);
 static_assert( is_tuple<std::tuple<int, bool>>);
 static_assert( is_tuple<std::tuple<>>);
-static_assert( is_same_type<decltype(is_tuple<std_array<uint8_t, 0>>), const bool>);
+static_assert( is_same_type<decltype(is_tuple<std::array<uint8_t, 0>>), const bool>);
 static_assert( is_same_type<decltype(is_tuple<std::tuple<int, bool>&>), const bool>);
 
 using test_tuple = std::tuple<int&, bool&&, const std::string&>;
@@ -519,4 +507,4 @@ static_assert(!is_uintx<int32_t>);
 static_assert(!is_uintx<int64_t>);
 static_assert(!is_uintx<signed_size_t>);
 static_assert(!is_uintx<base>);
-static_assert(!is_uintx<std_array<uint8_t, 42>>);
+static_assert(!is_uintx<std::array<uint8_t, 42>>);

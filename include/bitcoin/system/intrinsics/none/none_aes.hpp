@@ -40,14 +40,14 @@ INLINE xWord replicate(xint128_t) NOEXCEPT
 }
 
 template <size_t Rounds, typename xWord, size_t Count>
-INLINE void encrypt(std_array<xWord, Count>&,
-    const std_array<xWord, add1(Rounds)>&) NOEXCEPT
+INLINE void encrypt(std::array<xWord, Count>&,
+    const std::array<xWord, add1(Rounds)>&) NOEXCEPT
 {
 }
 
 template <size_t Rounds, size_t Count>
-INLINE void decrypt(std_array<xint128_t, Count>&,
-    const std_array<xint128_t, add1(Rounds)>&) NOEXCEPT
+INLINE void decrypt(std::array<xint128_t, Count>&,
+    const std::array<xint128_t, add1(Rounds)>&) NOEXCEPT
 {
 }
 

@@ -32,7 +32,7 @@ class BC_API curve25519
 protected:
     /// Field elements are sixteen radix 2^16 limbs (unreduced) over int64.
     static constexpr size_t limbs = 16;
-    typedef std_array<int64_t, limbs> field;
+    typedef std::array<int64_t, limbs> field;
 
     /// Elements serialize to 256 bits, little-endian.
     static constexpr size_t element_size = 32;

@@ -104,9 +104,9 @@ chains_key(const seed_t& seed, const hashes_t<Count>& signature,
 {
     auto ends = signature;
     auto& values = array_cast<hash_t, Count>(ends);
-    std_array<data_array<step_size>, Count> in;
-    std_array<hash_t, Count> out;
-    std_array<size_t, Count> lanes;
+    std::array<data_array<step_size>, Count> in;
+    std::array<hash_t, Count> out;
+    std::array<size_t, Count> lanes;
 
     // Chains at or past their digit advance together, one hop at a time.
     for (uint32_t hop{}; hop < P::steps; ++hop)

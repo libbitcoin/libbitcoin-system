@@ -153,7 +153,7 @@ BC_AUTO_TEST_CASE(vector__sha256__merkle_hash__native__expected)
     using sha_both = sha::algorithm<sha::h256<>, true, true, true>;
 
     // Block counts: single, pair, pair and single, 16 lanes, 16 lanes and pair, 16 lanes and pair and single.
-    constexpr std_array<size_t, 6> counts{ 1, 2, 3, 16, 18, 19 };
+    constexpr std::array<size_t, 6> counts{ 1, 2, 3, 16, 18, 19 };
 
     std::for_each(counts.cbegin(), counts.cend(), [](size_t blocks)
     {
@@ -180,7 +180,7 @@ BC_AUTO_TEST_CASE(vector__sha160__scheduling__expected)
     constexpr size_t coverall = 16_size + 8 + 4 + 2 + 1;
     using sha160n = sha::algorithm<sha::h160, true, false, true>;
     using sha160v = sha::algorithm<sha::h160, true, true, true>;
-    constexpr auto blocks = std_array<sha160::block_t, coverall>{ sha160::block_t{ 1 } };
+    constexpr auto blocks = std::array<sha160::block_t, coverall>{ sha160::block_t{ 1 } };
     constexpr auto hashn = sha160n::hash(blocks);
     constexpr auto hashv = sha160v::hash(blocks);
     static_assert(hashn == hashv);
@@ -193,7 +193,7 @@ BC_AUTO_TEST_CASE(vector__sha256__scheduling__expected)
     constexpr size_t coverall = 16_size + 8 + 4 + 2 + 1;
     using sha256n = sha::algorithm<sha::h256<>, true, false, true>;
     using sha256v = sha::algorithm<sha::h256<>, true, true, true>;
-    constexpr auto blocks = std_array<sha256::block_t, coverall>{ sha256::block_t{ 1 } };
+    constexpr auto blocks = std::array<sha256::block_t, coverall>{ sha256::block_t{ 1 } };
     constexpr auto hashn = sha256n::hash(blocks);
     constexpr auto hashv = sha256v::hash(blocks);
     static_assert(hashn == hashv);
@@ -209,7 +209,7 @@ BC_AUTO_TEST_CASE(vector__sha512__scheduling__expected)
     constexpr size_t coverall = 16_size + 8 + 4 + 2 + 1;
     using sha512n = sha::algorithm<sha::h512<>, true, false, true>;
     using sha512v = sha::algorithm<sha::h512<>, true, true, true>;
-    constexpr auto blocks = std_array<sha512::block_t, coverall>{ 1 };
+    constexpr auto blocks = std::array<sha512::block_t, coverall>{ 1 };
     constexpr auto hashn = sha512n::hash(blocks);
     constexpr auto hashv = sha512v::hash(blocks);
     static_assert(hashn == hashv);

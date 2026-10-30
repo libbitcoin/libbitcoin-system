@@ -35,7 +35,7 @@ struct aes128_gcm_vector
     data_array<16> tag;
 };
 
-const std_vector<aes128_gcm_vector> aes128_gcm_valid_vectors
+const std::vector<aes128_gcm_vector> aes128_gcm_valid_vectors
 {
     { 1, base16_array("5b9604fe14eadba931b0ccf34843dab9"), base16_array("028318abc1824029138141a2"), base16_chunk(""), base16_chunk("001d0c231287c1182784554ca3a21908"), base16_chunk("26073cc1d851beff176384dc9896d5ff"), base16_array("0a3ea7a5487cb5f7d70fb6c58d038554") },
     { 2, base16_array("5b9604fe14eadba931b0ccf34843dab9"), base16_array("921d2507fa8007b7bd067d34"), base16_chunk("00112233445566778899aabbccddeeff"), base16_chunk("001d0c231287c1182784554ca3a21908"), base16_chunk("49d8b9783e911913d87094d1f63cc765"), base16_array("1e348ba07cca2cf04c618cb4d43a5b92") },
@@ -79,7 +79,7 @@ const std_vector<aes128_gcm_vector> aes128_gcm_valid_vectors
     { 40, base16_array("00112233445566778899aabbccddeeff"), base16_array("ffffffffffffffffffffffff"), base16_chunk(""), base16_chunk("d593c4d8224f1b100c35e4f6c4006543"), base16_chunk("431f31e6840931fd95f94bf88296ff69"), base16_array("00000000000000000000000000000000") }
 };
 
-const std_vector<aes128_gcm_vector> aes128_gcm_invalid_vectors
+const std::vector<aes128_gcm_vector> aes128_gcm_invalid_vectors
 {
     { 41, base16_array("000102030405060708090a0b0c0d0e0f"), base16_array("505152535455565758595a5b"), base16_chunk(""), base16_chunk("202122232425262728292a2b2c2d2e2f"), base16_chunk("eb156d081ed6b6b55f4612f021d87b39"), base16_array("d9847dbc326a06e988c77ad3863e6083") },
     { 42, base16_array("000102030405060708090a0b0c0d0e0f"), base16_array("505152535455565758595a5b"), base16_chunk(""), base16_chunk("202122232425262728292a2b2c2d2e2f"), base16_chunk("eb156d081ed6b6b55f4612f021d87b39"), base16_array("da847dbc326a06e988c77ad3863e6083") },
@@ -121,7 +121,7 @@ struct aes256_gcm_vector
     data_array<16> tag;
 };
 
-const std_vector<aes256_gcm_vector> aes256_gcm_valid_vectors
+const std::vector<aes256_gcm_vector> aes256_gcm_valid_vectors
 {
     { 91, base16_array("92ace3e348cd821092cd921aa3546374299ab46209691bc28b8752d17f123c20"), base16_array("00112233445566778899aabb"), base16_chunk("00000000ffffffff"), base16_chunk("00010203040506070809"), base16_chunk("e27abdd2d2a53d2f136b"), base16_array("9a4a2579529301bcfb71c78d4060f52c") },
     { 92, base16_array("29d3a44f8723dc640239100c365423a312934ac80239212ac3df3421a2098123"), base16_array("00112233445566778899aabb"), base16_chunk("aabbccddeeff"), base16_chunk(""), base16_chunk(""), base16_array("2a7d77fa526b8250cb296078926b5020") },
@@ -164,7 +164,7 @@ const std_vector<aes256_gcm_vector> aes256_gcm_valid_vectors
     { 129, base16_array("00112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f"), base16_array("ffffffffffffffffffffffff"), base16_chunk(""), base16_chunk("c6152244cea1978d3e0bc274cf8c0b3b"), base16_chunk("7cb6fc7c6abc009efe9551a99f36a421"), base16_array("00000000000000000000000000000000") }
 };
 
-const std_vector<aes256_gcm_vector> aes256_gcm_invalid_vectors
+const std::vector<aes256_gcm_vector> aes256_gcm_invalid_vectors
 {
     { 130, base16_array("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"), base16_array("505152535455565758595a5b"), base16_chunk(""), base16_chunk("202122232425262728292a2b2c2d2e2f"), base16_chunk("b2061457c0759fc1749f174ee1ccadfa"), base16_array("9de8fef6d8ab1bf1bf887232eab590dd") },
     { 131, base16_array("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"), base16_array("505152535455565758595a5b"), base16_chunk(""), base16_chunk("202122232425262728292a2b2c2d2e2f"), base16_chunk("b2061457c0759fc1749f174ee1ccadfa"), base16_array("9ee8fef6d8ab1bf1bf887232eab590dd") },

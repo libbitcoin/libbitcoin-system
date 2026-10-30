@@ -167,7 +167,7 @@ const ipv6::bytes_type& ipv6::to_bytes() const NOEXCEPT
 // dotted decimal (rfc4291 2.2, rfc5952 5).
 std::string ipv6::to_string() const NOEXCEPT
 {
-    std_array<uint16_t, words> word{};
+    std::array<uint16_t, words> word{};
     for (size_t index = 0; index < words; ++index)
     {
         const auto high = bytes_[index * sizeof(uint16_t)];

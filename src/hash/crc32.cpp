@@ -33,7 +33,7 @@ constexpr auto polynomial = 0xedb88320_u32;
 
 constexpr auto table = []() NOEXCEPT
 {
-    std_array<uint32_t, power2(byte_bits)> out{};
+    std::array<uint32_t, power2(byte_bits)> out{};
     for (size_t byte = 0; byte < out.size(); ++byte)
     {
         auto value = possible_narrow_cast<uint32_t>(byte);

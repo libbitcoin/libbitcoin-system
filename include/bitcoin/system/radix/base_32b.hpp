@@ -25,7 +25,7 @@
 namespace libbitcoin {
 namespace system {
 
-typedef std_vector<uint5_t> base32b_chunk;
+typedef std::vector<uint5_t> base32b_chunk;
 
 // This is NOT an implementation of RFC 4648: tools.ietf.org/html/rfc4648
 // Generic data-text encoder fully compliant with data conversion aspect of

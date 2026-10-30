@@ -98,24 +98,17 @@ constexpr size_t bits = to_bits(sizeof(Type));
 template <size_t Bits, std::enable_if_t<is_byte_sized(Bits), bool> = true>
 constexpr size_t bytes = Bits / byte_bits;
 
-/// std_array/std_vector.
+/// std::array/std::vector.
 /// ---------------------------------------------------------------------------
 
 template<typename>
 struct is_std_array_t : std::false_type {};
 template<typename Type, size_t Size>
-struct is_std_array_t<std_array<Type, Size>> : std::true_type {};
+struct is_std_array_t<std::array<Type, Size>> : std::true_type {};
 template<typename Type, size_t Size, bool Aligned>
 struct is_std_array_t<aligned_array<Type, Size, Aligned>> : std::true_type {};
 template<typename Type>
 constexpr bool is_std_array = is_std_array_t<Type>::value;
-
-template<typename>
-struct is_pmr_vector_t : std::false_type {};
-template<typename Type>
-struct is_pmr_vector_t<std_vector<Type>> : std::true_type {};
-template<typename Type>
-constexpr bool is_pmr_vector = is_pmr_vector_t<Type>::value;
 
 template<typename>
 struct is_std_vector_t : std::false_type {};

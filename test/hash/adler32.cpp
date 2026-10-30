@@ -37,7 +37,7 @@ struct adler32_length_vector
 };
 
 // Lengths about each word and fold boundary.
-const std_vector<adler32_length_vector> adler32_length_vectors
+const std::vector<adler32_length_vector> adler32_length_vectors
 {
     { 15, 0x10c7030d },
     { 16, 0x14400379 },
@@ -65,7 +65,7 @@ struct adler32_vector
     uint32_t adler;
 };
 
-const std_vector<adler32_vector> adler32_vectors
+const std::vector<adler32_vector> adler32_vectors
 {
     { "", 0x00000001 },
     { "a", 0x00620062 },

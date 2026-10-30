@@ -60,7 +60,7 @@ prepare_8(buffer_t& buffer) NOEXCEPT
     // Tests with sigma0x8 full lanes vectorization show gain of ~5%.
     using xword = to_extended<word_t, 8>;
     constexpr auto r15 = Round - 15;
-    std_array<word_t, 8> sigmas{};
+    std::array<word_t, 8> sigmas{};
     const auto& xwords = array_cast<xword, one, r15>(buffer);
     auto& xsigmas = array_cast<xword>(sigmas).front();
     f::store<word_t>(xsigmas, sigma0(f::load<word_t>(xwords.front())));

@@ -24,7 +24,7 @@
 // stdlib object sizes are subjsct to implementation (including debug builds).
 #if defined(HAVE_MSVC_STL) && defined(NDEBUG)
 
-// Must add1 when using pmr std_vector.
+// Must add1 when using pmr std::vector.
 constexpr auto pmr(auto value) NOEXCEPT
 {
     return add1(value);
@@ -35,84 +35,84 @@ constexpr auto pmr32(auto value) NOEXCEPT
     return sizeof(size_t) == sizeof(uint64_t) ? add1(value) : value;
 }
 
-////// std_vector<uint8_t> requires 3 pointers (front/back/size).
-////constexpr auto a1_ = sizeof(std_vector<uint8_t>*);
-////constexpr auto b1_ = sizeof(std_vector<uint8_t>&);
-////constexpr auto c1_ = sizeof(std_vector<uint8_t>);
+////// std::vector<uint8_t> requires 3 pointers (front/back/size).
+////constexpr auto a1_ = sizeof(std::vector<uint8_t>*);
+////constexpr auto b1_ = sizeof(std::vector<uint8_t>&);
+////constexpr auto c1_ = sizeof(std::vector<uint8_t>);
 ////static_assert(a1_ == 1 * sizeof(size_t));
 ////static_assert(b1_ == pmr(3) * sizeof(size_t));
 ////static_assert(c1_ == pmr(3) * sizeof(size_t));
 ////
-////// std_vector<std_vector<uint8_t>> does not increase this (per element) cost.
-////constexpr auto a2_ = sizeof(std_vector<std_vector<uint8_t>*>::value_type);
-////constexpr auto c2_ = sizeof(std_vector<std_vector<uint8_t>>::value_type);
-////constexpr auto d2_ = sizeof(std_vector<std::shared_ptr<std_vector<uint8_t>>>::value_type);
+////// std::vector<std::vector<uint8_t>> does not increase this (per element) cost.
+////constexpr auto a2_ = sizeof(std::vector<std::vector<uint8_t>*>::value_type);
+////constexpr auto c2_ = sizeof(std::vector<std::vector<uint8_t>>::value_type);
+////constexpr auto d2_ = sizeof(std::vector<std::shared_ptr<std::vector<uint8_t>>>::value_type);
 ////static_assert(a2_ == 1 * sizeof(size_t));
 ////static_assert(c2_ == pmr(3) * sizeof(size_t));
 ////static_assert(d2_ == 2 * sizeof(size_t));
 ////
-////// std_vector<std_vector<uint8_t>> requires 3 pointers (singular cost).
-////constexpr auto a3 = sizeof(std_vector<std_vector<uint8_t>*>);
-////constexpr auto c3 = sizeof(std_vector<std_vector<uint8_t>>);
-////constexpr auto d3 = sizeof(std_vector<std::shared_ptr<std_vector<uint8_t>>>);
+////// std::vector<std::vector<uint8_t>> requires 3 pointers (singular cost).
+////constexpr auto a3 = sizeof(std::vector<std::vector<uint8_t>*>);
+////constexpr auto c3 = sizeof(std::vector<std::vector<uint8_t>>);
+////constexpr auto d3 = sizeof(std::vector<std::shared_ptr<std::vector<uint8_t>>>);
 ////static_assert(a3 == pmr(3) * sizeof(size_t));
 ////static_assert(c3 == pmr(3) * sizeof(size_t));
 ////static_assert(d3 == pmr(3) * sizeof(size_t));
 ////// ----------------------------------------------------------------------------
 
-// std::variant<bool, int64_t, std_vector<uint8_t>> object reference requires 4 pointers (max element + 1).
-constexpr auto a4 = sizeof(std::variant<bool, int64_t, std_vector<uint8_t>*>);
-////constexpr auto c4 = sizeof(std::variant<bool, int64_t, std_vector<uint8_t>>);
+// std::variant<bool, int64_t, std::vector<uint8_t>> object reference requires 4 pointers (max element + 1).
+constexpr auto a4 = sizeof(std::variant<bool, int64_t, std::vector<uint8_t>*>);
+////constexpr auto c4 = sizeof(std::variant<bool, int64_t, std::vector<uint8_t>>);
 static_assert(a4 == 2 * sizeof(int64_t));
 ////static_assert(c4 == 2 * sizeof(size_t) + pmr32(2) * sizeof(int64_t));
 
-// std_vector<std::variant<bool, int64_t, std_vector<uint8_t>>> does not increase this (per element) cost.
-constexpr auto a5 = sizeof(std_vector<std::variant<bool, int64_t, std_vector<uint8_t>*>>::value_type);
-////constexpr auto c5 = sizeof(std_vector<std::variant<bool, int64_t, std_vector<uint8_t>>>::value_type);
+// std::vector<std::variant<bool, int64_t, std::vector<uint8_t>>> does not increase this (per element) cost.
+constexpr auto a5 = sizeof(std::vector<std::variant<bool, int64_t, std::vector<uint8_t>*>>::value_type);
+////constexpr auto c5 = sizeof(std::vector<std::variant<bool, int64_t, std::vector<uint8_t>>>::value_type);
 static_assert(a5 == 2 * sizeof(int64_t));
 ////static_assert(c5 == 2 * sizeof(size_t) + pmr32(2) * sizeof(int64_t));
 
-// std_vector<std::variant<bool, int64_t, std_vector<uint8_t>>> requires 3 pointers (singular cost).
-////constexpr auto a6 = sizeof(std_vector<std::variant<bool, int64_t, std_vector<uint8_t>*>>);
-////constexpr auto c6 = sizeof(std_vector<std::variant<bool, int64_t, std_vector<uint8_t>>>);
+// std::vector<std::variant<bool, int64_t, std::vector<uint8_t>>> requires 3 pointers (singular cost).
+////constexpr auto a6 = sizeof(std::vector<std::variant<bool, int64_t, std::vector<uint8_t>*>>);
+////constexpr auto c6 = sizeof(std::vector<std::variant<bool, int64_t, std::vector<uint8_t>>>);
 ////static_assert(a6 == pmr(3) * sizeof(size_t));
 ////static_assert(c6 == pmr(3) * sizeof(size_t));
 
 // ----------------------------------------------------------------------------
 
-// std::shared_ptr<std_vector<uint8_t>> requires 2 pointers (ptr/refcount).
-constexpr auto a7 = sizeof(std::shared_ptr<std_vector<uint8_t>>::element_type*);
-constexpr auto b7 = sizeof(std::shared_ptr<std_vector<uint8_t>>);
+// std::shared_ptr<std::vector<uint8_t>> requires 2 pointers (ptr/refcount).
+constexpr auto a7 = sizeof(std::shared_ptr<std::vector<uint8_t>>::element_type*);
+constexpr auto b7 = sizeof(std::shared_ptr<std::vector<uint8_t>>);
 static_assert(a7 == 1 * sizeof(size_t));
 static_assert(b7 == 2 * sizeof(size_t));
 
-// std::variant<bool, int64_t, std::shared_ptr<std_vector<uint8_t>>> requires 3 pointers (max element + 1).
-constexpr auto a8 = sizeof(std::variant<bool, int64_t, std::shared_ptr<std_vector<uint8_t>>>);
+// std::variant<bool, int64_t, std::shared_ptr<std::vector<uint8_t>>> requires 3 pointers (max element + 1).
+constexpr auto a8 = sizeof(std::variant<bool, int64_t, std::shared_ptr<std::vector<uint8_t>>>);
 static_assert(a8 == 2 * sizeof(size_t) + 1 * sizeof(int64_t));
 
-// std::variant<bool, int64_t, const std_vector<uint8_t>*> requires 2 pointers
+// std::variant<bool, int64_t, const std::vector<uint8_t>*> requires 2 pointers
 // (max element + 1). Possible where all stack data_chunks are externally owned,
 // as for all script/witness push data elements (but not computed hashes).
 // Program may need to hold shared_ptr to witness and script, though (like tx)
 // caller could be required to retain passed-by-reference objects in scope.
-constexpr auto a9 = sizeof(std::variant<bool, int64_t, std_vector<uint8_t>*>);
-constexpr auto c9 = sizeof(std::variant<bool, int64_t, std::shared_ptr<std_vector<uint8_t>>>);
-////constexpr auto d9 = sizeof(std::variant<bool, int64_t, std_vector<uint8_t>>);
+constexpr auto a9 = sizeof(std::variant<bool, int64_t, std::vector<uint8_t>*>);
+constexpr auto c9 = sizeof(std::variant<bool, int64_t, std::shared_ptr<std::vector<uint8_t>>>);
+////constexpr auto d9 = sizeof(std::variant<bool, int64_t, std::vector<uint8_t>>);
 static_assert(a9 == 2 * sizeof(int64_t));
 static_assert(c9 == 2 * sizeof(size_t) + 1 * sizeof(int64_t));
 ////static_assert(d9 == 2 * sizeof(size_t) + pmr32(2) * sizeof(int64_t));
 
-// Variant can hold computed hashes by std::unique_ptr<std_vector<uint8_t>>.
+// Variant can hold computed hashes by std::unique_ptr<std::vector<uint8_t>>.
 // Controls their lifetime without increasing size of union. But
-// std::unique_ptr<std_vector<uint8_t>> serves as safer std_vector<uint8_t>*,
+// std::unique_ptr<std::vector<uint8_t>> serves as safer std::vector<uint8_t>*,
 // so that is all needed.
-constexpr auto a10 = sizeof(std::variant<bool, int64_t, std::unique_ptr<std_vector<uint8_t>>, std_vector<uint8_t>*>);
-constexpr auto a11 = sizeof(std::variant<bool, int64_t, std::unique_ptr<std_vector<uint8_t>>>);
+constexpr auto a10 = sizeof(std::variant<bool, int64_t, std::unique_ptr<std::vector<uint8_t>>, std::vector<uint8_t>*>);
+constexpr auto a11 = sizeof(std::variant<bool, int64_t, std::unique_ptr<std::vector<uint8_t>>>);
 static_assert(a10 == 2 * sizeof(int64_t));
 static_assert(a11 == 2 * sizeof(int64_t));
 
-// std::weak_ptr<data_chunk> vs. std_vector<uint8_t>* would expand
-// variant size, and std::unique_ptr<std_vector<uint8_t>> with shared
+// std::weak_ptr<data_chunk> vs. std::vector<uint8_t>* would expand
+// variant size, and std::unique_ptr<std::vector<uint8_t>> with shared
 // pointer's raw pointer would attempt to delete shared-object's
 // underlying data_chunk. So C pointer is necessary for shared_ptr
 // references, and their lifetimes must be externally controlled.
@@ -150,8 +150,8 @@ static_assert(a0 == 2 * sizeof(size_t));
 // average data element byte length is < (2 * sizeof(pointer) + 1), such as
 // predominantly non-push data opcodes, this implies an increased average cost.
 //
-// std_vector<data_chunk> => 3 pointers per element.
-// std_vector<std::shared_ptr<data_chunk>> => 5 pointers per element.
+// std::vector<data_chunk> => 3 pointers per element.
+// std::vector<std::shared_ptr<data_chunk>> => 5 pointers per element.
 //
 // The additional cost of stack storage for std::shared_ptr is 2 pointers per
 // element, and shared pointer origination (i.e. by the tx) requires 2 more (4).
@@ -162,8 +162,8 @@ static_assert(a0 == 2 * sizeof(size_t));
 // bytes per element). So the net tx/stack storage cost of avoiding push data
 // copy is 5-4=1 pointer storage/copy per element.
 //
-// std_vector<data_chunk> => 3
-// std_vector<std::variant<boo, int64_t, std::shared_ptr<data_chunk>>> => 6
+// std::vector<data_chunk> => 3
+// std::vector<std::variant<boo, int64_t, std::shared_ptr<data_chunk>>> => 6
 //
 // This change to variant added a cost of 1 pointer per stack element (only) to
 // the previous cost of 2 pointers per element, making the net cost 2 pointers
@@ -172,8 +172,8 @@ static_assert(a0 == 2 * sizeof(size_t));
 // a large number of chunk<->integral conversions, as well as 3 pointer vector
 // constructions and value copies for all information pushed to the stack.
 // 
-// std_vector<data_chunk> => 3
-// std_vector<std::variant<boo, int64_t, const data_chunk&>> => 2
+// std::vector<data_chunk> => 3
+// std::vector<std::variant<boo, int64_t, const data_chunk&>> => 2
 //
 // This eliminates the use of unnecessary shared pointer construction for all
 // script/witness push data, limiting it to hash-constructed stack elements.

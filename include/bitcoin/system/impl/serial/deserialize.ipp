@@ -75,7 +75,7 @@ inline bool deserialize(data_chunk& out, const std::string_view& text) NOEXCEPT
 }
 
 template <typename Value>
-bool deserialize(std_vector<Value>& out, const std::string_view& text) NOEXCEPT
+bool deserialize(std::vector<Value>& out, const std::string_view& text) NOEXCEPT
 {
     auto result = true;
     const auto deserializer = [&result](const std::string_view& token) NOEXCEPT

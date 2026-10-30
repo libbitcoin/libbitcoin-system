@@ -102,7 +102,7 @@ protected:
 
     /// Little-endian 64 bit limbs.
     static constexpr auto words = size / sizeof(uint64_t);
-    using limbs_t = std_array<uint64_t, words>;
+    using limbs_t = std::array<uint64_t, words>;
     using bytes_t = data_array<size>;
 
     /// A modulus with its Montgomery constants (R = 2^(64 * words)).
@@ -129,7 +129,7 @@ protected:
     static constexpr auto window = 4_size;
     static constexpr auto entries = power2(window);
     static constexpr auto windows = C::strength / window;
-    using table_t = std_array<projective_t, entries>;
+    using table_t = std::array<projective_t, entries>;
 
     /// Limbs.
     /// -----------------------------------------------------------------------

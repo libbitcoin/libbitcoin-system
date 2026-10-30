@@ -81,14 +81,14 @@ protected:
     };
 
     /// Scalar, four 64 bit limbs.
-    using scalar_t = std_array<uint64_t, 4>;
+    using scalar_t = std::array<uint64_t, 4>;
 
     /// Scalar product, eight 64 bit limbs.
-    using wide_t = std_array<uint64_t, 8>;
+    using wide_t = std::array<uint64_t, 8>;
 
     /// Signed odd window digits, least significant first.
     template <size_t Count>
-    using digits_t = std_array<int16_t, Count>;
+    using digits_t = std::array<int16_t, Count>;
 
     /// Big-endian element encoding.
     using bytes_t = data_array<32>;
@@ -439,7 +439,7 @@ protected:
     static constexpr uint64_t zero_mask(uint64_t value) NOEXCEPT;
 
     /// Three word column accumulator.
-    using column_t = std_array<uint64_t, 3>;
+    using column_t = std::array<uint64_t, 3>;
     INLINE static constexpr void multiply_add(column_t& r, uint64_t a,
         uint64_t b) NOEXCEPT;
     INLINE static constexpr void add(column_t& r, uint64_t a) NOEXCEPT;
@@ -456,7 +456,7 @@ protected:
     /// Bernstein-Yang safegcd in batches of 62 divsteps, over five signed 62
     /// bit limbs (value is the sum of v[i] * 2^(62 * i)).
 
-    using signed62_t = std_array<int64_t, 5>;
+    using signed62_t = std::array<int64_t, 5>;
 
     /// Signed 128 bit accumulator, native where available.
 #if defined(__SIZEOF_INT128__)
@@ -590,8 +590,8 @@ protected:
 
     /// r = a (normal) by one inversion, no element infinite.
     template <size_t Count, typename Word>
-    static constexpr void to_affine(std_array<affine_t<Word>, Count>& r,
-        const std_array<jacobian_t<Word>, Count>& a) NOEXCEPT;
+    static constexpr void to_affine(std::array<affine_t<Word>, Count>& r,
+        const std::array<jacobian_t<Word>, Count>& a) NOEXCEPT;
 
     /// r = (x, y) with y parity of odd mask, mask of x on the curve (normal).
     template <typename Word>
@@ -641,11 +641,11 @@ protected:
 
     /// Odd multiples of a point per lane, affine on an isomorphic curve.
     template <typename Word, size_t Bits = point_bits>
-    using points_t = std_array<affine_t<Word>, table_size<Bits>>;
+    using points_t = std::array<affine_t<Word>, table_size<Bits>>;
 
     /// r = odd multiples of a, as (x * s^2, y * s^3) for s = scale.
     template <size_t Size, typename Word>
-    static constexpr void multiples(std_array<affine_t<Word>, Size>& r,
+    static constexpr void multiples(std::array<affine_t<Word>, Size>& r,
         field_t<Word>& scale, const affine_t<Word>& a) NOEXCEPT;
 
     /// Generator table.
@@ -706,11 +706,11 @@ protected:
 
     /// Scalar per lane.
     template <typename Word>
-    using scalars_t = std_array<scalar_t, capacity<Word, uint64_t>>;
+    using scalars_t = std::array<scalar_t, capacity<Word, uint64_t>>;
 
     /// Integral word per lane.
     template <typename Word>
-    using words_t = std_array<uint64_t, capacity<Word, uint64_t>>;
+    using words_t = std::array<uint64_t, capacity<Word, uint64_t>>;
 
     /// r = g * G + k * a, mask of lanes not computed (exceptional).
     template <typename Word>
@@ -762,7 +762,7 @@ protected:
     };
 
     template <size_t Bits, typename Word>
-    using recodes_t = std_array<recoded_t<Bits>, capacity<Word, uint64_t>>;
+    using recodes_t = std::array<recoded_t<Bits>, capacity<Word, uint64_t>>;
 
     template <size_t Bits>
     static constexpr void recode(recoded_t<Bits>& r,
@@ -778,7 +778,7 @@ protected:
 
     template <bool Secret, size_t Size, typename Word>
     static constexpr void lookup(affine_t<Word>& r,
-        const std_array<affine_t<Word>, Size>& table, Word offset,
+        const std::array<affine_t<Word>, Size>& table, Word offset,
         Word negative) NOEXCEPT;
 
     template <bool Secret, typename Word>
@@ -796,7 +796,7 @@ protected:
         Word& faults) NOEXCEPT;
 
     /// Split half magnitude as digits at each bit position, mostly zero.
-    using naf_t = std_array<int16_t, add1(half_bits)>;
+    using naf_t = std::array<int16_t, add1(half_bits)>;
 
     /// Odd digits below 2^Bits in magnitude, each followed by at least Bits
     /// zeros, returning number of positions through last digit.
@@ -1006,21 +1006,21 @@ protected:
 
     /// Each out = k * point (compressed) in lanes of Word, k nonzero.
     template <typename Word>
-    static void multiply(data_chunk& valid, std_vector<ec_compressed>& out,
+    static void multiply(data_chunk& valid, std::vector<ec_compressed>& out,
         const std::span<const ec_compressed>& points,
         const scalar_t& k) NOEXCEPT;
 
     /// Each out = k of the row * point (compressed) in lanes of Word, each k
     /// nonzero and public (variable time).
     template <typename Word>
-    static void multiply(data_chunk& valid, std_vector<ec_compressed>& out,
+    static void multiply(data_chunk& valid, std::vector<ec_compressed>& out,
         const std::span<const ec_compressed>& points,
         const std::span<const scalar_t>& ks) NOEXCEPT;
 
     /// Each row of out is x of t * G + point, then x of that plus each addend,
     /// in lanes of Word.
     template <typename Word>
-    static void tweak(data_chunk& valid, std_vector<ec_xonly>& out,
+    static void tweak(data_chunk& valid, std::vector<ec_xonly>& out,
         const std::span<const scalar_t>& tweaks,
         const affine_t<uint64_t>& point,
         const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT;
@@ -1043,7 +1043,7 @@ protected:
     static constexpr size_t bucket_bits(size_t count) NOEXCEPT;
 
     /// Appends the split halves of scalar * point, signs applied to points.
-    static void append(std_vector<term_t>& terms,
+    static void append(std::vector<term_t>& terms,
         const affine_t<uint64_t>& point, const scalar_t& scalar) NOEXCEPT;
 
     /// Batch internals.
@@ -1051,17 +1051,17 @@ protected:
 
     /// Each value = value^-1 by one inversion, no value zero.
     template <typename Element>
-    static void inverse(std_vector<Element>& values) NOEXCEPT;
+    static void inverse(std::vector<Element>& values) NOEXCEPT;
 
     template <typename Word>
     static words_t<Word> unpack(Word value) NOEXCEPT;
 
     template <typename Word>
     static void pack(field_t<Word>& r,
-        const std_array<field_t<uint64_t>, lanes<Word>>& rows) NOEXCEPT;
+        const std::array<field_t<uint64_t>, lanes<Word>>& rows) NOEXCEPT;
 
     template <typename Word>
-    static void unpack(std_array<jacobian_t<uint64_t>, lanes<Word>>& rows,
+    static void unpack(std::array<jacobian_t<uint64_t>, lanes<Word>>& rows,
         const jacobian_t<Word>& a) NOEXCEPT;
 
     /// The compressed key of a (normal).
@@ -1076,25 +1076,26 @@ protected:
     /// Each out = scalar(row) * point (compressed) in lanes of Word, constant
     /// time in the scalars where Secret.
     template <bool Secret, typename Word, typename Scalar>
-    static void multiply_rows(data_chunk& valid, std_vector<ec_compressed>& out,
+    static void multiply_rows(data_chunk& valid,
+        std::vector<ec_compressed>& out,
         const std::span<const ec_compressed>& points,
         const Scalar& scalar) NOEXCEPT;
 
     /// The key of each sum at its pending position of out, by one inversion.
     template <typename Key>
-    static void to_keys(std_vector<Key>& out,
-        const std_vector<size_t>& pending,
-        const std_vector<jacobian_t<uint64_t>>& sums) NOEXCEPT;
+    static void to_keys(std::vector<Key>& out,
+        const std::vector<size_t>& pending,
+        const std::vector<jacobian_t<uint64_t>>& sums) NOEXCEPT;
 
     /// The batch tweak in lanes of Word.
     template <typename Word>
-    static void tweak_lanes(data_chunk& valid, std_vector<ec_xonly>& out,
+    static void tweak_lanes(data_chunk& valid, std::vector<ec_xonly>& out,
         const std::span<const scalar_t>& tweaks,
         const affine_t<uint64_t>& point,
         const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT;
 
     /// The batch tweak by comb (one addition per digit, without doubling).
-    static void tweak_comb(data_chunk& valid, std_vector<ec_xonly>& out,
+    static void tweak_comb(data_chunk& valid, std::vector<ec_xonly>& out,
         const std::span<const scalar_t>& tweaks,
         const affine_t<uint64_t>& point,
         const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT;

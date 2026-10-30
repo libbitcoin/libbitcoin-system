@@ -117,8 +117,8 @@ private:
     mutable std::shared_ptr<const hash_digest> cache_{};
 };
 
-typedef std_vector<output> outputs;
-typedef std_vector<output::cptr> output_cptrs;
+typedef std::vector<output> outputs;
+typedef std::vector<output::cptr> output_cptrs;
 typedef std::shared_ptr<output_cptrs> outputs_ptr;
 typedef std::shared_ptr<const output_cptrs> outputs_cptr;
 

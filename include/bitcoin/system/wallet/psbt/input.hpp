@@ -34,7 +34,7 @@ namespace psbt {
 /// A per-input map, as defined by BIP174/BIP370.
 struct BC_API input
 {
-    typedef std_vector<input> list;
+    typedef std::vector<input> list;
 
     /// Parse the map, false on malformed field or duplicate key.
     bool from_data(reader& source, uint32_t version) NOEXCEPT;

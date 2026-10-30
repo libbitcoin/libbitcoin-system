@@ -79,7 +79,7 @@ protected:
         bool operator==(const segment& other) const NOEXCEPT = default;
     };
 
-    using segments = std_vector<segment>;
+    using segments = std::vector<segment>;
 
     /// Specification.
     static size_t error_codewords(uint8_t version,

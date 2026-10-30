@@ -51,9 +51,9 @@ private:
     void emit(data_chunk& out, bool last) NOEXCEPT;
 
     data_chunk window_{};
-    std_vector<uint32_t> heads_;
-    std_vector<uint32_t> chains_;
-    std_vector<uint32_t> symbols_{};
+    std::vector<uint32_t> heads_;
+    std::vector<uint32_t> chains_;
+    std::vector<uint32_t> symbols_{};
     data_chunk raw_{};
     size_t position_{};
     size_t buffer_{};

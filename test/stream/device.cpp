@@ -130,35 +130,35 @@ BC_AUTO_TEST_CASE(device__read__nullptr__false)
 // zero-size array .data is null pointer in msvc, but empty on other platforms.
 ////BC_AUTO_TEST_CASE(device__read__empty__false)
 ////{
-////    std_array<char, 0> to;
+////    std::array<char, 0> to;
 ////    device_accessor instance;
 ////    BC_REQUIRE_EQUAL(instance.read(to.data(), 0), -1);
 ////}
 
 BC_AUTO_TEST_CASE(device__read__negative__false)
 {
-    std_array<char, 1> to;
+    std::array<char, 1> to;
     device_accessor instance;
     BC_REQUIRE_EQUAL(instance.read(to.data(), -1), 0);
 }
 
 BC_AUTO_TEST_CASE(device__read__past_end__zero)
 {
-    std_array<char, 2> to;
+    std::array<char, 2> to;
     device_accessor instance;
     BC_REQUIRE_EQUAL(instance.read(to.data(), 2), 0);
 }
 
 BC_AUTO_TEST_CASE(device__read__zero__zero)
 {
-    std_array<char, 1> to;
+    std::array<char, 1> to;
     device_accessor instance;
     BC_REQUIRE_EQUAL(instance.read(to.data(), 0), 0);
 }
 
 BC_AUTO_TEST_CASE(device__read__one__zero)
 {
-    std_array<char, 1> to;
+    std::array<char, 1> to;
     device_accessor instance;
     BC_REQUIRE_EQUAL(instance.read(to.data(), 1), 0);
 }

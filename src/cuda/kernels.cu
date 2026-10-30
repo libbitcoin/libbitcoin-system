@@ -354,7 +354,7 @@ extern "C"
         [cuda::verifier::comb_part_words];
 }
 
-__device__ const std_array<const uint64_t*, 16> generator_slices
+__device__ const std::array<const uint64_t*, 16> generator_slices
 {
     generator_table[0], generator_table[1], generator_table[2],
     generator_table[3], generator_table[4], generator_table[5],
@@ -364,7 +364,7 @@ __device__ const std_array<const uint64_t*, 16> generator_slices
     generator_table[15]
 };
 
-__device__ const std_array<const uint64_t*, cuda::verifier::comb_part_count>
+__device__ const std::array<const uint64_t*, cuda::verifier::comb_part_count>
     comb_parts
 {
     comb_table[0], comb_table[1], comb_table[2]

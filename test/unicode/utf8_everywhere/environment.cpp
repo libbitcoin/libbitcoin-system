@@ -276,7 +276,7 @@ BC_AUTO_TEST_CASE(utf8_environment__to_utf16_array__non_ascii_truncation2__expec
 
 BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_vars__ascii__expected)
 {
-    std_vector<const wchar_t*> wide_environment = { L"ascii", nullptr };
+    std::vector<const wchar_t*> wide_environment = { L"ascii", nullptr };
     auto variables = const_cast<wchar_t**>(&wide_environment[0]);
     auto narrow_environment = allocate_environment(variables);
     BC_REQUIRE_EQUAL(narrow_environment[0], "ascii");
@@ -288,7 +288,7 @@ BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_vars__utf16__expected)
     // We cannot use L for literal encoding of non-ascii text on Windows.
     auto utf16 = to_utf16("テスト");
     auto non_literal_utf16 = utf16.c_str();
-    std_vector<const wchar_t*> wide_environment = { L"ascii", non_literal_utf16, nullptr };
+    std::vector<const wchar_t*> wide_environment = { L"ascii", non_literal_utf16, nullptr };
     auto variables = const_cast<wchar_t**>(&wide_environment[0]);
     auto narrow_environment = allocate_environment(variables);
     BC_REQUIRE_EQUAL(narrow_environment[0], "ascii");
@@ -298,7 +298,7 @@ BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_vars__utf16__expected)
 
 BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_vars__null_termination__expected)
 {
-    std_vector<const wchar_t*> wide_environment = { L"ascii", nullptr };
+    std::vector<const wchar_t*> wide_environment = { L"ascii", nullptr };
     auto variables = const_cast<wchar_t**>(&wide_environment[0]);
     auto expected_count = static_cast<int>(wide_environment.size()) - 1u;
     auto narrow_environment = allocate_environment(variables);
@@ -318,7 +318,7 @@ BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_vars__null_termination_
 
 BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_args__ascii__expected)
 {
-    std_vector<const wchar_t*> wide_args = { L"ascii", nullptr };
+    std::vector<const wchar_t*> wide_args = { L"ascii", nullptr };
     auto argv = const_cast<wchar_t**>(&wide_args[0]);
     auto argc = static_cast<int>(wide_args.size()) - 1u;
     auto narrow_args = allocate_environment(argc, argv);
@@ -331,7 +331,7 @@ BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_args__utf16__expected)
     // We cannot use L for literal encoding of non-ascii text on Windows.
     auto utf16 = to_utf16("テスト");
     auto non_literal_utf16 = utf16.c_str();
-    std_vector<const wchar_t*> wide_args = { L"ascii", non_literal_utf16, nullptr };
+    std::vector<const wchar_t*> wide_args = { L"ascii", non_literal_utf16, nullptr };
     auto argv = const_cast<wchar_t**>(&wide_args[0]);
     auto argc = static_cast<int>(wide_args.size()) - 1u;
     auto narrow_args = allocate_environment(argc, argv);
@@ -342,7 +342,7 @@ BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_args__utf16__expected)
 
 BC_AUTO_TEST_CASE(utf8_environment__allocate_environment_args__null_termination__expected)
 {
-    std_vector<const wchar_t*> wide_args = { L"ascii", nullptr };
+    std::vector<const wchar_t*> wide_args = { L"ascii", nullptr };
     auto argv = const_cast<wchar_t**>(&wide_args[0]);
     auto argc = static_cast<int>(wide_args.size()) - 1u;
     auto narrow_args = allocate_environment(argc, argv);
@@ -374,7 +374,7 @@ static int format_main(int, char*[])
 
 BC_AUTO_TEST_CASE(utf8_environment__call_utf8_main__numbers__classic_format)
 {
-    std_vector<const wchar_t*> wide_args = { L"ascii", nullptr };
+    std::vector<const wchar_t*> wide_args = { L"ascii", nullptr };
     auto argv = const_cast<wchar_t**>(&wide_args[0]);
     const auto previous = std::locale();
     const auto result = call_utf8_main(1, argv, &format_main);

@@ -42,7 +42,7 @@ class ghash
 {
 public:
     static constexpr auto block_bytes = 16_size;
-    using block_t = std_array<uint8_t, block_bytes>;
+    using block_t = std::array<uint8_t, block_bytes>;
 
     /// Initialize with the hash subkey (the cipher of the zero block).
     constexpr ghash(const block_t& key) NOEXCEPT;
@@ -59,7 +59,7 @@ protected:
     static constexpr auto use_clmul = Native && bc::have_aes && bc::have_128;
 
     /// A block as its big-endian high and low order words.
-    using words_t = std_array<uint64_t, 2>;
+    using words_t = std::array<uint64_t, 2>;
 
     static constexpr words_t to_words(const block_t& block) NOEXCEPT;
     static constexpr block_t from_words(const words_t& words) NOEXCEPT;
