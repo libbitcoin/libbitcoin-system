@@ -473,17 +473,29 @@ constexpr uint64_t algorithm::evaluate(const std::span<const mask_t>& outcomes,
 }
 
 template <typename Word>
-constexpr void algorithm::range(int64_t& least, int64_t& greatest,
+constexpr void algorithm::range(size_t& least, size_t& greatest,
     const std::span<const mask_t>& outcomes, const component_t& component,
     const weights_t& weights) NOEXCEPT
 {
-    least = outcomes.empty() ? 0_i64 : max_int64;
-    greatest = outcomes.empty() ? 0_i64 : min_int64;
+    least = zero;
+    greatest = zero;
+    auto low = max_int64;
+    auto high = min_int64;
     each_sum<Word>(zero, outcomes, weights, component.count,
-        [&](size_t, uint64_t sum) NOEXCEPT
+        [&](size_t index, uint64_t sum) NOEXCEPT
         {
-            least = std::min(least, to_signed(sum));
-            greatest = std::max(greatest, to_signed(sum));
+            const auto value = to_signed(sum);
+            if (value < low)
+            {
+                low = value;
+                least = index;
+            }
+
+            if (value > high)
+            {
+                high = value;
+                greatest = index;
+            }
         });
 }
 
