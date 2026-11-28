@@ -743,10 +743,10 @@ static bool ranges_as_integral() NOEXCEPT
         return accessor::outcome(out, at++ % 4);
     });
 
-    int64_t least{};
-    int64_t greatest{};
+    size_t least{};
+    size_t greatest{};
     accessor::range<Word>(least, greatest, masks, out, signed_weights());
-    return least == -5 && greatest == 90;
+    return least == 3u && greatest == 0u;
 }
 
 template <typename Word>
@@ -1726,20 +1726,20 @@ BC_AUTO_TEST_CASE(pool_algorithm__range__outcomes__least_and_greatest)
 {
     auto labeled = label<link_t>();
     const auto out = component(labeled);
-    int64_t least{};
-    int64_t greatest{};
+    size_t least{};
+    size_t greatest{ 1 };
     accessor::range<uint64_t>(least, greatest, outcomes_of(out), out, signed_weights());
-    BC_REQUIRE_EQUAL(least, -5);
-    BC_REQUIRE_EQUAL(greatest, 90);
+    BC_REQUIRE_EQUAL(least, 3u);
+    BC_REQUIRE_EQUAL(greatest, 0u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__range__no_outcomes__zeros)
 {
-    int64_t least{ 1 };
-    int64_t greatest{ 1 };
+    size_t least{ 1 };
+    size_t greatest{ 1 };
     accessor::range<uint64_t>(least, greatest, {}, {}, signed_weights());
-    BC_REQUIRE_EQUAL(least, 0);
-    BC_REQUIRE_EQUAL(greatest, 0);
+    BC_REQUIRE_EQUAL(least, 0u);
+    BC_REQUIRE_EQUAL(greatest, 0u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__range__extended__same_as_integral)

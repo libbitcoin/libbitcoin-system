@@ -364,9 +364,9 @@ public:
     static constexpr uint64_t evaluate(const std::span<const mask_t>& outcomes,
         const component_t& component, const graph_t& graph) NOEXCEPT;
 
-    /// Least and greatest sum of member weights over the outcomes.
+    /// Indexes of the outcomes of least and greatest sum of member weights.
     template <typename Word = xint512_t>
-    static constexpr void range(int64_t& least, int64_t& greatest,
+    static constexpr void range(size_t& least, size_t& greatest,
         const std::span<const mask_t>& outcomes, const component_t& component,
         const weights_t& weights) NOEXCEPT;
 
