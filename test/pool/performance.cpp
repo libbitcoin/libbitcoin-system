@@ -369,7 +369,7 @@ struct chained
             link_t last;
             size_t length;
             uint64_t pays;
-            uint32_t size;
+            uint32_t weight;
             bool varied;
         };
 
