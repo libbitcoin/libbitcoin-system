@@ -153,11 +153,7 @@ inline deployments_t deployments(const system::settings& settings) NOEXCEPT
         settings.bip9_bit0_deployment,
         settings.bip9_bit1_deployment,
         settings.bip9_bit2_deployment,
-        settings.bip54_timewarp_deployment,
-        settings.bip54_timespan_deployment,
-        settings.bip54_sigops_deployment,
-        settings.bip54_txsize_deployment,
-        settings.bip54_coinbase_deployment
+        settings.bip54_deployment
     };
 }
 
@@ -389,7 +385,7 @@ chain_state::activations chain_state::activation(const data& values,
         if (is_signaled(deployment, settings, configured) ?
             values.signals.at(index).state == deployment_state::active :
             always && !is_zero(height))
-            result.flags |= deployment.flags;
+            result.flags |= bit_and(deployment.flags, configured);
     }
 
     // If not exception, existing duplicate coinbase must be spent.

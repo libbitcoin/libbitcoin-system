@@ -425,12 +425,21 @@ BC_AUTO_TEST_CASE(chain_state__activation__bip9_bit0_always_active_unconfigured_
     BC_REQUIRE(!to_bool(state.flags() & flags::bip68_rule));
 }
 
-// bip54 deployments are always active on regtest and never signaled elsewhere.
+// The bip54 deployment is always active on regtest and never signaled elsewhere.
 BC_AUTO_TEST_CASE(chain_state__activation__regtest__bip54_rules)
 {
     const settings settings(selection::regtest);
     const chain_state state{ signaled_values(1), settings };
     BC_REQUIRE(to_bool(state.flags() & flags::bip54_timewarp_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip54_sigops_disabled__other_bip54_rules)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip54_sigops = false;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip54_sigops_rule));
+    BC_REQUIRE(to_bool(state.flags() & flags::bip54_coinbase_rule));
 }
 
 BC_AUTO_TEST_CASE(chain_state__activation__regtest_genesis__no_bip54_rules)
@@ -846,16 +855,15 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__started_unconfigured__bip9_base)
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), settings.bip9_version_base);
 }
 
-BC_AUTO_TEST_CASE(chain_state__signal_version__bip54_coinbase_started__bit9)
+BC_AUTO_TEST_CASE(chain_state__signal_version__bip54_started__bit3)
 {
     settings settings(selection::mainnet);
-    settings.forks.bip54_coinbase = true;
-    settings.bip54_coinbase_deployment.start = 1;
-    settings.bip54_coinbase_deployment.timeout = max_uint32;
-    settings.bip54_coinbase_deployment.threshold = 1;
+    settings.bip54_deployment.start = 1;
+    settings.bip54_deployment.timeout = max_uint32;
+    settings.bip54_deployment.threshold = 1;
     chain_state::data values{};
-    values.signals[7].state = state_t::started;
-    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(9);
+    values.signals[3].state = state_t::started;
+    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(3);
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
@@ -863,7 +871,7 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__always_active__bip9_base)
 {
     const settings settings(selection::regtest);
     chain_state::data values{};
-    values.signals[7].state = state_t::started;
+    values.signals[3].state = state_t::started;
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), settings.bip9_version_base);
 }
 

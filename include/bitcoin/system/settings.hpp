@@ -126,11 +126,7 @@ public:
     chain::chain_state::deployment bip9_bit0_deployment{};
     chain::chain_state::deployment bip9_bit1_deployment{};
     chain::chain_state::deployment bip9_bit2_deployment{};
-    chain::chain_state::deployment bip54_timewarp_deployment{};
-    chain::chain_state::deployment bip54_timespan_deployment{};
-    chain::chain_state::deployment bip54_sigops_deployment{};
-    chain::chain_state::deployment bip54_txsize_deployment{};
-    chain::chain_state::deployment bip54_coinbase_deployment{};
+    chain::chain_state::deployment bip54_deployment{};
 
     /// A block that is presumed to be valid but not required to be present.
     chain::checkpoint milestone{};
