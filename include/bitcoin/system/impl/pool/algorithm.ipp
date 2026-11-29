@@ -1373,11 +1373,16 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
             push({ row, {}, {}, {}, fee_rate(sum.fee, charged(rows)), sum });
     };
 
-    // Each row of group offers its chunk (unless every, only rows below take),
-    // none of which fits unless one of the rows does.
+    // No rows of group fit unless one of them does.
+    const auto fitting = [&]() NOEXCEPT
+    {
+        return std::ranges::any_of(group, alone);
+    };
+
+    // Each row of group offers its chunk (unless every, only rows below take).
     const auto score_rows = [&](bool every) NOEXCEPT
     {
-        if (!std::ranges::any_of(group, alone))
+        if (!fitting())
             return;
 
         for (const auto member: group)
@@ -1441,6 +1446,9 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
     // Whole cluster over the space offers its best closure that fits.
     const auto fit = [&]() NOEXCEPT
     {
+        if (!fitting())
+            return;
+
         totals_t sum{};
         work.assign(group.begin(), group.end());
         while (!work.empty())
@@ -1594,11 +1602,15 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
         }
     };
 
-    // Cluster of bound proposes as when formed, with the whole budget.
+    // Cluster of bound proposes as when formed, with the whole budget, if one
+    // of its rows fits what is left.
     const auto unfold = [&](link_t row) NOEXCEPT
     {
         const auto place = lowest(places[row - base]);
         gather(place);
+        if (!fitting())
+            return;
+
         const auto spent = used;
         used = {};
         propose(!partial[place] && group.size() <= maximum_members, true);
