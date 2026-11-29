@@ -225,8 +225,8 @@ BC_AUTO_TEST_CASE(chain_state__activation__before_bip16_activation_time__no_bip1
 // next_state (bip9 deployment transitions)
 // ----------------------------------------------------------------------------
 
-static const chain_state::deployment bip9_test{ 0, 0, 100, 200, 10, 0, false };
-static const chain_state::deployment speedy_test{ 0, 0, 100, 200, 10, 4032, true };
+static const chain_state::deployment bip9_test{ 0, 100, 200, 10, 0, false };
+static const chain_state::deployment speedy_test{ 0, 100, 200, 10, 4032, true };
 
 BC_AUTO_TEST_CASE(chain_state__next_state__defined_below_start__defined)
 {
@@ -290,7 +290,7 @@ BC_AUTO_TEST_CASE(chain_state__next_state__speedy_locked_in_at_activation_height
 
 BC_AUTO_TEST_CASE(chain_state__next_state__speedy_defined_below_start_at_timeout__defined)
 {
-    const chain_state::deployment late{ 0, 0, 300, 200, 10, 0, true };
+    const chain_state::deployment late{ 0, 300, 200, 10, 0, true };
     BC_REQUIRE(test_chain_state::next_state(late, state_t::defined, 250, 0, 2016) == state_t::defined);
 }
 
@@ -309,22 +309,22 @@ BC_AUTO_TEST_CASE(chain_state__next_state__failed__failed)
 
 BC_AUTO_TEST_CASE(chain_state__is_signal__base_and_bit__true)
 {
-    BC_REQUIRE(chain_state::is_signal(0x20000001, 0x20000000, 0));
+    BC_REQUIRE(chain_state::is_signal(0x20000001, 0x20000000, 1));
 }
 
 BC_AUTO_TEST_CASE(chain_state__is_signal__base_without_bit__false)
 {
-    BC_REQUIRE(!chain_state::is_signal(0x20000002, 0x20000000, 0));
+    BC_REQUIRE(!chain_state::is_signal(0x20000002, 0x20000000, 1));
 }
 
 BC_AUTO_TEST_CASE(chain_state__is_signal__bit_without_base__false)
 {
-    BC_REQUIRE(!chain_state::is_signal(0x00000001, 0x20000000, 0));
+    BC_REQUIRE(!chain_state::is_signal(0x00000001, 0x20000000, 1));
 }
 
 BC_AUTO_TEST_CASE(chain_state__is_signal__other_top_bits__false)
 {
-    BC_REQUIRE(!chain_state::is_signal(0x60000001, 0x20000000, 0));
+    BC_REQUIRE(!chain_state::is_signal(0x60000001, 0x20000000, 1));
 }
 
 // activation (bip9 signaled)
@@ -784,10 +784,10 @@ BC_AUTO_TEST_CASE(chain_state__get_map__bip9_signaled__signal_requested)
     BC_REQUIRE_EQUAL(map.signals[0].high, settings.bip9_activation_period);
     BC_REQUIRE_EQUAL(map.signals[0].period, settings.bip9_activation_period);
     BC_REQUIRE_EQUAL(map.signals[0].base, settings.bip9_version_base);
-    BC_REQUIRE_EQUAL(map.signals[0].bit, settings.bip9_bit0_deployment.bit);
+    BC_REQUIRE_EQUAL(map.signals[0].bit, settings.bip9_version_bit0);
     BC_REQUIRE_EQUAL(map.signals[0].start, settings.bip9_bit0_deployment.start);
     BC_REQUIRE_EQUAL(map.signals[0].timeout, settings.bip9_bit0_deployment.timeout);
-    BC_REQUIRE_EQUAL(map.signals[2].bit, settings.bip9_bit2_deployment.bit);
+    BC_REQUIRE_EQUAL(map.signals[2].bit, settings.bip9_version_bit2);
 }
 
 BC_AUTO_TEST_CASE(chain_state__get_map__bip9_always_active__signal_unrequested)
@@ -814,7 +814,7 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__mainnet_started__bip9_bit2)
     const settings settings(selection::mainnet);
     chain_state::data values{};
     values.signals[2].state = state_t::started;
-    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(2);
+    const auto expected = settings.bip9_version_base | settings.bip9_version_bit2;
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
@@ -823,7 +823,7 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__mainnet_locked_in__bip9_bit2)
     const settings settings(selection::mainnet);
     chain_state::data values{};
     values.signals[2].state = state_t::locked_in;
-    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(2);
+    const auto expected = settings.bip9_version_base | settings.bip9_version_bit2;
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
@@ -858,12 +858,12 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__started_unconfigured__bip9_base)
 BC_AUTO_TEST_CASE(chain_state__signal_version__bip54_started__bit3)
 {
     settings settings(selection::mainnet);
-    settings.bip54_deployment.start = 1;
-    settings.bip54_deployment.timeout = max_uint32;
-    settings.bip54_deployment.threshold = 1;
+    settings.bip9_bit3_deployment.start = 1;
+    settings.bip9_bit3_deployment.timeout = max_uint32;
+    settings.bip9_bit3_deployment.threshold = 1;
     chain_state::data values{};
     values.signals[3].state = state_t::started;
-    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(3);
+    const auto expected = settings.bip9_version_base | settings.bip9_version_bit3;
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
@@ -1029,7 +1029,7 @@ BC_AUTO_TEST_CASE(chain_state__construct__top_to_pool__started__signal_version)
     values.signals[2].state = state_t::started;
     const chain_state top{ std::move(values), settings };
     const chain_state pool{ top, settings };
-    const auto expected = settings.bip9_version_base | bit_right<uint32_t>(2);
+    const auto expected = settings.bip9_version_base | settings.bip9_version_bit2;
     BC_REQUIRE_EQUAL(pool.version(), expected);
     BC_REQUIRE_EQUAL(pool.context().version, expected);
 }

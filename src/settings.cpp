@@ -43,30 +43,27 @@ settings::settings() NOEXCEPT
     bip9_version_bit0(1 << 0),
     bip9_version_bit1(1 << 1),
     bip9_version_bit2(1 << 2),
+    bip9_version_bit3(1 << 3),
     bip9_version_base(0x20000000)
 {
-    bip9_bit0_deployment.bit = 0;
     bip9_bit0_deployment.flags =
         chain::flags::bip68_rule |
         chain::flags::bip112_rule |
         chain::flags::bip113_rule;
-    bip9_bit1_deployment.bit = 1;
     bip9_bit1_deployment.flags =
         chain::flags::bip141_rule |
         chain::flags::bip143_rule |
         chain::flags::bip147_rule;
-    bip9_bit2_deployment.bit = 2;
     bip9_bit2_deployment.flags =
         chain::flags::bip341_rule |
         chain::flags::bip342_rule;
-    bip54_deployment.bit = 3;
-    bip54_deployment.flags =
+    bip9_bit3_deployment.flags =
         chain::flags::bip54_timewarp_rule |
         chain::flags::bip54_timespan_rule |
         chain::flags::bip54_sigops_rule |
         chain::flags::bip54_txsize_rule |
         chain::flags::bip54_coinbase_rule;
-    bip54_deployment.speedy = true;
+    bip9_bit3_deployment.speedy = true;
 
     forks.bip16 = true;
     forks.bip30 = true;
@@ -497,7 +494,7 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit0_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit1_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit2_deployment.start = chain::chain_state::deployment::always_active;
-            bip54_deployment.start = chain::chain_state::deployment::always_active;
+            bip9_bit3_deployment.start = chain::chain_state::deployment::always_active;
             checkpoints = {};
             milestone = { "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", 0 };
             minimum_work = base16_hash("0000000000000000000000000000000000000000000000000000000000000000");
@@ -680,7 +677,7 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit0_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit1_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit2_deployment.start = chain::chain_state::deployment::always_active;
-            bip54_deployment.start = chain::chain_state::deployment::always_active;
+            bip9_bit3_deployment.start = chain::chain_state::deployment::always_active;
 
             checkpoints =
             {

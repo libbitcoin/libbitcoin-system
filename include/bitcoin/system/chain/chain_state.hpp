@@ -71,9 +71,6 @@ public:
         /// A start of this value is active above genesis, without signaling.
         static constexpr uint32_t always_active = max_uint32;
 
-        /// Version bit offset signaled.
-        uint32_t bit{};
-
         /// Rule flags activated.
         uint32_t flags{};
 
@@ -308,12 +305,12 @@ private:
         size_t retargeting_interval) NOEXCEPT;
 
     static map::signal bip9_signal(size_t height,
-        const deployment& deployment,
+        const deployment& deployment, uint32_t bit,
         const system::settings& settings) NOEXCEPT;
 
     static void promote(data::signal& signal, const deployment& deployment,
-        uint32_t version, uint32_t median_time_past, size_t height,
-        const system::settings& settings) NOEXCEPT;
+        uint32_t bit, uint32_t version, uint32_t median_time_past,
+        size_t height, const system::settings& settings) NOEXCEPT;
     static void reduce(data::signal& signal, const deployment& deployment,
         size_t height, size_t period) NOEXCEPT;
 
