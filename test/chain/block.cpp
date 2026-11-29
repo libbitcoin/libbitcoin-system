@@ -1391,6 +1391,12 @@ static block witnessed_block() NOEXCEPT
     return block{ head, txs };
 }
 
+BC_AUTO_TEST_CASE(block__check_guard__empty__empty_block)
+{
+    const block instance{ header{}, transactions{} };
+    BC_REQUIRE_EQUAL(instance.check_guard(), error::empty_block);
+}
+
 BC_AUTO_TEST_CASE(block__check_guard__witnessed_valid_merkle_root__block_success)
 {
     const auto instance = witnessed_block();
@@ -1446,6 +1452,11 @@ static hash_digest witnessed_root() NOEXCEPT
 {
     const auto txs = witnessed_transactions();
     return bitcoin_hash(txs.front().hash(true), txs.back().hash(true));
+}
+
+BC_AUTO_TEST_CASE(block__check_guard_hashes__empty__empty_block)
+{
+    BC_REQUIRE_EQUAL(block::check_guard(null_hash, hashes{}, false), error::empty_block);
 }
 
 BC_AUTO_TEST_CASE(block__check_guard_hashes__valid_merkle_root__block_success)

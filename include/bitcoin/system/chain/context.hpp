@@ -41,10 +41,10 @@ public:
     // CONSENSUS: Soft forks imposed minimum block versioning using signed
     // interpretation of header.version, which would otherwise be unsigned.
     // ************************************************************************
-    inline bool is_insufficient_version(uint32_t version) const NOEXCEPT
+    inline bool is_insufficient_version(uint32_t version_) const NOEXCEPT
     {
         return is_nonzero(minimum_block_version) &&
-            to_signed(version) < to_signed(minimum_block_version);
+            to_signed(version_) < to_signed(minimum_block_version);
     }
 
     inline bool is_anachronistic_timestamp(uint32_t time_stamp) const NOEXCEPT
