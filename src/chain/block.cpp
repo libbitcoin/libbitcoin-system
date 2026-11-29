@@ -961,6 +961,9 @@ code block::confirm_transactions(const context& ctx) const NOEXCEPT
 code block::check_guard(const hash_digest& merkle_root, const hashes& txids,
     bool malleated64) NOEXCEPT
 {
+    if (txids.empty())
+        return error::empty_block;
+
     if (malleated64 || is_malleated32(txids))
         return error::invalid_transaction_commitment;
     if (is_invalid_merkle_root(hashes{ txids }, merkle_root))
@@ -987,6 +990,9 @@ code block::check_guard(const context& ctx, const transaction& first,
 
 code block::check_guard() const NOEXCEPT
 {
+    if (is_empty())
+        return error::empty_block;
+
     if (is_malleated())
         return error::invalid_transaction_commitment;
     if (is_invalid_merkle_root())
