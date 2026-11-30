@@ -49,8 +49,12 @@ bool signet::verify(const chain::header& header, const transaction& coinbase,
     if (!spend.is_valid())
         return false;
 
-    constexpr auto rules = bip16_rule | bip66_rule | bip141_rule |
-        bip143_rule | bip147_rule;
+    constexpr auto rules =
+        bip16_rule |
+        bip66_rule |
+        bip141_rule |
+        bip143_rule |
+        bip147_rule;
 
     const context state{ rules, 0, 0, 0, 0, 0, 0 };
     return !spend.connect(state);
@@ -63,8 +67,8 @@ bool signet::verify(const chain::header& header, const transaction& coinbase,
 bool signet::get_solution(data_chunk& solution, data_chunk& cleared,
     const script& commitment) NOEXCEPT
 {
-    constexpr auto head = to_big_endian(signet_head);
     auto found = false;
+    constexpr auto head = to_big_endian(signet_head);
     for (const auto& op: commitment.ops())
     {
         if (op.is_underflow())
@@ -138,11 +142,10 @@ transaction signet::to_sign(const chain::header& header,
         return {};
 
     // An absent solution is an empty script and witness [bip325].
-    data_chunk solution{};
-    data_chunk cleared{};
     script sign_script{};
     witness sign_witness{};
     output_cptrs replaced{ outs };
+    data_chunk cleared{}, solution{};
     if (get_solution(solution, cleared, (*commitment)->script()))
     {
         stream::in::fast stream{ solution };
@@ -152,10 +155,12 @@ transaction signet::to_sign(const chain::header& header,
         if (!source || !source.is_exhausted())
             return {};
 
-        const auto position = std::distance(std::next(commitment),
-            outs.crend());
-        *std::next(replaced.begin(), position) = to_shared<output>(
-            (*commitment)->value(), script{ cleared, false });
+        const auto at = std::distance(std::next(commitment), outs.crend());
+        *std::next(replaced.begin(), at) = emplace_shared<output>
+        (
+            (*commitment)->value(),
+            script{ cleared, false }
+        );
     }
 
     const transaction modified
