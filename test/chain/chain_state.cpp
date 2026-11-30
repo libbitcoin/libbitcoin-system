@@ -161,8 +161,64 @@ BC_AUTO_TEST_CASE(chain_state__activation__bip66_at_enforcement_threshold__minim
     BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip66_version);
 }
 
+BC_AUTO_TEST_CASE(chain_state__activation__bip65_unconfigured_at_enforcement_threshold__minimum_version_three)
+{
+    settings settings(selection::mainnet);
+    settings.forks.bip65 = false;
+    chain_state::data values{};
+    values.version.self = settings.bip65_version;
+    values.version.ordered = chain_state::versions(settings.bip34_enforcement_threshold, settings.bip65_version);
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip66_version);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__zero_thresholds_unconfigured__no_version_rules)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip34 = false;
+    settings.forks.bip65 = false;
+    settings.forks.bip66 = false;
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(!to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, 0u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__zero_thresholds_configured__all_version_rules)
+{
+    settings settings(selection::regtest);
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip65_version);
+}
+
 // activation (bip90 freezes)
 // ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(chain_state__activation__bip90_zero_thresholds_below_heights__no_version_rules)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip90 = true;
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(!to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, 0u);
+}
 
 BC_AUTO_TEST_CASE(chain_state__activation__bip90_below_bip34_height__no_version_rules)
 {

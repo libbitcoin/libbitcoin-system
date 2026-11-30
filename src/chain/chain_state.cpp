@@ -342,45 +342,50 @@ chain_state::activations chain_state::activation(const data& values,
     const auto bip90_bip65 = forks.bip90 && height >= settings.bip90_bip65_height;
     const auto bip90_bip66 = forks.bip90 && height >= settings.bip90_bip66_height;
 
+    // Versions are counted only for configured rules, and not under bip90.
+    const auto bip34 = forks.bip34 && !forks.bip90;
+    const auto bip65 = forks.bip65 && !forks.bip90;
+    const auto bip66 = forks.bip66 && !forks.bip90;
+
     // bip34 activations oscillate until enforced by minimum_block_version.
     // bip90 does not require that corresponding rules be defined.
     // bip34 is active based on 75% of preceding 1000 mainnet blocks.
-    if (bip90_bip34 ||
-        (is_active(count_2, settings.bip34_activation_threshold) &&
+    if (bip90_bip34 || (bip34 &&
+        is_active(count_2, settings.bip34_activation_threshold) &&
         is_version(version, settings.bip34_version)))
     {
         result.flags |= flags::bip34_rule;
     }
 
     // bip66 is active based on 75% of preceding 1000 mainnet blocks.
-    if (bip90_bip66 ||
-        (is_active(count_3, settings.bip34_activation_threshold) &&
+    if (bip90_bip66 || (bip66 &&
+        is_active(count_3, settings.bip34_activation_threshold) &&
         is_version(version, settings.bip66_version)))
     {
         result.flags |= flags::bip66_rule;
     }
 
     // bip65 is active based on 75% of preceding 1000 mainnet blocks.
-    if (bip90_bip65 ||
-        (is_active(count_4, settings.bip34_activation_threshold) &&
+    if (bip90_bip65 || (bip65 &&
+        is_active(count_4, settings.bip34_activation_threshold) &&
         is_version(version, settings.bip65_version)))
     {
         result.flags |= flags::bip65_rule;
     }
 
     // version 4/3/2 enforced based on 95% of preceding 1000 mainnet blocks.
-    if (bip90_bip65 ||
-        is_enforced(count_4, settings.bip34_enforcement_threshold))
+    if (bip90_bip65 || (bip65 &&
+        is_enforced(count_4, settings.bip34_enforcement_threshold)))
     {
         result.minimum_block_version = settings.bip65_version;
     }
-    else if (bip90_bip66 ||
-        is_enforced(count_3, settings.bip34_enforcement_threshold))
+    else if (bip90_bip66 || (bip66 &&
+        is_enforced(count_3, settings.bip34_enforcement_threshold)))
     {
         result.minimum_block_version = settings.bip66_version;
     }
-    else if (bip90_bip34 ||
-        is_enforced(count_2, settings.bip34_enforcement_threshold))
+    else if (bip90_bip34 || (bip34 &&
+        is_enforced(count_2, settings.bip34_enforcement_threshold)))
     {
         result.minimum_block_version = settings.bip34_version;
     }
