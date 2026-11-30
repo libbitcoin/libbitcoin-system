@@ -68,6 +68,9 @@
 #if defined(_MSC_VER) && !defined(HAVE_CLANG)
     #define HAVE_MSC
 #endif
+#if defined(_MSC_VER) && defined(HAVE_CLANG)
+    #define HAVE_MSCL
+#endif
 #if defined(_MSVC_STL_VERSION)
     #define HAVE_MSVC_STL
 #endif
