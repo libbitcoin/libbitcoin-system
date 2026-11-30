@@ -867,6 +867,19 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__bip54_started__bit3)
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
+BC_AUTO_TEST_CASE(chain_state__signal_state__bip54_started__started)
+{
+    settings settings(selection::mainnet);
+    settings.bip9_bit3_deployment.start = 1;
+    settings.bip9_bit3_deployment.timeout = max_uint32;
+    settings.bip9_bit3_deployment.threshold = 1;
+    chain_state::data values{};
+    values.signals[3].state = state_t::started;
+    const chain_state instance{ std::move(values), settings };
+    BC_REQUIRE(instance.signal_state(3) == state_t::started);
+    BC_REQUIRE(instance.signal_state(2) == state_t::defined);
+}
+
 BC_AUTO_TEST_CASE(chain_state__signal_version__always_active__bip9_base)
 {
     const settings settings(selection::regtest);

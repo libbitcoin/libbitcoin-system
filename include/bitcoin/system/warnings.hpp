@@ -23,7 +23,7 @@
 
 #if defined(HAVE_SUPPRESSION)
 
-    #if defined(HAVE_MSC)
+    #if defined(HAVE_MSC) || defined(HAVE_MSCL)
         #define BC_DISABLE_WARNING(value) \
             __pragma(warning(disable:value))
         #define BC_PUSH_WARNING(value) \
@@ -37,7 +37,7 @@
         #define BC_POP_WARNING()
     #endif
 
-    #if defined(HAVE_MSC)
+    #if defined(HAVE_MSC) || defined(HAVE_MSCL)
         // Warning numbers in the range 4700-4999 are associated with code
         // generation. For these warnings, the state of the warning in effect
         // when the compiler reaches the function definition remains in effect
