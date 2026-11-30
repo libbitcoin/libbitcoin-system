@@ -1082,6 +1082,12 @@ size_t chain_state::height() const NOEXCEPT
     return data_.height;
 }
 
+chain_state::deployment_state chain_state::signal_state(
+    size_t deployment) const NOEXCEPT
+{
+    return data_.signals.at(deployment).state;
+}
+
 } // namespace chain
 } // namespace system
 } // namespace libbitcoin

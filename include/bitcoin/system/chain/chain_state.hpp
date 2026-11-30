@@ -260,6 +260,9 @@ public:
     uint32_t flags() const NOEXCEPT;
     size_t height() const NOEXCEPT;
 
+    /// State of the bip9 deployment (if signaled) in the block's period.
+    deployment_state signal_state(size_t deployment) const NOEXCEPT;
+
 protected:
     struct activations
     {
