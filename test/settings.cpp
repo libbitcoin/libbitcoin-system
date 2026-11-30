@@ -57,6 +57,7 @@ BC_AUTO_TEST_CASE(settings__construct__default_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.initial_subsidy(), 5'000'000'000_u64);
     BC_REQUIRE_EQUAL(configuration.bitcoin_to_satoshi(1), 100000000u);
@@ -82,6 +83,7 @@ BC_AUTO_TEST_CASE(settings__construct__mainnet_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1333238400u);
     BC_REQUIRE_EQUAL(configuration.bip34_activation_threshold, 750u);
@@ -90,15 +92,11 @@ BC_AUTO_TEST_CASE(settings__construct__mainnet_context__expected)
     BC_REQUIRE(!configuration.forks.bip90);
     BC_REQUIRE_EQUAL(configuration.bip90_bip34_height, 227931u);
     BC_REQUIRE(configuration.forks.bip54_timewarp);
-    BC_REQUIRE_EQUAL(configuration.bip54_timewarp_deployment.threshold, 0u);
     BC_REQUIRE(configuration.forks.bip54_timespan);
-    BC_REQUIRE_EQUAL(configuration.bip54_timespan_deployment.threshold, 0u);
     BC_REQUIRE(configuration.forks.bip54_sigops);
-    BC_REQUIRE_EQUAL(configuration.bip54_sigops_deployment.threshold, 0u);
     BC_REQUIRE(configuration.forks.bip54_txsize);
-    BC_REQUIRE_EQUAL(configuration.bip54_txsize_deployment.threshold, 0u);
     BC_REQUIRE(configuration.forks.bip54_coinbase);
-    BC_REQUIRE_EQUAL(configuration.bip54_coinbase_deployment.threshold, 0u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit3_deployment.threshold, 0u);
     BC_REQUIRE_EQUAL(configuration.bip90_bip65_height, 388381u);
     BC_REQUIRE_EQUAL(configuration.bip90_bip66_height, 363725u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.threshold, 1916u);
@@ -143,6 +141,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet3_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1329264000u);
     BC_REQUIRE_EQUAL(configuration.bip34_activation_threshold, 51u);
@@ -193,6 +192,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet4_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1329264000u);
     BC_REQUIRE_EQUAL(configuration.bip34_activation_threshold, 0u);
@@ -236,15 +236,12 @@ BC_AUTO_TEST_CASE(settings__construct__regtest_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1329264000u);
     BC_REQUIRE(!configuration.forks.bip90);
     BC_REQUIRE_EQUAL(configuration.bip90_bip34_height, 100000000u);
-    BC_REQUIRE_EQUAL(configuration.bip54_timewarp_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_timespan_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_sigops_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_txsize_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_coinbase_deployment.start, chain::chain_state::deployment::always_active);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit3_deployment.start, chain::chain_state::deployment::always_active);
     BC_REQUIRE_EQUAL(configuration.bip90_bip65_height, 1351u);
     BC_REQUIRE_EQUAL(configuration.bip90_bip66_height, 1251u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.start, chain::chain_state::deployment::always_active);
@@ -293,6 +290,7 @@ BC_AUTO_TEST_CASE(settings__construct__signet_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1329264000u);
     BC_REQUIRE_EQUAL(configuration.bip34_activation_threshold, 0u);
@@ -347,6 +345,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit0, bit_right<uint32_t>(0));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit1, bit_right<uint32_t>(1));
     BC_REQUIRE_EQUAL(configuration.bip9_version_bit2, bit_right<uint32_t>(2));
+    BC_REQUIRE_EQUAL(configuration.bip9_version_bit3, bit_right<uint32_t>(3));
     BC_REQUIRE_EQUAL(configuration.bip9_version_base, 0x20000000u);
     BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1329264000u);
     BC_REQUIRE_EQUAL(configuration.bip34_activation_threshold, 0u);
@@ -359,11 +358,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5_context__expected)
     BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.start, chain::chain_state::deployment::always_active);
     BC_REQUIRE_EQUAL(configuration.bip9_bit1_deployment.start, chain::chain_state::deployment::always_active);
     BC_REQUIRE_EQUAL(configuration.bip9_bit2_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_timewarp_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_timespan_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_sigops_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_txsize_deployment.start, chain::chain_state::deployment::always_active);
-    BC_REQUIRE_EQUAL(configuration.bip54_coinbase_deployment.start, chain::chain_state::deployment::always_active);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit3_deployment.start, chain::chain_state::deployment::always_active);
     BC_REQUIRE_EQUAL(configuration.initial_subsidy_bitcoin, 50u);
     BC_REQUIRE_EQUAL(configuration.subsidy_interval_blocks, 210000u);
     BC_REQUIRE_EQUAL(configuration.bitcoin_to_satoshi(1), 100000000u);

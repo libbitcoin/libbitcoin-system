@@ -104,6 +104,7 @@ public:
     uint32_t bip9_version_bit0;
     uint32_t bip9_version_bit1;
     uint32_t bip9_version_bit2;
+    uint32_t bip9_version_bit3;
     uint32_t bip9_version_base;
 
     /// Block 514 is first testnet block after date-based activation.
@@ -126,11 +127,7 @@ public:
     chain::chain_state::deployment bip9_bit0_deployment{};
     chain::chain_state::deployment bip9_bit1_deployment{};
     chain::chain_state::deployment bip9_bit2_deployment{};
-    chain::chain_state::deployment bip54_timewarp_deployment{};
-    chain::chain_state::deployment bip54_timespan_deployment{};
-    chain::chain_state::deployment bip54_sigops_deployment{};
-    chain::chain_state::deployment bip54_txsize_deployment{};
-    chain::chain_state::deployment bip54_coinbase_deployment{};
+    chain::chain_state::deployment bip9_bit3_deployment{};
 
     /// A block that is presumed to be valid but not required to be present.
     chain::checkpoint milestone{};

@@ -153,11 +153,21 @@ inline deployments_t deployments(const system::settings& settings) NOEXCEPT
         settings.bip9_bit0_deployment,
         settings.bip9_bit1_deployment,
         settings.bip9_bit2_deployment,
-        settings.bip54_timewarp_deployment,
-        settings.bip54_timespan_deployment,
-        settings.bip54_sigops_deployment,
-        settings.bip54_txsize_deployment,
-        settings.bip54_coinbase_deployment
+        settings.bip9_bit3_deployment
+    };
+}
+
+typedef std::array<uint32_t, chain_state::deployment_count> version_bits_t;
+
+// The version bit of each deployment, in deployments order.
+inline version_bits_t version_bits(const system::settings& settings) NOEXCEPT
+{
+    return
+    {
+        settings.bip9_version_bit0,
+        settings.bip9_version_bit1,
+        settings.bip9_version_bit2,
+        settings.bip9_version_bit3
     };
 }
 
@@ -389,7 +399,7 @@ chain_state::activations chain_state::activation(const data& values,
         if (is_signaled(deployment, settings, configured) ?
             values.signals.at(index).state == deployment_state::active :
             always && !is_zero(height))
-            result.flags |= deployment.flags;
+            result.flags |= bit_and(deployment.flags, configured);
     }
 
     // If not exception, existing duplicate coinbase must be spent.
@@ -664,7 +674,8 @@ uint32_t chain_state::easy_work_required(const data& values,
 }
 
 chain_state::map::signal chain_state::bip9_signal(size_t height,
-    const deployment& deployment, const system::settings& settings) NOEXCEPT
+    const deployment& deployment, uint32_t bit,
+    const system::settings& settings) NOEXCEPT
 {
     const auto period = settings.bip9_activation_period;
 
@@ -674,7 +685,7 @@ chain_state::map::signal chain_state::bip9_signal(size_t height,
         period_floor(height, period),
         period,
         settings.bip9_version_base,
-        deployment.bit,
+        bit,
         deployment.start,
         deployment.timeout
     };
@@ -692,10 +703,11 @@ chain_state::map chain_state::get_map(size_t height,
     // The signal periods of each signaled deployment.
     const auto configured = configured_flags(forks);
     const auto list = deployments(settings);
+    const auto bits = version_bits(settings);
     for (size_t index{}; index < list.size(); ++index)
         if (is_signaled(list.at(index), settings, configured))
             map.signals.at(index) = bip9_signal(height, list.at(index),
-                settings);
+                bits.at(index), settings);
 
     // Genesis has no preceding block data.
     if (is_zero(height))
@@ -736,7 +748,7 @@ bool chain_state::is_signal(uint32_t version, uint32_t base,
     uint32_t bit) NOEXCEPT
 {
     return bit_and(version, bip9_version_mask) == base
-        && get_right(version, bit);
+        && !is_zero(bit_and(version, bit));
 }
 
 // Only a miner signals, in version of a block templated on pool state.
@@ -747,6 +759,7 @@ uint32_t chain_state::signal_version(const data& values,
     const auto& forks = settings.forks;
     const auto configured = configured_flags(forks);
     const auto list = deployments(settings);
+    const auto bits = version_bits(settings);
 
     auto deployed = false;
     auto version = settings.bip9_version_base;
@@ -762,7 +775,7 @@ uint32_t chain_state::signal_version(const data& values,
         const auto state = values.signals.at(index).state;
         if (signaled && (state == deployment_state::started ||
             state == deployment_state::locked_in))
-            set_right_into(version, deployment.bit);
+            version = bit_or(version, bits.at(index));
     }
 
     if (deployed)
@@ -785,11 +798,11 @@ uint32_t chain_state::signal_version(const data& values,
 
 // Count the previous block signal, and change state at a period boundary.
 void chain_state::promote(data::signal& signal, const deployment& deployment,
-    uint32_t version, uint32_t median_time_past, size_t height,
+    uint32_t bit, uint32_t version, uint32_t median_time_past, size_t height,
     const system::settings& settings) NOEXCEPT
 {
     const auto period = settings.bip9_activation_period;
-    if (is_signal(version, settings.bip9_version_base, deployment.bit))
+    if (is_signal(version, settings.bip9_version_base, bit))
         ++signal.count;
 
     if (is_zero(height % period))
@@ -875,9 +888,10 @@ chain_state::data chain_state::to_pool(const chain_state& top,
     const auto mtp = median_time_past(data, forks);
     const auto configured = configured_flags(forks);
     const auto list = deployments(settings);
+    const auto bits = version_bits(settings);
     for (size_t index{}; index < list.size(); ++index)
         if (is_signaled(list.at(index), settings, configured))
-            promote(data.signals.at(index), list.at(index),
+            promote(data.signals.at(index), list.at(index), bits.at(index),
                 data.version.self, mtp, height, settings);
 
     // Replace previous block state with tx pool chain state for next height
