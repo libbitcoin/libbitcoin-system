@@ -402,6 +402,48 @@ struct apart_state
     }
 };
 
+// Rows: S=0, L=1, M=2 (spends L), N=3 (spends M), T=4.
+// Inputs: 0 S spends X:0, 1 L spends Y:0, 2 M spends L:0, 3 N spends M:0,
+// 4 T spends Z:0.
+struct gap_state
+{
+    gap_state() NOEXCEPT
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std_array<link_t, 5> cells
+    {
+        { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
+    };
+    std_array<link_t, 5> children{ { none, 2, 3, none, none } };
+    std_array<edges_t, 5> edges
+    {
+        { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
+    };
+    std_array<totals_t, 5> totals
+    {
+        {
+            { 500, 100, 0 }, { 10, 100, 0 }, { 10, 100, 0 }, { 400, 100, 0 },
+            { 1, 20, 0 }
+        }
+    };
+    std_array<link_t, 5> parents{ { none, none, 1, 2, none } };
+    std_array<link_t, 5> siblings{ { none, none, none, none, none } };
+    std_array<link_t, 5> rivals{ { none, none, none, none, none } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
 // Rows: A=0, B=1, C=2 (spends B), D=3. Inputs: 0 A spends X:0,
 // 1 B spends X:0, 2 C spends B:0, 3 C spends Y:0, 4 D spends Y:0.
 // Rings: X:0 (0, 1), Y:0 (3, 4).
@@ -2190,6 +2232,38 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_whole_budget__all_taken)
     BC_REQUIRE_EQUAL(out[3], 3u);
 }
 
+// S leaves 20, which no row of L, M, N fits, and T fills.
+BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_rows_over_space_left__lower_row_taken)
+{
+    gap_state gap{};
+    std_array<mark, 5> marks{};
+    std::vector<link_t> out{};
+    accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 25, 20);
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], 0u);
+    BC_REQUIRE_EQUAL(out[1], 4u);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::unmarked);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+}
+
+// Closure of L, M, N (300) is offered, S leaves 70, and T fills.
+BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_taken)
+{
+    gap_state gap{};
+    gap.totals[0] = accessor::to_column(totals_t{ 1'250, 250, 0 });
+    gap.totals[3] = accessor::to_column(totals_t{ 600, 100, 0 });
+    std_array<mark, 5> marks{};
+    std::vector<link_t> out{};
+    accessor::pack(out, marks, gap.columns(), { 0, 320, 100 }, 25, 20);
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], 0u);
+    BC_REQUIRE_EQUAL(out[1], 4u);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::unmarked);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+}
+
 // The chunk of J with L (500) leaves K alone (700), which outrates Q (400).
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
 {
@@ -2331,6 +2405,23 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__blocks_of_one_row__cluster_row_by_row
     BC_REQUIRE_EQUAL(out.blocks[2][0].rate, 400u);
     BC_REQUIRE_EQUAL(out.blocks[3][0].rate, 16'000u);
     BC_REQUIRE(out.exhausted);
+}
+
+// S and T fill the first block, and the second takes L.
+BC_AUTO_TEST_CASE(pool_algorithm__project__cluster_rows_over_space_left__offered_next_block)
+{
+    gap_state gap{};
+    projection_t out{};
+    std::vector<link_t> rows{};
+    out.marks.resize(5);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 25, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 2u);
+    BC_REQUIRE_EQUAL(rows[0], 0u);
+    BC_REQUIRE_EQUAL(rows[1], 4u);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 25, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 1u);
+    BC_REQUIRE_EQUAL(rows[0], 1u);
+    BC_REQUIRE(!out.exhausted);
 }
 
 // The chain does not fit the first budget, and is one take of the second.
