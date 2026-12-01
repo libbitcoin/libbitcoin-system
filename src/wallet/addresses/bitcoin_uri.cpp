@@ -23,6 +23,7 @@
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
 #include <bitcoin/system/wallet/addresses/uri.hpp>
 #include <bitcoin/system/wallet/addresses/uri_reader.hpp>
+#include <bitcoin/system/wallet/addresses/witness_address.hpp>
 
 namespace libbitcoin {
 namespace system {
@@ -134,14 +135,11 @@ void bitcoin_uri::set_r(const std::string& r) NOEXCEPT
 
 bool bitcoin_uri::set_address(const std::string& address) NOEXCEPT
 {
-    payment_address payment(address);
-    if (payment)
-    {
-        address_ = address;
-        return true;
-    }
+    if (!payment_address(address) && !witness_address(address))
+        return false;
 
-    return false;
+    address_ = address;
+    return true;
 }
 
 void bitcoin_uri::set_address(const payment_address& payment) NOEXCEPT
