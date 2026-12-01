@@ -161,8 +161,64 @@ BC_AUTO_TEST_CASE(chain_state__activation__bip66_at_enforcement_threshold__minim
     BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip66_version);
 }
 
+BC_AUTO_TEST_CASE(chain_state__activation__bip65_unconfigured_at_enforcement_threshold__minimum_version_three)
+{
+    settings settings(selection::mainnet);
+    settings.forks.bip65 = false;
+    chain_state::data values{};
+    values.version.self = settings.bip65_version;
+    values.version.ordered = chain_state::versions(settings.bip34_enforcement_threshold, settings.bip65_version);
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip66_version);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__zero_thresholds_unconfigured__no_version_rules)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip34 = false;
+    settings.forks.bip65 = false;
+    settings.forks.bip66 = false;
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(!to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, 0u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__zero_thresholds_configured__all_version_rules)
+{
+    settings settings(selection::regtest);
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, settings.bip65_version);
+}
+
 // activation (bip90 freezes)
 // ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(chain_state__activation__bip90_zero_thresholds_below_heights__no_version_rules)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip90 = true;
+    chain_state::data values{};
+    values.height = 1000;
+    values.version.self = settings.bip65_version;
+    const auto state = test_chain_state::activation(values, settings.forks, settings);
+    BC_REQUIRE(!to_bool(state.flags & flags::bip34_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip66_rule));
+    BC_REQUIRE(!to_bool(state.flags & flags::bip65_rule));
+    BC_REQUIRE_EQUAL(state.minimum_block_version, 0u);
+}
 
 BC_AUTO_TEST_CASE(chain_state__activation__bip90_below_bip34_height__no_version_rules)
 {
@@ -1631,6 +1687,52 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
     const auto patched = warp_work_required(true);
     BC_REQUIRE_NE(patched, plain);
     BC_REQUIRE(chain::compact::expand(patched) > chain::compact::expand(plain));
+}
+
+// fork categories
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(chain_state__fork_categories__soft_forks__covered)
+{
+    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule;
+    constexpr uint32_t categories = flags::header_rules | flags::block_rules | flags::input_rules | flags::script_rules | flags::confirm_rules | flags::flag_rules;
+    BC_REQUIRE_EQUAL(categories, soft_forks);
+}
+
+BC_AUTO_TEST_CASE(chain_state__fork_categories__intersection__bip68_only)
+{
+    constexpr uint32_t evaluated = flags::header_rules | flags::validation_rules;
+    BC_REQUIRE_EQUAL(evaluated & flags::confirm_rules, uint32_t{ flags::bip68_rule });
+    BC_REQUIRE_EQUAL(flags::header_rules & flags::validation_rules, 0u);
+    BC_REQUIRE_EQUAL(flags::block_rules & flags::input_rules, 0u);
+    BC_REQUIRE_EQUAL(flags::block_rules & flags::script_rules, 0u);
+    BC_REQUIRE_EQUAL(flags::input_rules & flags::script_rules, 0u);
+    BC_REQUIRE_EQUAL(flags::flag_rules & (evaluated | flags::confirm_rules), 0u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__fork_categories__validation__block_input_script)
+{
+    BC_REQUIRE_EQUAL(uint32_t{ flags::validation_rules }, uint32_t{ flags::block_rules | flags::input_rules | flags::script_rules });
+}
+
+BC_AUTO_TEST_CASE(chain_state__is_evaluated__members__expected)
+{
+    BC_REQUIRE(is_header_evaluated(flags::bip54_timewarp_rule));
+    BC_REQUIRE(is_block_evaluated(flags::bip113_rule));
+    BC_REQUIRE(is_input_evaluated(flags::bip54_sigops_rule));
+    BC_REQUIRE(is_script_evaluated(flags::bip16_rule));
+    BC_REQUIRE(is_validation_evaluated(flags::bip68_rule));
+    BC_REQUIRE(is_confirm_evaluated(flags::bip68_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__is_evaluated__non_members__false)
+{
+    BC_REQUIRE(!is_validation_evaluated(flags::bip54_timespan_rule));
+    BC_REQUIRE(!is_header_evaluated(flags::bip34_rule));
+    BC_REQUIRE(!is_confirm_evaluated(flags::bip113_rule));
+    BC_REQUIRE(!is_validation_evaluated(flags::bip30_rule));
+    BC_REQUIRE(!is_confirm_evaluated(flags::bip30_rule));
+    BC_REQUIRE(!is_header_evaluated(flags::bip30_rule));
 }
 
 BC_AUTO_TEST_SUITE_END()

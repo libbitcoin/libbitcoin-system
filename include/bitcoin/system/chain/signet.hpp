@@ -39,6 +39,11 @@ public:
         const transaction& coinbase, hashes&& txids,
         const script& challenge) NOEXCEPT;
 
+    /// The solution spend of to_spend, invalid if not parseable.
+    static transaction to_sign(const chain::header& header,
+        const transaction& coinbase, hashes&& txids,
+        const script& challenge) NOEXCEPT;
+
 protected:
     /// Extract the solution and the commitment cleared of it, false if none.
     static bool get_solution(data_chunk& solution, data_chunk& cleared,
@@ -47,11 +52,6 @@ protected:
     /// The virtual transaction committing to the block, paying to challenge.
     static transaction to_spend(const chain::header& header,
         const hash_digest& root, const script& challenge) NOEXCEPT;
-
-    /// The solution spend of to_spend, invalid if not parseable.
-    static transaction to_sign(const chain::header& header,
-        const transaction& coinbase, hashes&& txids,
-        const script& challenge) NOEXCEPT;
 };
 
 } // namespace chain

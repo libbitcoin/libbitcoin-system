@@ -211,9 +211,89 @@ enum flags : uint32_t
         flags::bip341_rule |
         flags::bip342_rule,
 
+    /// Soft fork rules evaluated by header acceptance.
+    header_rules =
+        flags::bip54_timewarp_rule |
+        flags::bip54_timespan_rule,
+
+    /// Soft fork rules evaluated against a block and its transactions.
+    block_rules =
+        flags::bip34_rule |
+        flags::bip42_rule |
+        flags::bip68_rule |
+        flags::bip113_rule |
+        flags::bip54_coinbase_rule |
+        flags::bip54_txsize_rule,
+
+    /// Soft fork rules evaluated against prevouts, without script execution.
+    input_rules =
+        flags::bip54_sigops_rule,
+
+    /// Soft fork rules evaluated by script execution.
+    script_rules =
+        flags::bip16_rule |
+        flags::bip65_rule |
+        flags::bip66_rule |
+        flags::bip112_rule |
+        flags::bip141_rule |
+        flags::bip143_rule |
+        flags::bip147_rule |
+        flags::bip341_rule |
+        flags::bip342_rule,
+
+    /// Soft fork rules evaluated by block confirmation.
+    confirm_rules =
+        flags::bip68_rule,
+
+    /// Soft fork rules not evaluated.
+    flag_rules =
+        flags::bip30_rule,
+
+    /// Soft fork rules evaluated by block validation.
+    validation_rules =
+        flags::block_rules |
+        flags::input_rules |
+        flags::script_rules,
+
     /// Mask to set all rule bits (32).
     all_rules = bit_all<uint32_t>
 };
+
+/// True if any of the rules is evaluated by header acceptance.
+constexpr bool is_header_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::header_rules);
+}
+
+/// True if any of the rules is evaluated against a block and its transactions.
+constexpr bool is_block_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::block_rules);
+}
+
+/// True if any of the rules is evaluated against prevouts.
+constexpr bool is_input_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::input_rules);
+}
+
+/// True if any of the rules is evaluated by script execution.
+constexpr bool is_script_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::script_rules);
+}
+
+/// True if any of the rules is evaluated by block validation.
+constexpr bool is_validation_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::validation_rules);
+}
+
+/// True if any of the rules is evaluated by block confirmation.
+constexpr bool is_confirm_evaluated(uint32_t rules) NOEXCEPT
+{
+    return !is_zero(rules & flags::confirm_rules);
+}
 
 } // namespace chain
 } // namespace system
