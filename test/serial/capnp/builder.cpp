@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "../test.hpp"
+#include "../../test.hpp"
 
 BC_AUTO_TEST_SUITE(capnp_builder_tests)
 
@@ -64,6 +64,85 @@ BC_AUTO_TEST_CASE(capnp__builder_root__reinitialized__last_root)
     const message reader{ stream };
     BC_REQUIRE_EQUAL(reader.root().get<uint8_t>(0), 2u);
     BC_REQUIRE(reader);
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_sizer__default__null_root_size)
+{
+    const auto value = builder::sizer();
+    BC_REQUIRE(value);
+    BC_REQUIRE_EQUAL(value.size(), 16u);
+    BC_REQUIRE(value.segment().empty());
+    BC_REQUIRE(value.stream().empty());
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_sizer__data_and_text__stream_size)
+{
+    auto value = builder::sizer();
+    auto root = value.root(1, 1);
+    root.set<uint32_t>(0, 0x01020304);
+    root.set_text(0, "hi");
+    BC_REQUIRE(value);
+    BC_REQUIRE_EQUAL(value.size(), 40u);
+    BC_REQUIRE(value.stream().empty());
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_sizer__list_size_exceeded__fault)
+{
+    auto value = builder::sizer();
+    const auto list = value.root(0, 1).init_list(0, element::byte, power2(29u));
+    BC_REQUIRE(!value);
+    BC_REQUIRE_EQUAL(list.size(), 0u);
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_buffer__default__null_root)
+{
+    data_chunk buffer(16, 0xff);
+    const builder value{ data_slab{ buffer } };
+    BC_REQUIRE(value);
+    BC_REQUIRE_EQUAL(value.size(), 16u);
+    BC_REQUIRE_EQUAL(buffer, base16_chunk("0000000001000000" "0000000000000000"));
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_buffer__data_and_text__expected_buffer)
+{
+    data_chunk buffer(40, 0xff);
+    builder value{ data_slab{ buffer } };
+    auto root = value.root(1, 1);
+    root.set<uint32_t>(0, 0x01020304);
+    root.set_text(0, "hi");
+    BC_REQUIRE(value);
+    BC_REQUIRE_EQUAL(value.size(), 40u);
+    BC_REQUIRE_EQUAL(value.stream(), buffer);
+    BC_REQUIRE_EQUAL(buffer, base16_chunk("0000000004000000" "0000000001000100" "0403020100000000" "010000001a000000" "6869000000000000"));
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_buffer__oversized__zeroed_tail)
+{
+    data_chunk buffer(24, 0xff);
+    builder value{ data_slab{ buffer } };
+    value.root(0, 0);
+    BC_REQUIRE(value);
+    BC_REQUIRE_EQUAL(value.size(), 16u);
+    BC_REQUIRE_EQUAL(buffer, base16_chunk("0000000001000000" "fcffffff00000000" "0000000000000000"));
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_buffer__undersized__fault)
+{
+    data_chunk buffer(32, 0xff);
+    builder value{ data_slab{ buffer } };
+    auto root = value.root(1, 1);
+    root.set_text(0, "hi");
+    BC_REQUIRE(!value);
+    BC_REQUIRE(value.stream().empty());
+}
+
+BC_AUTO_TEST_CASE(capnp__builder_buffer__below_minimum__invalid)
+{
+    data_chunk buffer(8, 0xff);
+    builder value{ data_slab{ buffer } };
+    value.root(0, 0);
+    BC_REQUIRE(!value);
+    BC_REQUIRE_EQUAL(buffer, base16_chunk("ffffffffffffffff"));
 }
 
 // struct_builder (data)

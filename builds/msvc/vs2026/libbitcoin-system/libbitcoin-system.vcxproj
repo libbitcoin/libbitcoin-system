@@ -114,10 +114,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\..\src\arena.cpp" />
-    <ClCompile Include="..\..\..\..\src\capnp\builder.cpp">
-      <ObjectFileName>$(IntDir)src_capnp_builder.obj</ObjectFileName>
-    </ClCompile>
-    <ClCompile Include="..\..\..\..\src\capnp\reader.cpp" />
     <ClCompile Include="..\..\..\..\src\chain\block.cpp">
       <ObjectFileName>$(IntDir)src_chain_block.obj</ObjectFileName>
     </ClCompile>
@@ -376,6 +372,10 @@
     <ClCompile Include="..\..\..\..\src\radix\base_58.cpp" />
     <ClCompile Include="..\..\..\..\src\radix\base_64.cpp" />
     <ClCompile Include="..\..\..\..\src\radix\base_85.cpp" />
+    <ClCompile Include="..\..\..\..\src\serial\capnp\builder.cpp">
+      <ObjectFileName>$(IntDir)src_serial_capnp_builder.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\serial\capnp\reader.cpp" />
     <ClCompile Include="..\..\..\..\src\serial\json\array.cpp" />
     <ClCompile Include="..\..\..\..\src\serial\json\object.cpp" />
     <ClCompile Include="..\..\..\..\src\serial\json\parser.cpp">
@@ -483,10 +483,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\allocator.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\arena.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\builder.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\capnp.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\reader.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\types.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\annex.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\batch\batch.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\batch\cursor.hpp" />
@@ -770,6 +766,10 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\radix\base_64.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\radix\base_85.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\radix\radix.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\capnp\builder.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\capnp\capnp.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\capnp\reader.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\capnp\types.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\deserialize.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\json\conversion.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\json\json.hpp" />
@@ -896,7 +896,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\private_key.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\verify.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\x509.hpp" />
-    <ClInclude Include="..\..\..\..\src\capnp\pointer.hpp" />
     <ClInclude Include="..\..\..\..\src\compression\framing.hpp" />
     <ClInclude Include="..\..\..\..\src\compression\rfc1951.hpp" />
     <ClInclude Include="..\..\..\..\src\crypto\secp256k1\batch\batch.hpp" />
@@ -911,6 +910,7 @@
     <ClInclude Include="..\..\..\..\src\cuda\library.hpp" />
     <ClInclude Include="..\..\..\..\src\cuda\ptx.hpp" />
     <ClInclude Include="..\..\..\..\src\cuda\turns.hpp" />
+    <ClInclude Include="..\..\..\..\src\serial\capnp\pointer.hpp" />
     <ClInclude Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_key.hpp" />
     <ClInclude Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_prefix.hpp" />
     <ClInclude Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_private.hpp" />
@@ -918,8 +918,6 @@
     <ClInclude Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_token.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\..\..\include\bitcoin\system\impl\capnp\builder.ipp" />
-    <None Include="..\..\..\..\include\bitcoin\system\impl\capnp\reader.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\annex.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\compact.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\operation_patterns.ipp" />
@@ -1042,6 +1040,8 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\radix\base_16.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\radix\base_2n.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\radix\base_58.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\serial\capnp\builder.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\serial\capnp\reader.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\serial\deserialize.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\serial\json\conversion.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\serial\json\value.ipp" />

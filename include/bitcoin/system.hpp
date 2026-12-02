@@ -31,10 +31,6 @@
 #include <bitcoin/system/types.hpp>
 #include <bitcoin/system/version.hpp>
 #include <bitcoin/system/warnings.hpp>
-#include <bitcoin/system/capnp/builder.hpp>
-#include <bitcoin/system/capnp/capnp.hpp>
-#include <bitcoin/system/capnp/reader.hpp>
-#include <bitcoin/system/capnp/types.hpp>
 #include <bitcoin/system/chain/annex.hpp>
 #include <bitcoin/system/chain/block.hpp>
 #include <bitcoin/system/chain/chain.hpp>
@@ -312,6 +308,10 @@
 #include <bitcoin/system/serial/props.hpp>
 #include <bitcoin/system/serial/serial.hpp>
 #include <bitcoin/system/serial/serialize.hpp>
+#include <bitcoin/system/serial/capnp/builder.hpp>
+#include <bitcoin/system/serial/capnp/capnp.hpp>
+#include <bitcoin/system/serial/capnp/reader.hpp>
+#include <bitcoin/system/serial/capnp/types.hpp>
 #include <bitcoin/system/serial/json/conversion.hpp>
 #include <bitcoin/system/serial/json/json.hpp>
 #include <bitcoin/system/serial/json/parser.hpp>

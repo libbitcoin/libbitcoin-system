@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_CAPNP_READER_HPP
-#define LIBBITCOIN_SYSTEM_CAPNP_READER_HPP
+#ifndef LIBBITCOIN_SYSTEM_SERIAL_CAPNP_READER_HPP
+#define LIBBITCOIN_SYSTEM_SERIAL_CAPNP_READER_HPP
 
 #include <string_view>
 #include <vector>
-#include <bitcoin/system/capnp/types.hpp>
+#include <bitcoin/system/serial/capnp/types.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 
@@ -205,6 +205,6 @@ private:
 } // namespace system
 } // namespace libbitcoin
 
-#include <bitcoin/system/impl/capnp/reader.ipp>
+#include <bitcoin/system/impl/serial/capnp/reader.ipp>
 
 #endif

@@ -16,10 +16,11 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_CAPNP_BUILDER_IPP
-#define LIBBITCOIN_SYSTEM_CAPNP_BUILDER_IPP
+#ifndef LIBBITCOIN_SYSTEM_SERIAL_CAPNP_READER_IPP
+#define LIBBITCOIN_SYSTEM_SERIAL_CAPNP_READER_IPP
 
 #include <bit>
+#include <iterator>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/endian/endian.hpp>
 #include <bitcoin/system/math/math.hpp>
@@ -29,44 +30,28 @@ namespace system {
 namespace capnp {
 
 template <typename Type>
-void struct_builder::set(size_t offset, Type value,
-    Type default_value) NOEXCEPT
+Type struct_reader::get(size_t offset, Type default_value) const NOEXCEPT
 {
     static_assert(std::is_arithmetic_v<Type> && !is_same_type<Type, bool>);
     using integral = unsigned_type<sizeof(Type)>;
     constexpr auto size = sizeof(Type);
 
-    if (is_null(builder_))
-        return;
+    if (offset >= data_.size() / size)
+        return default_value;
 
-    BC_ASSERT(offset < data_ * word_size / size);
-    const auto field = bit_xor(std::bit_cast<integral>(value),
-        std::bit_cast<integral>(default_value));
+    BC_PUSH_WARNING(NO_POINTER_ARITHMETIC)
+    const auto field = std::next(data_.data(), offset * size);
+    BC_POP_WARNING()
 
-    const auto byte = word_ * word_size + offset * size;
-    unsafe_to_little_endian(builder_->address(byte), field);
+    const auto value = unsafe_from_little_endian<integral>(field);
+    const auto mask = std::bit_cast<integral>(default_value);
+    return std::bit_cast<Type>(bit_xor(value, mask));
 }
 
 template <typename Type>
-void list_builder::set(size_t index, Type value) NOEXCEPT
+Type list_reader::get(size_t index) const NOEXCEPT
 {
-    static_assert(std::is_arithmetic_v<Type> && !is_same_type<Type, bool>);
-    using integral = unsigned_type<sizeof(Type)>;
-    constexpr auto size = sizeof(Type);
-
-    if (is_null(builder_))
-        return;
-
-    BC_ASSERT(index < size_);
-    BC_ASSERT(
-        (size == sizeof(uint8_t) && encoding_ == element::byte) ||
-        (size == sizeof(uint16_t) && encoding_ == element::two) ||
-        (size == sizeof(uint32_t) && encoding_ == element::four) ||
-        (size == sizeof(uint64_t) && encoding_ == element::eight));
-
-    const auto byte = word_ * word_size + index * size;
-    unsafe_to_little_endian(builder_->address(byte),
-        std::bit_cast<integral>(value));
+    return get_struct(index).template get<Type>(zero);
 }
 
 } // namespace capnp

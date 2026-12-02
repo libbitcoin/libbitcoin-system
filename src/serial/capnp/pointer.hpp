@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_CAPNP_POINTER_HPP
-#define LIBBITCOIN_SYSTEM_CAPNP_POINTER_HPP
+#ifndef LIBBITCOIN_SYSTEM_SERIAL_CAPNP_POINTER_HPP
+#define LIBBITCOIN_SYSTEM_SERIAL_CAPNP_POINTER_HPP
 
-#include <bitcoin/system/capnp/types.hpp>
+#include <bitcoin/system/serial/capnp/types.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/math/math.hpp>
 

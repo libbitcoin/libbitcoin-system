@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_CAPNP_BUILDER_HPP
-#define LIBBITCOIN_SYSTEM_CAPNP_BUILDER_HPP
+#ifndef LIBBITCOIN_SYSTEM_SERIAL_CAPNP_BUILDER_HPP
+#define LIBBITCOIN_SYSTEM_SERIAL_CAPNP_BUILDER_HPP
 
 #include <string_view>
-#include <bitcoin/system/capnp/types.hpp>
+#include <bitcoin/system/serial/capnp/types.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 
@@ -138,13 +138,23 @@ private:
     size_t pointers_;
 };
 
-/// Message builder of a single segment, invalid if an allocation exceeded
-/// encoding limits.
+/// Message builder of a single segment stream (segment table and segment),
+/// built in place in an owned buffer, a caller buffer, or none (sizing).
+/// Invalid if an allocation exceeded encoding limits or the caller buffer.
 class BC_API builder
 {
 public:
-    /// Segment of an unset (null) root pointer.
+    DELETE_COPY_MOVE(builder);
+
+    /// Sizing builder, allocations are counted and writes are ignored.
+    static builder sizer() NOEXCEPT;
+
+    /// Builder of an owned buffer, of an unset (null) root pointer.
     builder() NOEXCEPT;
+
+    /// Builder of the caller's buffer, which is zeroed, of an unset (null)
+    /// root pointer. Invalid if the buffer is smaller than that stream.
+    explicit builder(const data_slab& buffer) NOEXCEPT;
 
     /// False if any allocation has failed.
     operator bool() const NOEXCEPT;
@@ -152,19 +162,34 @@ public:
     /// Allocate the root struct.
     struct_builder root(size_t data, size_t pointers) NOEXCEPT;
 
-    /// The segment.
-    const data_chunk& segment() const NOEXCEPT;
+    /// Bytes of the stream (segment table and segment).
+    size_t size() const NOEXCEPT;
 
-    /// Stream of the segment (segment table and segment), empty if invalid.
+    /// The segment, empty if invalid or sizing.
+    data_chunk segment() const NOEXCEPT;
+
+    /// The stream (segment table and segment), empty if invalid or sizing.
     data_chunk stream() const NOEXCEPT;
 
 private:
+    enum class mode : uint8_t
+    {
+        sizing,
+        owned,
+        caller
+    };
+
     friend class struct_builder;
     friend class list_builder;
+
+    builder(mode kind, const data_slab& buffer) NOEXCEPT;
 
     bool fault() NOEXCEPT;
     bool allocate(size_t& word, size_t words) NOEXCEPT;
     void set_word(size_t word, uint64_t value) NOEXCEPT;
+    void set_table() NOEXCEPT;
+    uint8_t* base() NOEXCEPT;
+    const uint8_t* base() const NOEXCEPT;
     uint8_t* address(size_t byte) NOEXCEPT;
 
     struct_builder new_struct(size_t slot, size_t data,
@@ -176,7 +201,10 @@ private:
     void new_bytes(size_t slot, const_byte_span bytes,
         bool terminate) NOEXCEPT;
 
-    data_chunk segment_;
+    const mode mode_;
+    data_chunk owned_;
+    data_slab caller_;
+    size_t words_;
     bool valid_;
 };
 
@@ -184,6 +212,6 @@ private:
 } // namespace system
 } // namespace libbitcoin
 
-#include <bitcoin/system/impl/capnp/builder.ipp>
+#include <bitcoin/system/impl/serial/capnp/builder.ipp>
 
 #endif
