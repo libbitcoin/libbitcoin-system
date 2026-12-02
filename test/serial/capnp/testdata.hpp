@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_TEST_CAPNP_TESTDATA_HPP
-#define LIBBITCOIN_SYSTEM_TEST_CAPNP_TESTDATA_HPP
+#ifndef LIBBITCOIN_SYSTEM_TEST_SERIAL_CAPNP_TESTDATA_HPP
+#define LIBBITCOIN_SYSTEM_TEST_SERIAL_CAPNP_TESTDATA_HPP
 
-#include "../test.hpp"
+#include "../../test.hpp"
 
 // github.com/capnproto/capnproto c++/src/capnp/testdata at aac38c2a (MIT).
 // binary, flat and segmented encode TestAllTypes, lists.binary TestLists.

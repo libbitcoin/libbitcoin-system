@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include <bitcoin/system/capnp/builder.hpp>
+#include <bitcoin/system/serial/capnp/builder.hpp>
 
 #include <algorithm>
 #include <iterator>
@@ -53,8 +53,9 @@ void struct_builder::set_bool(size_t offset, bool value,
         return;
 
     BC_ASSERT(offset < data_ * word_bits);
-    auto& byte = *builder_->address(word_ * word_size + offset / byte_bits);
-    set_right_into(byte, offset % byte_bits, value != default_value);
+    const auto data = builder_->address(word_ * word_size + offset / byte_bits);
+    if (!is_null(data))
+        set_right_into(*data, offset % byte_bits, value != default_value);
 }
 
 struct_builder struct_builder::init_struct(size_t pointer, size_t data,
@@ -147,8 +148,9 @@ void list_builder::set_bool(size_t index, bool value) NOEXCEPT
 
     BC_ASSERT(index < size_);
     BC_ASSERT(encoding_ == element::bit);
-    auto& byte = *builder_->address(word_ * word_size + index / byte_bits);
-    set_right_into(byte, index % byte_bits, value);
+    const auto data = builder_->address(word_ * word_size + index / byte_bits);
+    if (!is_null(data))
+        set_right_into(*data, index % byte_bits, value);
 }
 
 struct_builder list_builder::get_struct(size_t index) NOEXCEPT
@@ -203,10 +205,38 @@ struct_builder list_builder::element_pointer(size_t index) const NOEXCEPT
 
 // builder
 // ----------------------------------------------------------------------------
+// The segment follows the single entry segment table (segment count less one,
+// then segment words), which is maintained with each allocation.
+
+constexpr auto entry = sizeof(uint32_t);
+constexpr auto minimum = two * word_size;
+
+builder builder::sizer() NOEXCEPT
+{
+    return { mode::sizing, {} };
+}
 
 builder::builder() NOEXCEPT
-  : segment_(word_size, 0x00), valid_{ true }
+  : builder{ mode::owned, {} }
 {
+}
+
+builder::builder(const data_slab& buffer) NOEXCEPT
+  : builder{ mode::caller, buffer }
+{
+}
+
+builder::builder(mode kind, const data_slab& buffer) NOEXCEPT
+  : mode_{ kind },
+    owned_(kind == mode::owned ? minimum : zero, 0x00),
+    caller_{ buffer },
+    words_{ one },
+    valid_{ kind != mode::caller || buffer.size() >= minimum }
+{
+    if (mode_ == mode::caller && valid_)
+        std::fill(caller_.begin(), caller_.end(), uint8_t{ 0x00 });
+
+    set_table();
 }
 
 builder::operator bool() const NOEXCEPT
@@ -219,26 +249,26 @@ struct_builder builder::root(size_t data, size_t pointers) NOEXCEPT
     return new_struct(zero, data, pointers);
 }
 
-const data_chunk& builder::segment() const NOEXCEPT
+size_t builder::size() const NOEXCEPT
 {
-    return segment_;
+    return add1(words_) * word_size;
+}
+
+data_chunk builder::segment() const NOEXCEPT
+{
+    if (mode_ == mode::sizing || !valid_)
+        return {};
+
+    const auto start = std::next(base(), word_size);
+    return { start, std::next(start, words_ * word_size) };
 }
 
 data_chunk builder::stream() const NOEXCEPT
 {
-    if (!valid_)
+    if (mode_ == mode::sizing || !valid_)
         return {};
 
-    constexpr auto entry = sizeof(uint32_t);
-    const auto words = possible_narrow_cast<uint32_t>(segment_.size() /
-        word_size);
-
-    data_chunk out(word_size + segment_.size(), 0x00);
-    unsafe_to_little_endian(std::next(out.data(), entry), words);
-    std::copy(segment_.begin(), segment_.end(),
-        std::next(out.begin(), word_size));
-
-    return out;
+    return { base(), std::next(base(), size()) };
 }
 
 // private
@@ -252,23 +282,62 @@ bool builder::fault() NOEXCEPT
 
 bool builder::allocate(size_t& word, size_t words) NOEXCEPT
 {
-    const auto used = segment_.size() / word_size;
-    if (words > maximum_words - used)
+    if (!valid_ || words > sub1(maximum_words) - words_)
         return fault();
 
-    word = used;
-    segment_.resize(segment_.size() + words * word_size, 0x00);
+    if (mode_ == mode::caller && words > caller_.size() / word_size -
+        add1(words_))
+        return fault();
+
+    word = words_;
+    words_ += words;
+    if (mode_ == mode::owned)
+        owned_.resize(size(), 0x00);
+
+    set_table();
     return true;
 }
 
 void builder::set_word(size_t word, uint64_t value) NOEXCEPT
 {
-    unsafe_to_little_endian(address(word * word_size), value);
+    const auto data = address(word * word_size);
+    if (!is_null(data))
+        unsafe_to_little_endian(data, value);
+}
+
+void builder::set_table() NOEXCEPT
+{
+    if (mode_ == mode::sizing || !valid_)
+        return;
+
+    const auto words = possible_narrow_cast<uint32_t>(words_);
+    unsafe_to_little_endian(std::next(base(), entry), words);
+}
+
+uint8_t* builder::base() NOEXCEPT
+{
+    switch (mode_)
+    {
+        case mode::owned: return owned_.data();
+        case mode::caller: return caller_.data();
+        default: return nullptr;
+    }
+}
+
+const uint8_t* builder::base() const NOEXCEPT
+{
+    switch (mode_)
+    {
+        case mode::owned: return owned_.data();
+        case mode::caller: return caller_.data();
+        default: return nullptr;
+    }
 }
 
 uint8_t* builder::address(size_t byte) NOEXCEPT
 {
-    return std::next(segment_.data(), byte);
+    const auto data = base();
+    return is_null(data) ? nullptr : std::next(data, word_size + byte);
 }
 
 struct_builder builder::new_struct(size_t slot, size_t data,
@@ -347,7 +416,10 @@ void builder::new_bytes(size_t slot, const_byte_span bytes,
     if (!allocate(word, ceilinged_divide(count, word_size)))
         return;
 
-    std::copy(bytes.begin(), bytes.end(), address(word * word_size));
+    const auto data = address(word * word_size);
+    if (!is_null(data))
+        std::copy(bytes.begin(), bytes.end(), data);
+
     set_word(slot, to_list_pointer(word - add1(slot), element::byte, count));
 }
 

@@ -19,6 +19,7 @@
 #ifndef LIBBITCOIN_SYSTEM_SERIAL_SERIAL_HPP
 #define LIBBITCOIN_SYSTEM_SERIAL_SERIAL_HPP
 
+#include <bitcoin/system/serial/capnp/capnp.hpp>
 #include <bitcoin/system/serial/deserialize.hpp>
 #include <bitcoin/system/serial/json/json.hpp>
 #include <bitcoin/system/serial/props.hpp>

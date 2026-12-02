@@ -52,8 +52,6 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/define.cpp \
     ${srcdir}/../../src/execution.cpp \
     ${srcdir}/../../src/settings.cpp \
-    ${srcdir}/../../src/capnp/builder.cpp \
-    ${srcdir}/../../src/capnp/reader.cpp \
     ${srcdir}/../../src/chain/block.cpp \
     ${srcdir}/../../src/chain/chain_state.cpp \
     ${srcdir}/../../src/chain/checkpoint.cpp \
@@ -217,6 +215,8 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/radix/base_64.cpp \
     ${srcdir}/../../src/radix/base_85.cpp \
     ${srcdir}/../../src/serial/props.cpp \
+    ${srcdir}/../../src/serial/capnp/builder.cpp \
+    ${srcdir}/../../src/serial/capnp/reader.cpp \
     ${srcdir}/../../src/serial/json/array.cpp \
     ${srcdir}/../../src/serial/json/object.cpp \
     ${srcdir}/../../src/serial/json/parser.cpp \
@@ -333,15 +333,6 @@ include_bitcoin_system_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/types.hpp \
     ${srcdir}/../../include/bitcoin/system/warnings.hpp \
     include/bitcoin/system/version.hpp
-
-include_bitcoin_system_capnpdir = \
-    ${includedir}/bitcoin/system/capnp
-
-include_bitcoin_system_capnp_HEADERS = \
-    ${srcdir}/../../include/bitcoin/system/capnp/builder.hpp \
-    ${srcdir}/../../include/bitcoin/system/capnp/capnp.hpp \
-    ${srcdir}/../../include/bitcoin/system/capnp/reader.hpp \
-    ${srcdir}/../../include/bitcoin/system/capnp/types.hpp
 
 include_bitcoin_system_chaindir = \
     ${includedir}/bitcoin/system/chain
@@ -552,7 +543,6 @@ include_bitcoin_system_data_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/data/external_ptr.hpp \
     ${srcdir}/../../include/bitcoin/system/data/iterable.hpp \
     ${srcdir}/../../include/bitcoin/system/data/memory.hpp \
-    ${srcdir}/../../include/bitcoin/system/data/no_fill_allocator.hpp \
     ${srcdir}/../../include/bitcoin/system/data/string.hpp
 
 include_bitcoin_system_endiandir = \
@@ -640,13 +630,6 @@ include_bitcoin_system_hash_sha3dir = \
 include_bitcoin_system_hash_sha3_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/hash/sha3/algorithm.hpp \
     ${srcdir}/../../include/bitcoin/system/hash/sha3/sha3.hpp
-
-include_bitcoin_system_impl_capnpdir = \
-    ${includedir}/bitcoin/system/impl/capnp
-
-include_bitcoin_system_impl_capnp_HEADERS = \
-    ${srcdir}/../../include/bitcoin/system/impl/capnp/builder.ipp \
-    ${srcdir}/../../include/bitcoin/system/impl/capnp/reader.ipp
 
 include_bitcoin_system_impl_chaindir = \
     ${includedir}/bitcoin/system/impl/chain
@@ -872,6 +855,13 @@ include_bitcoin_system_impl_serial_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/impl/serial/deserialize.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/serial/serialize.ipp
 
+include_bitcoin_system_impl_serial_capnpdir = \
+    ${includedir}/bitcoin/system/impl/serial/capnp
+
+include_bitcoin_system_impl_serial_capnp_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/impl/serial/capnp/builder.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/serial/capnp/reader.ipp
+
 include_bitcoin_system_impl_serial_jsondir = \
     ${includedir}/bitcoin/system/impl/serial/json
 
@@ -1086,6 +1076,15 @@ include_bitcoin_system_serial_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/serial/props.hpp \
     ${srcdir}/../../include/bitcoin/system/serial/serial.hpp \
     ${srcdir}/../../include/bitcoin/system/serial/serialize.hpp
+
+include_bitcoin_system_serial_capnpdir = \
+    ${includedir}/bitcoin/system/serial/capnp
+
+include_bitcoin_system_serial_capnp_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/serial/capnp/builder.hpp \
+    ${srcdir}/../../include/bitcoin/system/serial/capnp/capnp.hpp \
+    ${srcdir}/../../include/bitcoin/system/serial/capnp/reader.hpp \
+    ${srcdir}/../../include/bitcoin/system/serial/capnp/types.hpp
 
 include_bitcoin_system_serial_jsondir = \
     ${includedir}/bitcoin/system/serial/json
@@ -1328,10 +1327,6 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/test.cpp \
     ${srcdir}/../../test/typelets.cpp \
     ${srcdir}/../../test/types.cpp \
-    ${srcdir}/../../test/capnp/builder.cpp \
-    ${srcdir}/../../test/capnp/reader.cpp \
-    ${srcdir}/../../test/capnp/testdata.cpp \
-    ${srcdir}/../../test/capnp/types.cpp \
     ${srcdir}/../../test/chain/annex.cpp \
     ${srcdir}/../../test/chain/block.cpp \
     ${srcdir}/../../test/chain/block_malleable.cpp \
@@ -1455,7 +1450,6 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/data/integer.cpp \
     ${srcdir}/../../test/data/iterable.cpp \
     ${srcdir}/../../test/data/memory.cpp \
-    ${srcdir}/../../test/data/no_fill_allocator.cpp \
     ${srcdir}/../../test/data/string.cpp \
     ${srcdir}/../../test/endian/batch.cpp \
     ${srcdir}/../../test/endian/integers.cpp \
@@ -1568,6 +1562,10 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/serial/deserialize.cpp \
     ${srcdir}/../../test/serial/props.cpp \
     ${srcdir}/../../test/serial/serialize.cpp \
+    ${srcdir}/../../test/serial/capnp/builder.cpp \
+    ${srcdir}/../../test/serial/capnp/reader.cpp \
+    ${srcdir}/../../test/serial/capnp/testdata.cpp \
+    ${srcdir}/../../test/serial/capnp/types.cpp \
     ${srcdir}/../../test/serial/json/array.cpp \
     ${srcdir}/../../test/serial/json/conversion.cpp \
     ${srcdir}/../../test/serial/json/object.cpp \
