@@ -543,7 +543,6 @@ include_bitcoin_system_data_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/data/external_ptr.hpp \
     ${srcdir}/../../include/bitcoin/system/data/iterable.hpp \
     ${srcdir}/../../include/bitcoin/system/data/memory.hpp \
-    ${srcdir}/../../include/bitcoin/system/data/no_fill_allocator.hpp \
     ${srcdir}/../../include/bitcoin/system/data/string.hpp
 
 include_bitcoin_system_endiandir = \
@@ -1451,7 +1450,6 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/data/integer.cpp \
     ${srcdir}/../../test/data/iterable.cpp \
     ${srcdir}/../../test/data/memory.cpp \
-    ${srcdir}/../../test/data/no_fill_allocator.cpp \
     ${srcdir}/../../test/data/string.cpp \
     ${srcdir}/../../test/endian/batch.cpp \
     ${srcdir}/../../test/endian/integers.cpp \

@@ -625,7 +625,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\data\external_ptr.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\data\iterable.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\data\memory.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\data\no_fill_allocator.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\data\string.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\define.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\endian\batch.hpp" />
