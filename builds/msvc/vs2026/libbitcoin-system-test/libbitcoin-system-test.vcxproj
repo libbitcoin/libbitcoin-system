@@ -96,6 +96,14 @@
   <ItemGroup>
     <ClCompile Include="..\..\..\..\test\allocator.cpp" />
     <ClCompile Include="..\..\..\..\test\arena.cpp" />
+    <ClCompile Include="..\..\..\..\test\capnp\builder.cpp">
+      <ObjectFileName>$(IntDir)test_capnp_builder.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\capnp\reader.cpp" />
+    <ClCompile Include="..\..\..\..\test\capnp\testdata.cpp" />
+    <ClCompile Include="..\..\..\..\test\capnp\types.cpp">
+      <ObjectFileName>$(IntDir)test_capnp_types.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\chain\annex.cpp" />
     <ClCompile Include="..\..\..\..\test\chain\batch\ecdsa_signatures.cpp" />
     <ClCompile Include="..\..\..\..\test\chain\batch\schnorr_signatures.cpp" />
@@ -577,7 +585,9 @@
     <ClCompile Include="..\..\..\..\test\words\dictionaries.cpp" />
     <ClCompile Include="..\..\..\..\test\words\dictionary.cpp" />
     <ClCompile Include="..\..\..\..\test\words\languages.cpp" />
-    <ClCompile Include="..\..\..\..\test\x509\builder.cpp" />
+    <ClCompile Include="..\..\..\..\test\x509\builder.cpp">
+      <ObjectFileName>$(IntDir)test_x509_builder.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\x509\certificate.cpp" />
     <ClCompile Include="..\..\..\..\test\x509\der.cpp" />
     <ClCompile Include="..\..\..\..\test\x509\pem.cpp" />
@@ -587,6 +597,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\..\test\capnp\testdata.hpp" />
     <ClInclude Include="..\..\..\..\test\chain\script.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\aes_gcm.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\ecdh.hpp" />
