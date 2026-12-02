@@ -78,6 +78,29 @@ BC_AUTO_TEST_CASE(bitcoin_uri__set_path__payment_address__expected_encoding)
     BC_REQUIRE_EQUAL(uri.encoded(), expected_uri);
 }
 
+BC_AUTO_TEST_CASE(bitcoin_uri__set_path__witness_address__expected_encoding)
+{
+    const auto expected_witness = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
+    const auto expected_uri = std::string("bitcoin:") + expected_witness;
+
+    bitcoin_uri uri;
+    BC_REQUIRE(uri.set_path(expected_witness));
+    BC_REQUIRE_EQUAL(uri.encoded(), expected_uri);
+}
+
+BC_AUTO_TEST_CASE(bitcoin_uri__set_address__taproot_address__true)
+{
+    bitcoin_uri uri;
+    BC_REQUIRE(uri.set_address("bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"));
+    BC_REQUIRE_EQUAL(uri.address(), "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0");
+}
+
+BC_AUTO_TEST_CASE(bitcoin_uri__set_address__invalid_witness_checksum__false)
+{
+    bitcoin_uri uri;
+    BC_REQUIRE(!uri.set_address("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5"));
+}
+
 BC_AUTO_TEST_CASE(bitcoin_uri__set_address__reset_payment__latter_payment)
 {
     const auto expected_payment = "113Pfw4sFqN1T5kXUnKbqZHMJHN9oyjtgD";
@@ -163,6 +186,13 @@ BC_AUTO_TEST_CASE(bitcoin_uri__address__payment__expected)
     const auto expected_payment = "113Pfw4sFqN1T5kXUnKbqZHMJHN9oyjtgD";
     const auto expected_uri = std::string("bitcoin:") + expected_payment;
     BC_REQUIRE_EQUAL(bitcoin_uri(expected_uri).address(), expected_payment);
+}
+
+BC_AUTO_TEST_CASE(bitcoin_uri__address__witness__expected)
+{
+    const auto expected_witness = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
+    const auto expected_uri = std::string("bitcoin:") + expected_witness + "?amount=0.0012";
+    BC_REQUIRE_EQUAL(bitcoin_uri(expected_uri).address(), expected_witness);
 }
 
 BC_AUTO_TEST_CASE(bitcoin_uri__parameter_amount__denormalized__normalized)
