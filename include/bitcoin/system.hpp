@@ -31,6 +31,10 @@
 #include <bitcoin/system/types.hpp>
 #include <bitcoin/system/version.hpp>
 #include <bitcoin/system/warnings.hpp>
+#include <bitcoin/system/capnp/builder.hpp>
+#include <bitcoin/system/capnp/capnp.hpp>
+#include <bitcoin/system/capnp/reader.hpp>
+#include <bitcoin/system/capnp/types.hpp>
 #include <bitcoin/system/chain/annex.hpp>
 #include <bitcoin/system/chain/block.hpp>
 #include <bitcoin/system/chain/chain.hpp>

@@ -114,6 +114,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\..\src\arena.cpp" />
+    <ClCompile Include="..\..\..\..\src\capnp\builder.cpp">
+      <ObjectFileName>$(IntDir)src_capnp_builder.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\capnp\reader.cpp" />
     <ClCompile Include="..\..\..\..\src\chain\block.cpp">
       <ObjectFileName>$(IntDir)src_chain_block.obj</ObjectFileName>
     </ClCompile>
@@ -464,7 +468,9 @@
       <ObjectFileName>$(IntDir)src_words_catalogs_slip39.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\words\languages.cpp" />
-    <ClCompile Include="..\..\..\..\src\x509\builder.cpp" />
+    <ClCompile Include="..\..\..\..\src\x509\builder.cpp">
+      <ObjectFileName>$(IntDir)src_x509_builder.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\x509\certificate.cpp" />
     <ClCompile Include="..\..\..\..\src\x509\der.cpp" />
     <ClCompile Include="..\..\..\..\src\x509\pem.cpp" />
@@ -477,6 +483,10 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\allocator.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\arena.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\builder.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\capnp.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\reader.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\capnp\types.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\annex.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\batch\batch.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\batch\cursor.hpp" />
@@ -886,6 +896,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\private_key.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\verify.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\x509\x509.hpp" />
+    <ClInclude Include="..\..\..\..\src\capnp\pointer.hpp" />
     <ClInclude Include="..\..\..\..\src\compression\framing.hpp" />
     <ClInclude Include="..\..\..\..\src\compression\rfc1951.hpp" />
     <ClInclude Include="..\..\..\..\src\crypto\secp256k1\batch\batch.hpp" />
@@ -907,6 +918,8 @@
     <ClInclude Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_token.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\..\..\include\bitcoin\system\impl\capnp\builder.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\capnp\reader.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\annex.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\compact.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\chain\operation_patterns.ipp" />

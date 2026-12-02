@@ -52,6 +52,8 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/define.cpp \
     ${srcdir}/../../src/execution.cpp \
     ${srcdir}/../../src/settings.cpp \
+    ${srcdir}/../../src/capnp/builder.cpp \
+    ${srcdir}/../../src/capnp/reader.cpp \
     ${srcdir}/../../src/chain/block.cpp \
     ${srcdir}/../../src/chain/chain_state.cpp \
     ${srcdir}/../../src/chain/checkpoint.cpp \
@@ -331,6 +333,15 @@ include_bitcoin_system_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/types.hpp \
     ${srcdir}/../../include/bitcoin/system/warnings.hpp \
     include/bitcoin/system/version.hpp
+
+include_bitcoin_system_capnpdir = \
+    ${includedir}/bitcoin/system/capnp
+
+include_bitcoin_system_capnp_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/capnp/builder.hpp \
+    ${srcdir}/../../include/bitcoin/system/capnp/capnp.hpp \
+    ${srcdir}/../../include/bitcoin/system/capnp/reader.hpp \
+    ${srcdir}/../../include/bitcoin/system/capnp/types.hpp
 
 include_bitcoin_system_chaindir = \
     ${includedir}/bitcoin/system/chain
@@ -629,6 +640,13 @@ include_bitcoin_system_hash_sha3dir = \
 include_bitcoin_system_hash_sha3_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/hash/sha3/algorithm.hpp \
     ${srcdir}/../../include/bitcoin/system/hash/sha3/sha3.hpp
+
+include_bitcoin_system_impl_capnpdir = \
+    ${includedir}/bitcoin/system/impl/capnp
+
+include_bitcoin_system_impl_capnp_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/impl/capnp/builder.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/capnp/reader.ipp
 
 include_bitcoin_system_impl_chaindir = \
     ${includedir}/bitcoin/system/impl/chain
@@ -1310,6 +1328,10 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/test.cpp \
     ${srcdir}/../../test/typelets.cpp \
     ${srcdir}/../../test/types.cpp \
+    ${srcdir}/../../test/capnp/builder.cpp \
+    ${srcdir}/../../test/capnp/reader.cpp \
+    ${srcdir}/../../test/capnp/testdata.cpp \
+    ${srcdir}/../../test/capnp/types.cpp \
     ${srcdir}/../../test/chain/annex.cpp \
     ${srcdir}/../../test/chain/block.cpp \
     ${srcdir}/../../test/chain/block_malleable.cpp \
