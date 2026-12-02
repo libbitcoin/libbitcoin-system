@@ -65,6 +65,17 @@ hash_digest taproot::branch_hash(const hash_digest& first,
     return out;
 }
 
+// TapTweak (key path only)
+hash_digest taproot::tweak_hash(const ec_xonly& key) NOEXCEPT
+{
+    hash_digest out{};
+    stream::out::fast stream{ out };
+    hash::sha256t::fast<"TapTweak"> sink{ stream };
+    sink.write_bytes(key);
+    sink.flush();
+    return out;
+}
+
 // TapTweak
 hash_digest taproot::tweak_hash(const ec_xonly& key,
     const hash_digest& merkle) NOEXCEPT
@@ -111,6 +122,87 @@ bool taproot::verify_commit(const tapscript& control, const ec_xonly& out_key,
     const auto root = merkle_root(control.keys(), control.count(), leaf);
     const auto tweak = tweak_hash(control.key(), root);
     return verify_commitment(control.key(), tweak, out_key, control.parity());
+}
+
+hash_digest taproot::merkle_root(const hash_digest& leaf,
+    const hashes& path) NOEXCEPT
+{
+    hash_digest hash{ leaf };
+    for (const auto& node: path)
+        hash = sorted_branch_hash(hash, node);
+
+    return hash;
+}
+
+bool taproot::tweak_key(ec_xonly& out, bool& parity,
+    const ec_xonly& internal) NOEXCEPT
+{
+    return tweak_point(out, parity, internal, tweak_hash(internal));
+}
+
+bool taproot::tweak_key(ec_xonly& out, bool& parity,
+    const ec_xonly& internal, const hash_digest& merkle) NOEXCEPT
+{
+    return tweak_point(out, parity, internal, tweak_hash(internal, merkle));
+}
+
+bool taproot::tweak_secret(ec_secret& out, const ec_secret& secret) NOEXCEPT
+{
+    return tweak_scalar(out, secret, nullptr);
+}
+
+bool taproot::tweak_secret(ec_secret& out, const ec_secret& secret,
+    const hash_digest& merkle) NOEXCEPT
+{
+    return tweak_scalar(out, secret, &merkle);
+}
+
+data_chunk taproot::control_block(uint8_t version, bool parity,
+    const ec_xonly& internal, const hashes& path) NOEXCEPT
+{
+    data_chunk out{};
+    out.reserve(add1(ec_xonly_size) + path.size() * hash_size);
+    out.push_back(set_right(version, zero, parity));
+    extend(out, internal);
+    for (const auto& node: path)
+        extend(out, node);
+
+    return out;
+}
+
+// private
+// ----------------------------------------------------------------------------
+
+// The internal key is lifted to its even point (x-only).
+bool taproot::tweak_point(ec_xonly& out, bool& parity,
+    const ec_xonly& internal, const hash_digest& tweak) NOEXCEPT
+{
+    auto point = splice(data_array<one>{ ec_even_sign }, internal);
+    if (!ec_add(point, tweak))
+        return false;
+
+    out = slice<one, ec_compressed_size>(point);
+    parity = (point.front() == ec_odd_sign);
+    return true;
+}
+
+// The secret is negated if its point is odd, as the internal key is x-only.
+bool taproot::tweak_scalar(ec_secret& out, const ec_secret& secret,
+    const hash_digest* merkle) NOEXCEPT
+{
+    ec_compressed point{};
+    if (!secret_to_public(point, secret))
+        return false;
+
+    out = secret;
+    if ((point.front() == ec_odd_sign) && !ec_negate(out))
+        return false;
+
+    const ec_xonly internal = slice<one, ec_compressed_size>(point);
+    const auto tweak = is_null(merkle) ? tweak_hash(internal) :
+        tweak_hash(internal, *merkle);
+
+    return ec_add(out, tweak);
 }
 
 } // namespace chain
