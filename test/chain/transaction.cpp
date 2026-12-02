@@ -2053,6 +2053,94 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__bip341_key_path_all_anyone_can_pa
     BC_REQUIRE_EQUAL(sighash, base16_array("cccb739eca6c13a8a89e6e5cd317ffe55669bbda23f2fd37b0f18755e008edd2"));
 }
 
+// create_endorsement (taproot, bip341 key path vectors)
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_0__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9"), {}, 0, 0x03, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "ed7c1647cb97379e76892be0cacff57ec4a7102aa24296ca39af7541246d8ff14d38958d4cc1e2e478e4d4a764bbfd835b16d4e314b72937b29833060b87276c03");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_1__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("ea260c3b10e60f6de018455cd0278f2f5b7e454be1999572789e6a9565d26080"), {}, 1, 0x83, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "052aedffc554b41f52b521071793a6b88d6dbca9dba94cf34c83696de0c1ec35ca9c5ed4ab28059bd606a4f3a657eec0bb96661d42921b5f50a95ad33675b54f83");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_3__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("97323385e57015b75b0339a549c56a948eb961555973f0951f555ae6039ef00d"), {}, 3, 0x01, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "ff45f742a876139946a149ab4d9185574b98dc919d2eb6754f8abaa59d18b025637a3aa043b91817739554f4ed2026cf8022dbd83e351ce1fabc272841d2510a01");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_4__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("a8e7aa924f0d58854185a490e6c41f6efb7b675c0f3331b7f14b549400b4d501"), {}, 4, 0x00, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "b4010dd48a617db09926f729e79c33ae0b4e94b79f04a1ae93ede6315eb3669de185a17d2b0ac9ee09fd4c64b678a0b61a0a86fa888a273c8511be83bfd6810f");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_6__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("241c14f2639d0d7139282aa6abde28dd8a067baa9d633e4e7230287ec2d02901"), {}, 6, 0x02, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "a3785919a2ce3c4ce26f298c3d51619bc474ae24014bcdd31328cd8cfbab2eff3395fa0a16fe5f486d12f22a9cedded5ae74feb4bbe5351346508c5405bcfee002");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_7__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("65b6000cd2bfa6b7cf736767a8955760e62b6649058cbc970b7c0871d786346b"), {}, 7, 0x82, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "ea0c6ba90763c2d3a296ad82ba45881abb4f426b3f87af162dd24d5109edc1cdd11915095ba47c3a9963dc1e6c432939872bc49212fe34c632cd3ab9fed429c482");
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_key_path_input_8__expected)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(tx.create_endorsement(out, base16_array("ec18ce6af99f43815db543f47b8af5ff5df3b2cb7315c955aa4a86e8143d2bf5"), {}, 8, 0x81, null_hash, bip341_flags));
+    BC_REQUIRE_EQUAL(encode_base16(out), "bbc9584a11074e83bc8c6759ec55401f0ae7b03ef290c3139814f545b58a9f8127258000874f44bc46db7646322107d4d86aec8e73b8719a61fff761d75b5dd981");
+}
+
+BC_AUTO_TEST_CASE(transaction__check_signature__taproot_key_path_input_0__true)
+{
+    const auto tx = bip341_spending_transaction();
+    const auto signature = base16_array("ed7c1647cb97379e76892be0cacff57ec4a7102aa24296ca39af7541246d8ff14d38958d4cc1e2e478e4d4a764bbfd835b16d4e314b72937b29833060b87276c");
+    BC_REQUIRE(tx.check_signature(signature, base16_array("53a1f6e454df1aa2776a2814a721372d6258050de330b3c6d10ee8f4e0dda343"), {}, 0, 0x03, bip341_flags));
+    BC_REQUIRE(!tx.check_signature(signature, base16_array("53a1f6e454df1aa2776a2814a721372d6258050de330b3c6d10ee8f4e0dda343"), {}, 0, coverage::hash_all, bip341_flags));
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_missing_prevout__false)
+{
+    const transaction tx(bip341_spending_transaction().to_data(true), true);
+    endorsement out{};
+    BC_REQUIRE(!tx.create_endorsement(out, base16_array("2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9"), {}, 0, coverage::hash_default, null_hash, bip341_flags));
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_undefined_sighash__false)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(!tx.create_endorsement(out, base16_array("2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9"), {}, 0, 0x04, null_hash, bip341_flags));
+}
+
+BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_index_overflow__false)
+{
+    const auto tx = bip341_spending_transaction();
+    endorsement out{};
+    BC_REQUIRE(!tx.create_endorsement(out, base16_array("2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9"), {}, 9, coverage::hash_default, null_hash, bip341_flags));
+}
+
 BC_AUTO_TEST_CASE(transaction__signature_hash__bip341_anyone_can_pay_no_prevout__false)
 {
     const inputs ins{ input{ point{ one_hash, 0 }, script{}, max_input_sequence } };

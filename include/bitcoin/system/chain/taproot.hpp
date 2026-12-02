@@ -39,6 +39,28 @@ public:
     static bool verify_commit(const tapscript& control,
         const ec_xonly& out_key, const hash_digest& leaf) NOEXCEPT;
 
+    /// Script tree merkle root of a leaf hash and its path.
+    static hash_digest merkle_root(const hash_digest& leaf,
+        const hashes& path) NOEXCEPT;
+
+    /// Output key and parity of an internal key, committed to no script tree
+    /// or to a merkle root, false if the key or tweak is invalid.
+    static bool tweak_key(ec_xonly& out, bool& parity,
+        const ec_xonly& internal) NOEXCEPT;
+    static bool tweak_key(ec_xonly& out, bool& parity,
+        const ec_xonly& internal, const hash_digest& merkle) NOEXCEPT;
+
+    /// Key path secret of an internal secret, committed to no script tree or
+    /// to a merkle root, false if the secret or tweak is invalid.
+    static bool tweak_secret(ec_secret& out, const ec_secret& secret) NOEXCEPT;
+    static bool tweak_secret(ec_secret& out, const ec_secret& secret,
+        const hash_digest& merkle) NOEXCEPT;
+
+    /// Control block of a leaf version, output key parity, internal key and
+    /// leaf path.
+    static data_chunk control_block(uint8_t version, bool parity,
+        const ec_xonly& internal, const hashes& path) NOEXCEPT;
+
 protected:
     static hash_digest merkle_root(const tapscript::keys_t& keys,
         size_t count, const hash_digest& tapleaf_hash) NOEXCEPT;
@@ -46,8 +68,15 @@ protected:
         const hash_digest& right) NOEXCEPT;
     static hash_digest branch_hash(const hash_digest& first,
         const hash_digest& second) NOEXCEPT;
+    static hash_digest tweak_hash(const ec_xonly& key) NOEXCEPT;
     static hash_digest tweak_hash(const ec_xonly& key,
         const hash_digest& merkle) NOEXCEPT;
+
+private:
+    static bool tweak_point(ec_xonly& out, bool& parity,
+        const ec_xonly& internal, const hash_digest& tweak) NOEXCEPT;
+    static bool tweak_scalar(ec_secret& out, const ec_secret& secret,
+        const hash_digest* merkle) NOEXCEPT;
 };
 
 } // namespace chain

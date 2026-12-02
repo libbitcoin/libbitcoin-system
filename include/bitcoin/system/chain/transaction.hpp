@@ -170,6 +170,18 @@ public:
         uint8_t sighash_flags, script_version version,
         uint32_t flags) const NOEXCEPT;
 
+    /// Not used internally. Taproot key path (empty tapscript, tweaked secret)
+    /// or script path (tapscript leaf) signature, with prevouts populated.
+    bool check_signature(const ec_signature& signature, const ec_xonly& key,
+        const script& tapscript, uint32_t index, uint8_t sighash_flags,
+        uint32_t flags) const NOEXCEPT;
+
+    /// Not used internally. Taproot key path (empty tapscript, tweaked secret)
+    /// or script path (tapscript leaf) endorsement, with prevouts populated.
+    bool create_endorsement(endorsement& out, const ec_secret& secret,
+        const script& tapscript, uint32_t index, uint8_t sighash_flags,
+        const hash_digest& auxiliary, uint32_t flags) const NOEXCEPT;
+
     /// Guards (for tx pool without compact blocks).
     /// -----------------------------------------------------------------------
 
@@ -338,6 +350,8 @@ private:
     bool version1_sighash(hash_digest& out, const input_iterator& input,
         const script& script, uint64_t value, const hash_cptr& tapleaf,
         uint8_t sighash_flags) const NOEXCEPT;
+    bool taproot_hash(hash_digest& out, const script& tapscript,
+        uint32_t index, uint8_t sighash_flags, uint32_t flags) const NOEXCEPT;
 
     // ------------------------------------------------------------------------
 

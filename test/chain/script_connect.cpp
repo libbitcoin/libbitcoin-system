@@ -717,6 +717,94 @@ BC_AUTO_TEST_CASE(script__verify__bip341_key_path_vector_altered_signature__op_c
     BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::op_check_sig_schnorr3);
 }
 
+// BIP341 signing round trips.
+// ----------------------------------------------------------------------------
+// Key path and script path spends signed by create_endorsement and verified
+// by the interpreter.
+
+constexpr auto signing_internal_secret = base16_array("0000000000000000000000000000000000000000000000000000000000000003");
+constexpr auto signing_leaf_secret = base16_array("0000000000000000000000000000000000000000000000000000000000000002");
+constexpr uint64_t taproot_value = 42;
+
+static ec_xonly signing_xonly(const ec_secret& secret) NOEXCEPT
+{
+    ec_compressed point{};
+    secret_to_public(point, secret);
+    return slice<one, ec_compressed_size>(point);
+}
+
+static script taproot_leaf() NOEXCEPT
+{
+    return script{ operations{ operation{ to_chunk(signing_xonly(signing_leaf_secret)), false }, operation{ opcode::checksig } } };
+}
+
+static hash_digest taproot_root() NOEXCEPT
+{
+    return taproot::leaf_hash(tapscript_version, taproot_leaf());
+}
+
+static script taproot_prevout(bool& parity) NOEXCEPT
+{
+    ec_xonly key{};
+    taproot::tweak_key(key, parity, signing_xonly(signing_internal_secret), taproot_root());
+    return script{ operations{ operation{ opcode::push_positive_1 }, operation{ to_chunk(key), false } } };
+}
+
+static transaction_accessor taproot_tx(const chain::witness& witness) NOEXCEPT
+{
+    bool parity{};
+    const inputs ins{ input{ point{ one_hash, 0 }, script{}, witness, max_input_sequence } };
+    const outputs outs{ output{ taproot_value, script{} } };
+    const transaction_accessor tx{ 2, ins, outs, 0 };
+    (*tx.inputs_ptr())[0]->prevout = to_shared(output{ taproot_value, taproot_prevout(parity) });
+    return tx;
+}
+
+static chain::witness key_path_witness(const ec_secret& secret) NOEXCEPT
+{
+    const auto unsigned_tx = taproot_tx({});
+    ec_secret tweaked{};
+    endorsement signature{};
+    taproot::tweak_secret(tweaked, secret, taproot_root());
+    unsigned_tx.create_endorsement(signature, tweaked, {}, 0, coverage::hash_default, null_hash, taproot_rules);
+    return chain::witness{ chunk_cptrs{ to_shared<data_chunk>(signature) } };
+}
+
+static chain::witness script_path_witness(const ec_secret& secret) NOEXCEPT
+{
+    bool parity{};
+    taproot_prevout(parity);
+    const auto unsigned_tx = taproot_tx({});
+    endorsement signature{};
+    unsigned_tx.create_endorsement(signature, secret, taproot_leaf(), 0, coverage::hash_all, null_hash, taproot_rules);
+    const auto control = taproot::control_block(tapscript_version, parity, signing_xonly(signing_internal_secret), {});
+    return chain::witness{ chunk_cptrs{ to_shared<data_chunk>(signature), to_shared<data_chunk>(taproot_leaf().to_data(false)), to_shared<data_chunk>(control) } };
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_key_path_signed__success)
+{
+    const auto tx = taproot_tx(key_path_witness(signing_internal_secret));
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_key_path_signed_other_secret__failure)
+{
+    const auto tx = taproot_tx(key_path_witness(signing_leaf_secret));
+    BC_REQUIRE(tx.connect({ taproot_rules }, 0) != error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_script_path_signed__success)
+{
+    const auto tx = taproot_tx(script_path_witness(signing_leaf_secret));
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_script_path_signed_other_secret__failure)
+{
+    const auto tx = taproot_tx(script_path_witness(signing_internal_secret));
+    BC_REQUIRE(tx.connect({ taproot_rules }, 0) != error::script_success);
+}
+
 // Signature batching.
 // ----------------------------------------------------------------------------
 // Batching fabricates sigop success and defers adjudication

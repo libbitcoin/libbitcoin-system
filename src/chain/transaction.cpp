@@ -18,6 +18,7 @@
  */
 #include <bitcoin/system/chain/transaction.hpp>
 
+#include <algorithm>
 #include <numeric>
 #include <ranges>
 #include <bitcoin/system/chain/batch/signatures.hpp>
@@ -28,6 +29,7 @@
 #include <bitcoin/system/chain/input.hpp>
 #include <bitcoin/system/chain/output.hpp>
 #include <bitcoin/system/chain/script.hpp>
+#include <bitcoin/system/chain/taproot.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/error/error.hpp>
@@ -477,6 +479,76 @@ bool transaction::create_endorsement(endorsement& out, const ec_secret& secret,
     // Add the sighash type to the end of the DER signature -> endorsement.
     out.push_back(sighash_flags);
     ////out.shrink_to_fit();
+    return true;
+}
+
+static constexpr bool is_taproot_sighash(uint8_t sighash_flags) NOEXCEPT
+{
+    switch (sighash_flags)
+    {
+        case coverage::hash_default:
+        case coverage::hash_all:
+        case coverage::hash_none:
+        case coverage::hash_single:
+        case coverage::all_anyone_can_pay:
+        case coverage::none_anyone_can_pay:
+        case coverage::single_anyone_can_pay:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Commits to the prevouts of all inputs, or only of this anyone_can_pay input.
+bool transaction::taproot_hash(hash_digest& out, const script& tapscript,
+    uint32_t index, uint8_t sighash_flags, uint32_t flags) const NOEXCEPT
+{
+    if ((index >= inputs_->size()) || !is_taproot_sighash(sighash_flags))
+        return false;
+
+    const auto input = input_at(index);
+    const auto populated = [](const auto& in) NOEXCEPT
+    {
+        return !is_null(in->prevout);
+    };
+
+    if (!(is_anyone_can_pay(sighash_flags) ? populated(*input) :
+        std::ranges::all_of(*inputs_, populated)))
+        return false;
+
+    const auto tapleaf = tapscript.ops().empty() ? hash_cptr{} :
+        to_shared(taproot::leaf_hash(tapscript_version, tapscript));
+
+    return signature_hash(out, input, tapscript, (*input)->prevout->value(),
+        tapleaf, script_version::taproot, sighash_flags, flags);
+}
+
+// This is not used internal to the library.
+bool transaction::check_signature(const ec_signature& signature,
+    const ec_xonly& key, const script& tapscript, uint32_t index,
+    uint8_t sighash_flags, uint32_t flags) const NOEXCEPT
+{
+    hash_digest sighash{};
+    return taproot_hash(sighash, tapscript, index, sighash_flags, flags) &&
+        schnorr::verify_signature(key, sighash, signature);
+}
+
+// This is not used internal to the library.
+bool transaction::create_endorsement(endorsement& out, const ec_secret& secret,
+    const script& tapscript, uint32_t index, uint8_t sighash_flags,
+    const hash_digest& auxiliary, uint32_t flags) const NOEXCEPT
+{
+    hash_digest sighash{};
+    ec_signature signature{};
+    if (!taproot_hash(sighash, tapscript, index, sighash_flags, flags) ||
+        !schnorr::sign(signature, secret, sighash, auxiliary))
+        return false;
+
+    // A default sighash is implied by its omission.
+    out.assign(signature.cbegin(), signature.cend());
+    if (sighash_flags != coverage::hash_default)
+        out.push_back(sighash_flags);
+
     return true;
 }
 
