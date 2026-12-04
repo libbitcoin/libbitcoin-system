@@ -375,6 +375,13 @@ public:
         const graph_t& graph, size_t limit, uint64_t rate,
         uint32_t bytes_per_sigop) NOEXCEPT;
 
+    /// Best outcome of the component of the row, by fee less rate on its size,
+    /// false if the component is over maximum_members.
+    template <typename Word = xint512_t>
+    static bool choose(mask_t& out, component_t& component,
+        const graph_t& graph, link_t row, size_t maximum_outcomes,
+        uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT;
+
     /// Chargeable weight of every member of the component, conflicts included.
     static constexpr uint64_t chargeable(const component_t& component,
         const graph_t& graph, uint32_t bytes_per_sigop) NOEXCEPT;
@@ -540,6 +547,13 @@ protected:
     template <typename Word>
     static constexpr size_t best(const std::span<const mask_t>& outcomes,
         const component_t& component, const graph_t& graph, uint64_t rate,
+        uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// As choose, enumerating into outcomes.
+    template <typename Word>
+    static bool choose_(mask_t& out, std::vector<mask_t>& outcomes,
+        component_t& component, const graph_t& graph, link_t row,
+        size_t maximum_outcomes, uint64_t rate,
         uint32_t bytes_per_sigop) NOEXCEPT;
 
     /// Members by value, each with ancestors unless one lost; rivals lose.
