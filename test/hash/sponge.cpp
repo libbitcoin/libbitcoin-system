@@ -41,6 +41,21 @@ constexpr auto empty300 = base16_array(
     "5a1aaa96d313eacc890936c173cdcd0fab882c45755feb3aed96d477ff96390b"
     "f9a66d1368b208e21f7c10d0");
 
+// SHAKE128 (hashlib.shake_128).
+
+constexpr auto shake128_empty300 = base16_array(
+    "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26"
+    "3cb1eea988004b93103cfb0aeefd2a686e01fa4a58e8a3639ca8a1e3f9ae57e2"
+    "35b8cc873c23dc62b8d260169afa2f75ab916a58d974918835d25e6a435085b2"
+    "badfd6dfaac359a5efbb7bcc4b59d538df9a04302e10c8bc1cbf1a0b3a5120ea"
+    "17cda7cfad765f5623474d368ccca8af0007cd9f5e4c849f167a580b14aabdef"
+    "aee7eef47cb0fca9767be1fda69419dfb927e9df07348b196691abaeb580b32d"
+    "ef58538b8d23f87732ea63b02b4fa0f4873360e2841928cd60dd4cee8cc0d4c9"
+    "22a96188d032675c8ac850933c7aff1533b94c834adbb69c6115bad4692d8619"
+    "f90b0cdf8a7b9c264029ac185b70b83f2801f2f4b3f70c593ea3aeeb613a7f1b"
+    "1de33fd75081f592305f2e45");
+constexpr auto shake128_a300_100 = base16_array("d5fb6e239091e17b8638f2167bc6eea2e7aead9037d705a067bcbc755f66b9d4a64907dc4666bb0207c8778a0cf2cee691874a81d918979267f6a26db72e6a6bc06a85e6b9c805b6b60fabd4eec620b0279caa8e44914cbe8db5e9c33a9a07ff51b446d0");
+
 constexpr std_array<uint8_t, 3> abc{ 'a', 'b', 'c' };
 constexpr auto long_message = to_array(
     "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
@@ -110,6 +125,25 @@ BC_AUTO_TEST_CASE(sponge__squeeze__split__matches_whole)
     BC_REQUIRE_EQUAL(out, empty300);
 }
 
+BC_AUTO_TEST_CASE(sponge__squeeze__shake_128_two_blocks__expected)
+{
+    data_array<300> out{};
+    sponge<shake_128> xof{};
+    xof.squeeze(out);
+    BC_REQUIRE_EQUAL(out, shake128_empty300);
+}
+
+BC_AUTO_TEST_CASE(sponge__squeeze__shake_128_split__matches_whole)
+{
+    data_array<300> out{};
+    const byte_span span{ out };
+    sponge<shake_128> xof{};
+    xof.squeeze(span.first(one));
+    xof.squeeze(span.subspan(one, sub1(shake_128::block_bytes)));
+    xof.squeeze(span.subspan(shake_128::block_bytes));
+    BC_REQUIRE_EQUAL(out, shake128_empty300);
+}
+
 // write
 
 BC_AUTO_TEST_CASE(sponge__write__rate_block__expected)
@@ -150,6 +184,19 @@ BC_AUTO_TEST_CASE(sponge__write__split__matches_whole)
     xof.write(span.subspan(shake_256::block_bytes));
     xof.squeeze(out);
     BC_REQUIRE_EQUAL(out, a300_100);
+}
+
+BC_AUTO_TEST_CASE(sponge__write__shake_128_split__matches_whole)
+{
+    const data_chunk data(300, 'a');
+    const const_byte_span span{ data };
+    data_array<100> out{};
+    sponge<shake_128> xof{};
+    xof.write(span.first(one));
+    xof.write(span.subspan(one, sub1(shake_128::block_bytes)));
+    xof.write(span.subspan(shake_128::block_bytes));
+    xof.squeeze(out);
+    BC_REQUIRE_EQUAL(out, shake128_a300_100);
 }
 
 BC_AUTO_TEST_CASE(sponge__write__one_million_a__expected)

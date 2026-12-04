@@ -76,8 +76,8 @@ struct k
 
 /// The sponge rate is derived from the digest, capacity is twice the digest.
 template <typename Constants, size_t Digest, uint8_t Domain = sha3_domain,
-    bool_if<Digest == 224 || Digest == 256 ||
-        Digest == 384 || Digest == 512> = true,
+    bool_if<(Digest == 128 && Domain == shake_domain) || Digest == 224 ||
+        Digest == 256 || Digest == 384 || Digest == 512> = true,
     if_same<typename Constants::T, sha3k_t> = true>
 struct h
 {
@@ -97,6 +97,11 @@ struct h
 
     // initial value (H), the sponge state is initially zero
     static constexpr state_t get{};
+};
+
+struct h128
+  : public h<k, 128, shake_domain>
+{
 };
 
 template <uint8_t Domain = sha3_domain>
