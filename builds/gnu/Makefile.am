@@ -443,6 +443,7 @@ include_bitcoin_system_config_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/config/block.hpp \
     ${srcdir}/../../include/bitcoin/system/config/byte.hpp \
     ${srcdir}/../../include/bitcoin/system/config/config.hpp \
+    ${srcdir}/../../include/bitcoin/system/config/curve.hpp \
     ${srcdir}/../../include/bitcoin/system/config/endpoint.hpp \
     ${srcdir}/../../include/bitcoin/system/config/hash160.hpp \
     ${srcdir}/../../include/bitcoin/system/config/hash256.hpp \

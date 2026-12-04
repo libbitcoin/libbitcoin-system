@@ -558,6 +558,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\block.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\byte.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\config.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\config\curve.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\endpoint.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\hash160.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\hash256.hpp" />
