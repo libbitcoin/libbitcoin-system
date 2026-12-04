@@ -590,6 +590,8 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\fschacha20.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\fschacha20_poly1305.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\maybe_random.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\mlkem\algorithm.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\mlkem\mlkem.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\algorithm.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\nist.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\poly1305.hpp" />
@@ -934,6 +936,13 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\aes\ghash.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\aes_gcm.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\curve25519.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_encoding.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_field.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_hashing.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_kem.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_pke.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_polynomials.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\mlkem\algorithm_sampling.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_der.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_ecdsa.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_keys.ipp" />

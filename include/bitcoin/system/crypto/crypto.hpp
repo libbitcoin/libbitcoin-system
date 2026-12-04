@@ -33,6 +33,8 @@
 #include <bitcoin/system/crypto/ed25519.hpp>
 #include <bitcoin/system/crypto/poly1305.hpp>
 #include <bitcoin/system/crypto/maybe_random.hpp>
+#include <bitcoin/system/crypto/mlkem/algorithm.hpp>
+#include <bitcoin/system/crypto/mlkem/mlkem.hpp>
 #include <bitcoin/system/crypto/nist/algorithm.hpp>
 #include <bitcoin/system/crypto/nist/nist.hpp>
 #include <bitcoin/system/crypto/rsa.hpp>

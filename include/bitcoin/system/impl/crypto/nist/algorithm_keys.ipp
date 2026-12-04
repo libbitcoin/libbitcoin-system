@@ -27,19 +27,6 @@ namespace system {
 namespace nist {
 
 TEMPLATE
-typename CLASS::secret_t CLASS::
-generate() NOEXCEPT
-{
-    secret_t secret{};
-    do
-    {
-        maybe_random::fill(secret);
-    }
-    while (!is_scalar(to_limbs(secret)));
-    return secret;
-}
-
-TEMPLATE
 bool CLASS::
 public_key(point_t& out, const secret_t& secret) NOEXCEPT
 {

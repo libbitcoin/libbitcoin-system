@@ -94,7 +94,7 @@ static void report_operations(const std::string& name, const Function& function)
 template <typename Curve>
 static void report_ecdsa(const std::string& name)
 {
-    const auto secret = Curve::generate();
+    const typename Curve::secret_t secret{ 42 };
     const data_array<Curve::size> digest{ 42 };
 
     typename Curve::point_t point{};
@@ -119,8 +119,50 @@ BC_AUTO_TEST_CASE(performance__ecdsa__secp256r1_secp384r1)
     report_ecdsa<secp384r1>("secp384r1");
 }
 
+BC_AUTO_TEST_CASE(performance__mlkem768__generate_encapsulate_decapsulate)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t shared{};
+    mlkem768::ciphertext_t ciphertext{};
+    const mlkem768::seed_t d{ 1 };
+    const mlkem768::seed_t z{ 2 };
+    const mlkem768::seed_t message{ 3 };
+
+    report_operations("mlkem768_generate", [&]() noexcept
+    {
+        mlkem768::generate(public_key, private_key, d, z);
+        return true;
+    });
+
+    report_operations("mlkem768_encapsulate", [&]() noexcept
+    {
+        return mlkem768::encapsulate(shared, ciphertext, public_key, message);
+    });
+
+    report_operations("mlkem768_decapsulate", [&]() noexcept
+    {
+        return mlkem768::decapsulate(shared, private_key, ciphertext);
+    });
+}
+
 // Welch's t statistic of signing time, fixed secret against random secrets
 // (dudect), samples above pooled percentile cropped. |t| > 4.5 is a leak.
+// A secret in [1, n - 1] from source.
+template <typename Curve>
+static typename Curve::secret_t random_secret(std::mt19937_64& source)
+{
+    typename Curve::secret_t secret{};
+    typename Curve::point_t point{};
+    do
+    {
+        for (auto& byte: secret)
+            byte = narrow_cast<uint8_t>(source());
+    }
+    while (!Curve::public_key(point, secret));
+    return secret;
+}
+
 template <typename Curve>
 static double sign_timing(const typename Curve::secret_t& fixed,
     size_t samples, double percentile)
@@ -132,7 +174,7 @@ static double sign_timing(const typename Curve::secret_t& fixed,
     for (size_t index{}; index < samples; ++index)
     {
         fixeds[index] = is_odd(source());
-        secrets[index] = fixeds[index] ? fixed : Curve::generate();
+        secrets[index] = fixeds[index] ? fixed : random_secret<Curve>(source);
     }
 
     std::vector<double> times(samples);

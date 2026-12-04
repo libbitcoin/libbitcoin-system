@@ -42,10 +42,6 @@ public:
     /// Compute scalar * base point (u = 9).
     static bool multiply(key& out, const key& scalar) NOEXCEPT;
 
-    /// Generate a keypair from maybe_random (not for wallet keys).
-    static void generate(key& private_key, key& public_key,
-        bool sanitize=true) NOEXCEPT;
-
 protected:
     using curve25519::multiply;
 };

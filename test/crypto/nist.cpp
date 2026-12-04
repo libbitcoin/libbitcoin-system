@@ -127,10 +127,10 @@ BC_AUTO_TEST_CASE(nist__secp256r1_sign__zero_secret__false)
     BC_REQUIRE(!secp256r1::sign(signature, zero, sha256_hash(to_chunk("sample"))));
 }
 
-BC_AUTO_TEST_CASE(nist__secp256r1_generate__sign_verify__true)
+BC_AUTO_TEST_CASE(nist__secp256r1_public_key__sign_verify__true)
 {
     const auto digest = sha256_hash(to_chunk("sample"));
-    const auto secret = secp256r1::generate();
+    constexpr secp256r1::secret_t secret{ 42 };
     secp256r1::point_t point{};
     secp256r1::signature_t signature{};
     BC_REQUIRE(secp256r1::public_key(point, secret));
@@ -226,10 +226,10 @@ BC_AUTO_TEST_CASE(nist__secp256r1_agree__zero_secret__false)
     BC_REQUIRE(!secp256r1::agree(shared, zero, p256_generator));
 }
 
-BC_AUTO_TEST_CASE(nist__secp256r1_agree__generated_pair__same_shared)
+BC_AUTO_TEST_CASE(nist__secp256r1_agree__pair__same_shared)
 {
-    const auto secret1 = secp256r1::generate();
-    const auto secret2 = secp256r1::generate();
+    constexpr secp256r1::secret_t secret1{ 42 };
+    constexpr secp256r1::secret_t secret2{ 7 };
     secp256r1::point_t point1{};
     secp256r1::point_t point2{};
     BC_REQUIRE(secp256r1::public_key(point1, secret1));
@@ -362,10 +362,10 @@ BC_AUTO_TEST_CASE(nist__secp384r1_agree__zero_secret__false)
     BC_REQUIRE(!secp384r1::agree(shared, zero, p384_generator));
 }
 
-BC_AUTO_TEST_CASE(nist__secp384r1_agree__generated_pair__same_shared)
+BC_AUTO_TEST_CASE(nist__secp384r1_agree__pair__same_shared)
 {
-    const auto secret1 = secp384r1::generate();
-    const auto secret2 = secp384r1::generate();
+    constexpr secp384r1::secret_t secret1{ 42 };
+    constexpr secp384r1::secret_t secret2{ 7 };
     secp384r1::point_t point1{};
     secp384r1::point_t point2{};
     BC_REQUIRE(secp384r1::public_key(point1, secret1));
