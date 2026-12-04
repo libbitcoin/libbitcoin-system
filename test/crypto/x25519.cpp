@@ -94,50 +94,6 @@ BC_AUTO_TEST_CASE(x25519__multiply__zero_point__false)
     BC_REQUIRE_EQUAL(out, point);
 }
 
-BC_AUTO_TEST_CASE(x25519__generate__twice__distinct_consistent_keys)
-{
-    x25519::key secret1{};
-    x25519::key public1{};
-    x25519::key secret2{};
-    x25519::key public2{};
-    x25519::generate(secret1, public1);
-    x25519::generate(secret2, public2);
-    BC_REQUIRE_NE(secret1, secret2);
-    BC_REQUIRE_NE(public1, public2);
-
-    x25519::key derived{};
-    BC_REQUIRE(x25519::multiply(derived, secret1));
-    BC_REQUIRE_EQUAL(derived, public1);
-}
-
-BC_AUTO_TEST_CASE(x25519__generate__sanitize__no_pound_in_z85_encodings)
-{
-    for (size_t count{}; count < 20; ++count)
-    {
-        x25519::key secret{};
-        x25519::key public_key{};
-        x25519::generate(secret, public_key);
-
-        std::string encoded_secret{};
-        std::string encoded_public{};
-        BC_REQUIRE(encode_base85(encoded_secret, secret));
-        BC_REQUIRE(encode_base85(encoded_public, public_key));
-        BC_REQUIRE_EQUAL(encoded_secret.find('#'), std::string::npos);
-        BC_REQUIRE_EQUAL(encoded_public.find('#'), std::string::npos);
-    }
-}
-
-BC_AUTO_TEST_CASE(x25519__generate__unsanitized__consistent_keys)
-{
-    x25519::key secret{};
-    x25519::key public_key{};
-    x25519::generate(secret, public_key, false);
-
-    x25519::key derived{};
-    BC_REQUIRE(x25519::multiply(derived, secret));
-    BC_REQUIRE_EQUAL(derived, public_key);
-}
-
 BC_AUTO_TEST_SUITE_END()
 
 BC_AUTO_TEST_SUITE(x25519_ctime_tests)

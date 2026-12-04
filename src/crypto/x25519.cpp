@@ -18,11 +18,9 @@
  */
 #include <bitcoin/system/crypto/x25519.hpp>
 
-#include <bitcoin/system/crypto/maybe_random.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/math/math.hpp>
-#include <bitcoin/system/radix/radix.hpp>
 
 // based on:
 // datatracker.ietf.org/doc/html/rfc7748
@@ -117,28 +115,6 @@ bool x25519::multiply(key& out, const key& scalar) NOEXCEPT
 {
     constexpr key base{ 9 };
     return multiply(out, scalar, base);
-}
-
-// Sacrifices about 1.1 bits of entropy, out of 251 (acceptable).
-// About one third of Z85 key encodings contain hash sign (config comment).
-static bool allowed(const x25519::key& key, bool sanitize) NOEXCEPT
-{
-    if (!sanitize)
-        return true;
-
-    std::string encoded{};
-    return encode_base85(encoded, key) && !contains(encoded, '#');
-}
-
-void x25519::generate(key& private_key, key& public_key, bool sanitize) NOEXCEPT
-{
-    // A low order result is astronomically improbable.
-    do
-    {
-        maybe_random::fill(private_key);
-    }
-    while (!multiply(public_key, private_key) ||
-        !allowed(private_key, sanitize) || !allowed(public_key, sanitize));
 }
 
 BC_POP_WARNING()
