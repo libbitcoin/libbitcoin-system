@@ -129,6 +129,18 @@ sample_cbd(const seed_t& seed, uint8_t nonce) NOEXCEPT
     return out;
 }
 
+TEMPLATE
+template <size_t Eta>
+typename CLASS::vector_t CLASS::
+sample_vector(const seed_t& seed, uint8_t& nonce) NOEXCEPT
+{
+    vector_t out{};
+    for (auto& f: out)
+        f = sample_cbd<Eta>(seed, nonce++);
+
+    return out;
+}
+
 } // namespace mlkem
 } // namespace system
 } // namespace libbitcoin

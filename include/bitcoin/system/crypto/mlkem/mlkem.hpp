@@ -31,7 +31,8 @@ namespace mlkem {
 
 struct mlkemp_t{};
 
-/// Module rank, noise (eta) and compression (d) bits (table 2).
+/// Module rank, noise (eta) and compression (d) bits (table 2), with key and
+/// ciphertext sizes (table 3).
 template <size_t Rank, size_t Eta1, size_t Eta2, size_t Du, size_t Dv,
     bool_if<(Rank >= 2) && (Rank <= 4)> = true>
 struct p
@@ -42,6 +43,17 @@ struct p
     static constexpr auto eta2 = Eta2;
     static constexpr auto du = Du;
     static constexpr auto dv = Dv;
+
+    static constexpr auto coefficients = 256_size;
+    static constexpr auto field_bits = 12_size;
+    static constexpr auto seed_size = 32_size;
+    static constexpr auto hash_size = 32_size;
+    static constexpr auto vector_size = rank * bytes<field_bits * coefficients>;
+    static constexpr auto public_size = vector_size + seed_size;
+    static constexpr auto private_size = vector_size + public_size +
+        hash_size + seed_size;
+    static constexpr auto ciphertext_size =
+        bytes<(du * rank + dv) * coefficients>;
 };
 
 using p768 = p<3, 2, 2, 10, 4>;

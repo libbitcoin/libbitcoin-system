@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../test.hpp"
+#include "mlkem.hpp"
 
 // nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf (Appendix A)
 
@@ -50,6 +51,8 @@ struct accessor
     using mlkem768::sample_matrix;
     using mlkem768::cbd;
     using mlkem768::sample_cbd;
+    using mlkem768::reject;
+    using mlkem768::seed_offset;
 };
 
 using poly = accessor::poly_t;
@@ -296,6 +299,142 @@ BC_AUTO_TEST_CASE(mlkem__sample_cbd__seed__centered_and_distinct)
     BC_REQUIRE(is_centered(f, 2));
     BC_REQUIRE_EQUAL(f, accessor::sample_cbd<2>(seed, 0));
     BC_REQUIRE_NE(f, accessor::sample_cbd<2>(seed, 1));
+}
+
+// kem
+
+static_assert(array_count<mlkem768::public_t> == 1184);
+static_assert(array_count<mlkem768::private_t> == 2400);
+static_assert(array_count<mlkem768::ciphertext_t> == 1088);
+static_assert(array_count<mlkem768::shared_t> == 32);
+
+constexpr mlkem768::seed_t z = base16_array("202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f");
+constexpr mlkem768::seed_t message = base16_array("404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f");
+
+BC_AUTO_TEST_CASE(mlkem__decapsulate__encapsulated__same_shared)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t sent{};
+    mlkem768::shared_t received{};
+    mlkem768::ciphertext_t ciphertext{};
+    mlkem768::generate(public_key, private_key, seed, z);
+    BC_REQUIRE(mlkem768::encapsulate(sent, ciphertext, public_key, message));
+    BC_REQUIRE(mlkem768::decapsulate(received, private_key, ciphertext));
+    BC_REQUIRE_EQUAL(received, sent);
+}
+
+BC_AUTO_TEST_CASE(mlkem__decapsulate__tampered__rejected)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t sent{};
+    mlkem768::shared_t received{};
+    mlkem768::ciphertext_t ciphertext{};
+    mlkem768::generate(public_key, private_key, seed, z);
+    BC_REQUIRE(mlkem768::encapsulate(sent, ciphertext, public_key, message));
+
+    ciphertext[0] ^= 0x01;
+    BC_REQUIRE(mlkem768::decapsulate(received, private_key, ciphertext));
+    BC_REQUIRE_NE(received, sent);
+    BC_REQUIRE_EQUAL(received, accessor::reject(z, ciphertext));
+}
+
+BC_AUTO_TEST_CASE(mlkem__encapsulate__unreduced_key__false)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t shared{};
+    mlkem768::ciphertext_t ciphertext{};
+    mlkem768::generate(public_key, private_key, seed, z);
+
+    public_key[0] = 0xff;
+    public_key[1] = bit_or<uint8_t>(public_key[1], 0x0f);
+    BC_REQUIRE(!mlkem768::is_valid(public_key));
+    BC_REQUIRE(!mlkem768::encapsulate(shared, ciphertext, public_key, message));
+}
+
+BC_AUTO_TEST_CASE(mlkem__decapsulate__bad_hash__false)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t shared{};
+    mlkem768::ciphertext_t ciphertext{};
+    mlkem768::generate(public_key, private_key, seed, z);
+    BC_REQUIRE(mlkem768::is_valid(private_key));
+    BC_REQUIRE(mlkem768::encapsulate(shared, ciphertext, public_key, message));
+
+    private_key[sub1(accessor::seed_offset)] ^= 0x01;
+    BC_REQUIRE(!mlkem768::is_valid(private_key));
+    BC_REQUIRE(!mlkem768::decapsulate(shared, private_key, ciphertext));
+}
+
+// acvp
+
+BC_AUTO_TEST_CASE(mlkem__generate__acvp__expected)
+{
+    for (const auto& vector: mlkem768_generate_vectors)
+    {
+        mlkem768::public_t public_key{};
+        mlkem768::private_t private_key{};
+        mlkem768::generate(public_key, private_key, vector.d, vector.z);
+        BC_REQUIRE_MESSAGE(public_key == vector.public_key, vector.id);
+        BC_REQUIRE_MESSAGE(private_key == vector.private_key, vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__encapsulate__acvp__expected)
+{
+    for (const auto& vector: mlkem768_encapsulate_vectors)
+    {
+        mlkem768::shared_t shared{};
+        mlkem768::ciphertext_t ciphertext{};
+        BC_REQUIRE_MESSAGE(mlkem768::encapsulate(shared, ciphertext, vector.public_key, vector.message), vector.id);
+        BC_REQUIRE_MESSAGE(ciphertext == vector.ciphertext, vector.id);
+        BC_REQUIRE_MESSAGE(shared == vector.shared, vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__decapsulate__acvp__expected)
+{
+    for (const auto& vector: mlkem768_decapsulate_vectors)
+    {
+        mlkem768::shared_t shared{};
+        BC_REQUIRE_MESSAGE(mlkem768::decapsulate(shared, vector.private_key, vector.ciphertext), vector.id);
+        BC_REQUIRE_MESSAGE(shared == vector.shared, vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__is_valid__acvp_valid_public__true)
+{
+    for (const auto& vector: mlkem768_public_valid_vectors)
+    {
+        BC_REQUIRE_MESSAGE(mlkem768::is_valid(vector.public_key), vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__is_valid__acvp_invalid_public__false)
+{
+    for (const auto& vector: mlkem768_public_invalid_vectors)
+    {
+        BC_REQUIRE_MESSAGE(!mlkem768::is_valid(vector.public_key), vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__is_valid__acvp_valid_private__true)
+{
+    for (const auto& vector: mlkem768_private_valid_vectors)
+    {
+        BC_REQUIRE_MESSAGE(mlkem768::is_valid(vector.private_key), vector.id);
+    }
+}
+
+BC_AUTO_TEST_CASE(mlkem__is_valid__acvp_invalid_private__false)
+{
+    for (const auto& vector: mlkem768_private_invalid_vectors)
+    {
+        BC_REQUIRE_MESSAGE(!mlkem768::is_valid(vector.private_key), vector.id);
+    }
 }
 
 BC_AUTO_TEST_SUITE_END()

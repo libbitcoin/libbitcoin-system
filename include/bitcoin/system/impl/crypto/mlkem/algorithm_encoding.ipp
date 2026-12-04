@@ -73,6 +73,30 @@ decompress(const encoded_t<Bits>& bytes) NOEXCEPT
     return f;
 }
 
+TEMPLATE
+template <size_t Bits, if_lesser<Bits, CLASSIF::field_bits>>
+constexpr typename CLASS::template encodings_t<Bits> CLASS::
+compress(const vector_t& v) NOEXCEPT
+{
+    encodings_t<Bits> out{};
+    for (size_t at{}; at < rank; ++at)
+        out[at] = compress<Bits>(v[at]);
+
+    return out;
+}
+
+TEMPLATE
+template <size_t Bits, if_lesser<Bits, CLASSIF::field_bits>>
+constexpr typename CLASS::vector_t CLASS::
+decompress(const encodings_t<Bits>& bytes) NOEXCEPT
+{
+    vector_t out{};
+    for (size_t at{}; at < rank; ++at)
+        out[at] = decompress<Bits>(bytes[at]);
+
+    return out;
+}
+
 // Little-endian bits of each coefficient, in coefficient order.
 TEMPLATE
 template <size_t Bits>
@@ -121,6 +145,30 @@ decode(const encoded_t<Bits>& bytes) NOEXCEPT
         else
             value = narrow_cast<uint16_t>(bits);
     }
+
+    return out;
+}
+
+TEMPLATE
+template <size_t Bits>
+constexpr typename CLASS::template encodings_t<Bits> CLASS::
+encode(const vector_t& v) NOEXCEPT
+{
+    encodings_t<Bits> out{};
+    for (size_t at{}; at < rank; ++at)
+        out[at] = encode<Bits>(v[at]);
+
+    return out;
+}
+
+TEMPLATE
+template <size_t Bits>
+constexpr typename CLASS::vector_t CLASS::
+decode(const encodings_t<Bits>& bytes) NOEXCEPT
+{
+    vector_t out{};
+    for (size_t at{}; at < rank; ++at)
+        out[at] = decode<Bits>(bytes[at]);
 
     return out;
 }

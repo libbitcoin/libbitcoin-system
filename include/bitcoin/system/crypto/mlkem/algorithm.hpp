@@ -47,24 +47,54 @@ public:
 
     using P = Parameters;
     static constexpr auto rank = P::rank;
+    using seed_t       = data_array<P::seed_size>;
+    using shared_t     = data_array<P::seed_size>;
+    using public_t     = data_array<P::public_size>;
+    using private_t    = data_array<P::private_size>;
+    using ciphertext_t = data_array<P::ciphertext_size>;
+
+    /// Keys.
+    /// -----------------------------------------------------------------------
+
+    /// Generate keypair from seeds d and z.
+    static void generate(public_t& public_key, private_t& private_key,
+        const seed_t& d, const seed_t& z) NOEXCEPT;
+
+    /// False if public key fails modulus check (7.2).
+    static bool is_valid(const public_t& key) NOEXCEPT;
+
+    /// False if private key fails hash check (7.3).
+    static bool is_valid(const private_t& key) NOEXCEPT;
+
+    /// Encapsulation.
+    /// -----------------------------------------------------------------------
+
+    /// Shared secret and ciphertext from message, false if key invalid.
+    static bool encapsulate(shared_t& shared, ciphertext_t& ciphertext,
+        const public_t& key, const seed_t& message) NOEXCEPT;
+
+    /// Shared secret of ciphertext, implicitly rejected, false if key invalid.
+    static bool decapsulate(shared_t& shared, const private_t& key,
+        const ciphertext_t& ciphertext) NOEXCEPT;
 
 protected:
     /// Types.
     /// -----------------------------------------------------------------------
 
     /// Polynomials of degree 255 over the field, in 7 ntt layers.
-    static constexpr auto layers = 7_size;
-    static constexpr auto coefficients = power2(add1(layers));
-    static constexpr auto seed_size = 32_size;
+    static constexpr auto coefficients = P::coefficients;
+    static constexpr auto field_bits = P::field_bits;
+    static constexpr auto layers = sub1(floored_log2(coefficients));
     using poly_t   = std_array<uint16_t, coefficients>;
     using vector_t = std_array<poly_t, rank>;
     using matrix_t = std_array<vector_t, rank>;
-    using table_t  = std_array<uint16_t, power2(layers)>;
-    using seed_t   = data_array<seed_size>;
+    using table_t  = std_array<uint16_t, to_half(coefficients)>;
 
-    /// Polynomial of Bits per coefficient.
+    /// Polynomial and vector of Bits per coefficient.
     template <size_t Bits>
     using encoded_t = data_array<bytes<Bits * coefficients>>;
+    template <size_t Bits>
+    using encodings_t = std_array<encoded_t<Bits>, rank>;
 
     /// Bytes of centered binomial distribution with parameter Eta.
     template <size_t Eta>
@@ -73,9 +103,8 @@ protected:
     /// Field (operands less than modulus).
     /// -----------------------------------------------------------------------
 
-    /// Modulus, its bits and primitive 256th root of unity.
+    /// Modulus and primitive 256th root of unity.
     static constexpr auto modulus = 3329_u16;
-    static constexpr auto field_bits = 12_size;
     static constexpr auto root = 17_u16;
 
     static constexpr uint32_t divide(uint32_t value) NOEXCEPT;
@@ -128,12 +157,21 @@ protected:
     static constexpr encoded_t<Bits> compress(const poly_t& f) NOEXCEPT;
     template <size_t Bits, if_lesser<Bits, CLASSIF::field_bits> = true>
     static constexpr poly_t decompress(const encoded_t<Bits>& bytes) NOEXCEPT;
+    template <size_t Bits, if_lesser<Bits, CLASSIF::field_bits> = true>
+    static constexpr encodings_t<Bits> compress(const vector_t& v) NOEXCEPT;
+    template <size_t Bits, if_lesser<Bits, CLASSIF::field_bits> = true>
+    static constexpr vector_t decompress(
+        const encodings_t<Bits>& bytes) NOEXCEPT;
 
     /// Decoding of field_bits reduces by modulus.
     template <size_t Bits>
     static constexpr encoded_t<Bits> encode(const poly_t& f) NOEXCEPT;
     template <size_t Bits>
     static constexpr poly_t decode(const encoded_t<Bits>& bytes) NOEXCEPT;
+    template <size_t Bits>
+    static constexpr encodings_t<Bits> encode(const vector_t& v) NOEXCEPT;
+    template <size_t Bits>
+    static constexpr vector_t decode(const encodings_t<Bits>& bytes) NOEXCEPT;
 
     /// True if all coefficients are less than modulus (modulus check).
     static constexpr bool is_reduced(
@@ -156,6 +194,51 @@ protected:
     /// Centered binomial polynomial of seed || nonce.
     template <size_t Eta>
     static poly_t sample_cbd(const seed_t& seed, uint8_t nonce) NOEXCEPT;
+
+    /// Centered binomial vector of seed || nonce, nonce incremented.
+    template <size_t Eta>
+    static vector_t sample_vector(const seed_t& seed, uint8_t& nonce) NOEXCEPT;
+
+    /// Hashing.
+    /// -----------------------------------------------------------------------
+
+    /// G (sha3-512) of input, split into two seeds.
+    template <size_t Size>
+    static void split_hash(seed_t& first, seed_t& second,
+        const data_array<Size>& input) NOEXCEPT;
+
+    /// H (sha3-256) of public key.
+    static seed_t key_hash(const public_t& key) NOEXCEPT;
+
+    /// J (shake256) of seed || ciphertext, implicit rejection secret.
+    static shared_t reject(const seed_t& seed,
+        const ciphertext_t& ciphertext) NOEXCEPT;
+
+    /// All ones if equal, otherwise all zeros.
+    static uint8_t equal_mask(const ciphertext_t& a,
+        const ciphertext_t& b) NOEXCEPT;
+
+    /// out = mask ? a : b, with mask all ones or all zeros.
+    static void select(shared_t& out, uint8_t mask, const shared_t& a,
+        const shared_t& b) NOEXCEPT;
+
+    /// K-PKE (algorithms 13-15).
+    /// -----------------------------------------------------------------------
+
+    /// Private key: secret vector, public key, public key hash, seed.
+    static constexpr auto public_offset = P::vector_size;
+    static constexpr auto hash_offset = public_offset + P::public_size;
+    static constexpr auto seed_offset = hash_offset + P::hash_size;
+
+    /// Ciphertext: compressed vector, compressed polynomial.
+    static constexpr auto poly_offset = size_of<encodings_t<P::du>>();
+
+    static void pke_generate(public_t& public_key,
+        encodings_t<field_bits>& secret, const seed_t& d) NOEXCEPT;
+    static ciphertext_t encrypt(const public_t& key, const seed_t& message,
+        const seed_t& randomness) NOEXCEPT;
+    static seed_t decrypt(const encodings_t<field_bits>& secret,
+        const ciphertext_t& ciphertext) NOEXCEPT;
 };
 
 } // namespace mlkem
@@ -171,6 +254,9 @@ BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 
 #include <bitcoin/system/impl/crypto/mlkem/algorithm_encoding.ipp>
 #include <bitcoin/system/impl/crypto/mlkem/algorithm_field.ipp>
+#include <bitcoin/system/impl/crypto/mlkem/algorithm_hashing.ipp>
+#include <bitcoin/system/impl/crypto/mlkem/algorithm_kem.ipp>
+#include <bitcoin/system/impl/crypto/mlkem/algorithm_pke.ipp>
 #include <bitcoin/system/impl/crypto/mlkem/algorithm_polynomials.ipp>
 #include <bitcoin/system/impl/crypto/mlkem/algorithm_sampling.ipp>
 
