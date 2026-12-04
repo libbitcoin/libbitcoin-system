@@ -119,6 +119,33 @@ BC_AUTO_TEST_CASE(performance__ecdsa__secp256r1_secp384r1)
     report_ecdsa<secp384r1>("secp384r1");
 }
 
+BC_AUTO_TEST_CASE(performance__mlkem768__generate_encapsulate_decapsulate)
+{
+    mlkem768::public_t public_key{};
+    mlkem768::private_t private_key{};
+    mlkem768::shared_t shared{};
+    mlkem768::ciphertext_t ciphertext{};
+    const mlkem768::seed_t d{ 1 };
+    const mlkem768::seed_t z{ 2 };
+    const mlkem768::seed_t message{ 3 };
+
+    report_operations("mlkem768_generate", [&]() noexcept
+    {
+        mlkem768::generate(public_key, private_key, d, z);
+        return true;
+    });
+
+    report_operations("mlkem768_encapsulate", [&]() noexcept
+    {
+        return mlkem768::encapsulate(shared, ciphertext, public_key, message);
+    });
+
+    report_operations("mlkem768_decapsulate", [&]() noexcept
+    {
+        return mlkem768::decapsulate(shared, private_key, ciphertext);
+    });
+}
+
 // Welch's t statistic of signing time, fixed secret against random secrets
 // (dudect), samples above pooled percentile cropped. |t| > 4.5 is a leak.
 // A secret in [1, n - 1] from source.
