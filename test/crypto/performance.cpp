@@ -94,7 +94,7 @@ static void report_operations(const std::string& name, const Function& function)
 template <typename Curve>
 static void report_ecdsa(const std::string& name)
 {
-    const auto secret = Curve::generate();
+    const typename Curve::secret_t secret{ 42 };
     const data_array<Curve::size> digest{ 42 };
 
     typename Curve::point_t point{};
@@ -121,6 +121,21 @@ BC_AUTO_TEST_CASE(performance__ecdsa__secp256r1_secp384r1)
 
 // Welch's t statistic of signing time, fixed secret against random secrets
 // (dudect), samples above pooled percentile cropped. |t| > 4.5 is a leak.
+// A secret in [1, n - 1] from source.
+template <typename Curve>
+static typename Curve::secret_t random_secret(std::mt19937_64& source)
+{
+    typename Curve::secret_t secret{};
+    typename Curve::point_t point{};
+    do
+    {
+        for (auto& byte: secret)
+            byte = narrow_cast<uint8_t>(source());
+    }
+    while (!Curve::public_key(point, secret));
+    return secret;
+}
+
 template <typename Curve>
 static double sign_timing(const typename Curve::secret_t& fixed,
     size_t samples, double percentile)
@@ -132,7 +147,7 @@ static double sign_timing(const typename Curve::secret_t& fixed,
     for (size_t index{}; index < samples; ++index)
     {
         fixeds[index] = is_odd(source());
-        secrets[index] = fixeds[index] ? fixed : Curve::generate();
+        secrets[index] = fixeds[index] ? fixed : random_secret<Curve>(source);
     }
 
     std::vector<double> times(samples);

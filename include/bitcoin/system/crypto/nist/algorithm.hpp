@@ -20,7 +20,6 @@
 #define LIBBITCOIN_SYSTEM_CRYPTO_NIST_ALGORITHM_HPP
 
 #include <span>
-#include <bitcoin/system/crypto/maybe_random.hpp>
 #include <bitcoin/system/crypto/nist/nist.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
@@ -61,9 +60,6 @@ public:
 
     /// Keys.
     /// -----------------------------------------------------------------------
-
-    /// A secret in [1, n - 1] from maybe_random.
-    static secret_t generate() NOEXCEPT;
 
     /// The uncompressed (sec1) public key of secret, false if not in range.
     static bool public_key(point_t& out, const secret_t& secret) NOEXCEPT;
