@@ -490,6 +490,13 @@ include_bitcoin_system_crypto_aes_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/crypto/aes/algorithm.hpp \
     ${srcdir}/../../include/bitcoin/system/crypto/aes/ghash.hpp
 
+include_bitcoin_system_crypto_mlkemdir = \
+    ${includedir}/bitcoin/system/crypto/mlkem
+
+include_bitcoin_system_crypto_mlkem_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/crypto/mlkem/algorithm.hpp \
+    ${srcdir}/../../include/bitcoin/system/crypto/mlkem/mlkem.hpp
+
 include_bitcoin_system_crypto_nistdir = \
     ${includedir}/bitcoin/system/crypto/nist
 
@@ -667,6 +674,18 @@ include_bitcoin_system_impl_crypto_aes_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/aes/algorithm_schedule.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/aes/algorithm_single.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/aes/ghash.ipp
+
+include_bitcoin_system_impl_crypto_mlkemdir = \
+    ${includedir}/bitcoin/system/impl/crypto/mlkem
+
+include_bitcoin_system_impl_crypto_mlkem_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_encoding.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_field.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_hashing.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_kem.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_pke.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_polynomials.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/mlkem/algorithm_sampling.ipp
 
 include_bitcoin_system_impl_crypto_nistdir = \
     ${includedir}/bitcoin/system/impl/crypto/nist
@@ -1405,6 +1424,7 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/crypto/fschacha20.cpp \
     ${srcdir}/../../test/crypto/fschacha20_poly1305.cpp \
     ${srcdir}/../../test/crypto/maybe_random.cpp \
+    ${srcdir}/../../test/crypto/mlkem.cpp \
     ${srcdir}/../../test/crypto/nist.cpp \
     ${srcdir}/../../test/crypto/performance.cpp \
     ${srcdir}/../../test/crypto/poly1305.cpp \

@@ -399,6 +399,9 @@
     <ClCompile Include="..\..\..\..\test\crypto\maybe_random.cpp">
       <Filter>src\crypto</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\crypto\mlkem.cpp">
+      <Filter>src\crypto</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\crypto\nist.cpp">
       <Filter>src\crypto</Filter>
     </ClCompile>
@@ -1185,6 +1188,9 @@
       <Filter>src\crypto</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\test\crypto\ecdsa.hpp">
+      <Filter>src\crypto</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\test\crypto\mlkem.hpp">
       <Filter>src\crypto</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\test\hash\hash.hpp">

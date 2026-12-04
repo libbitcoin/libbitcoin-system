@@ -142,6 +142,8 @@
 #include <bitcoin/system/crypto/aes/aes.hpp>
 #include <bitcoin/system/crypto/aes/algorithm.hpp>
 #include <bitcoin/system/crypto/aes/ghash.hpp>
+#include <bitcoin/system/crypto/mlkem/algorithm.hpp>
+#include <bitcoin/system/crypto/mlkem/mlkem.hpp>
 #include <bitcoin/system/crypto/nist/algorithm.hpp>
 #include <bitcoin/system/crypto/nist/nist.hpp>
 #include <bitcoin/system/crypto/secp256k1/algorithm.hpp>
