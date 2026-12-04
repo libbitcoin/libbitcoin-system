@@ -1340,6 +1340,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\config.hpp">
       <Filter>include\bitcoin\system\config</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\config\curve.hpp">
+      <Filter>include\bitcoin\system\config</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\config\endpoint.hpp">
       <Filter>include\bitcoin\system\config</Filter>
     </ClInclude>

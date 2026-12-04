@@ -127,6 +127,62 @@ BC_AUTO_TEST_CASE(builder__build_self_signed__reversed_validity__false)
     BC_REQUIRE(!build_self_signed(der, fixture::key_secret, name));
 }
 
+BC_AUTO_TEST_CASE(builder__build_self_signed__p384_subject__expected_fields)
+{
+    data_chunk der{};
+    BC_REQUIRE(build_self_signed(der, fixture::key384_secret, bs()));
+
+    certificate out{};
+    BC_REQUIRE(parse(out, der));
+    BC_REQUIRE_EQUAL(out.serial, base16_chunk("008123456789abcdef0123456789abcdef"));
+    BC_REQUIRE_EQUAL(out.issuer, out.subject);
+    BC_REQUIRE(out.curve == curve::secp384r1);
+    BC_REQUIRE(out.algorithm == signature_algorithm::ecdsa_sha384);
+    BC_REQUIRE(!out.authority);
+    BC_REQUIRE(out.server_authentication);
+    BC_REQUIRE_EQUAL(out.dns_names.size(), 2u);
+}
+
+BC_AUTO_TEST_CASE(builder__build_self_signed__p384_subject__signed_and_pinned)
+{
+    data_chunk der{};
+    BC_REQUIRE(build_self_signed(der, fixture::key384_secret, bs()));
+
+    certificate out{};
+    BC_REQUIRE(parse(out, der));
+    BC_REQUIRE(is_signed_by(out, out));
+    BC_REQUIRE_EQUAL(verify({ out }, { out }, fixture::now, purpose::server), error::x509_success);
+    BC_REQUIRE_EQUAL(verify({ out }, { out }, fixture::now, purpose::client), error::x509_success);
+}
+
+BC_AUTO_TEST_CASE(builder__build_self_signed__p384_fixture_key__public_key_matches)
+{
+    data_chunk der{};
+    BC_REQUIRE(build_self_signed(der, fixture::key384_secret, bs()));
+
+    secp384r1::point_t point{};
+    BC_REQUIRE(secp384r1::public_key(point, fixture::key384_secret));
+
+    certificate out{};
+    BC_REQUIRE(parse(out, der));
+    BC_REQUIRE_EQUAL(out.public_key, to_chunk(point));
+}
+
+BC_AUTO_TEST_CASE(builder__build_self_signed__p384_zero_key__false)
+{
+    data_chunk der{};
+    BC_REQUIRE(!build_self_signed(der, secret384{}, bs()));
+}
+
+BC_AUTO_TEST_CASE(builder__build_self_signed__p384_reversed_validity__false)
+{
+    auto name = bs();
+    name.not_before = add1(name.not_after);
+
+    data_chunk der{};
+    BC_REQUIRE(!build_self_signed(der, fixture::key384_secret, name));
+}
+
 BC_AUTO_TEST_CASE(builder__encode_certificate__built__round_trip)
 {
     data_chunk der{};

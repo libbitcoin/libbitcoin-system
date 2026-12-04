@@ -45,6 +45,10 @@ struct subject
 BC_API bool build_self_signed(data_chunk& out, const secret& key,
     const subject& subject) NOEXCEPT;
 
+/// Build self-signed v3 ecdsa-with-SHA384 certificate for p-384 key, as above.
+BC_API bool build_self_signed(data_chunk& out, const secret384& key,
+    const subject& subject) NOEXCEPT;
+
 /// Encode the certificate as a "CERTIFICATE" block.
 BC_API std::string encode_certificate(const_byte_span der) NOEXCEPT;
 
