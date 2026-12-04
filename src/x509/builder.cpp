@@ -111,16 +111,18 @@ static writer write_extensions(const subject& subject) NOEXCEPT
     return sequence;
 }
 
-bool build_self_signed(data_chunk& out, const secret& key,
-    const subject& subject) NOEXCEPT
+template <typename Curve>
+static bool self_signed(data_chunk& out, const typename Curve::secret_t& key,
+    const subject& subject, const_byte_span curve_oid,
+    const_byte_span signature_oid) NOEXCEPT
 {
-    secp256r1::point_t point{};
+    typename Curve::point_t point{};
     if ((subject.not_before > subject.not_after) ||
-        !secp256r1::public_key(point, key))
+        !Curve::public_key(point, key))
         return false;
 
     writer algorithm{};
-    algorithm.write_oid(oid::ecdsa_sha256);
+    algorithm.write_oid(signature_oid);
 
     writer version{};
     version.write_unsigned(version3);
@@ -131,7 +133,7 @@ bool build_self_signed(data_chunk& out, const secret& key,
 
     writer key_algorithm{};
     key_algorithm.write_oid(oid::ec_public_key);
-    key_algorithm.write_oid(oid::secp256r1);
+    key_algorithm.write_oid(curve_oid);
 
     writer key_information{};
     key_information.write_nested(sequence_tag, key_algorithm);
@@ -152,19 +154,38 @@ bool build_self_signed(data_chunk& out, const secret& key,
     writer signed_data{};
     signed_data.write_nested(sequence_tag, tbs);
 
-    secp256r1::signature_t signature{};
-    const auto digest = sha256_hash(signed_data.data());
-    const auto signed_out = secp256r1::sign(signature, key, digest);
+    bool signed_out{};
+    typename Curve::signature_t signature{};
+    const auto& data = signed_data.data();
+    if constexpr (is_same_type<Curve, secp256r1>)
+        signed_out = Curve::sign(signature, key, sha256_hash(data));
+    else
+        signed_out = Curve::sign(signature, key,
+            accumulator<sha512_384>::hash(data));
 
     writer body{};
     body.write_nested(sequence_tag, tbs);
     body.write_nested(sequence_tag, algorithm);
-    body.write_bit_string(secp256r1::encode(signature));
+    body.write_bit_string(Curve::encode(signature));
 
     writer certificate{};
     certificate.write_nested(sequence_tag, body);
     out = certificate.data();
     return signed_out;
+}
+
+bool build_self_signed(data_chunk& out, const secret& key,
+    const subject& subject) NOEXCEPT
+{
+    return self_signed<secp256r1>(out, key, subject, oid::secp256r1,
+        oid::ecdsa_sha256);
+}
+
+bool build_self_signed(data_chunk& out, const secret384& key,
+    const subject& subject) NOEXCEPT
+{
+    return self_signed<secp384r1>(out, key, subject, oid::secp384r1,
+        oid::ecdsa_sha384);
 }
 
 std::string encode_certificate(const_byte_span der) NOEXCEPT
