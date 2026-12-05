@@ -332,7 +332,7 @@ static size_t coded_bits(const code_tree<Size>& code,
 {
     size_t out{};
     for (size_t symbol{}; symbol < Size; ++symbol)
-        out += counts[symbol] * code.lengths[symbol];
+        out += multiply<size_t>(counts[symbol], code.lengths[symbol]);
 
     return out;
 }
