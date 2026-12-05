@@ -33,7 +33,7 @@ namespace system {
 namespace wallet {
 
 /// bip380 output script descriptor. Script function set is pk, pkh, wpkh, sh,
-/// wsh, multi, sortedmulti, combo, tr, addr and raw.
+/// wsh, multi, sortedmulti, multi_a, sortedmulti_a, combo, tr, addr and raw.
 class BC_API descriptor
 {
 public:
@@ -93,8 +93,8 @@ public:
 protected:
     enum class function : uint8_t
     {
-        pk, pkh, wpkh, sh, wsh, multi, sortedmulti, combo, tr, addr, raw,
-        branch, invalid
+        pk, pkh, wpkh, sh, wsh, multi, sortedmulti, multi_a, sortedmulti_a,
+        combo, tr, addr, raw, branch, invalid
     };
 
     enum class key_form : uint8_t
@@ -121,7 +121,7 @@ protected:
     struct node
     {
         function type{ function::invalid };
-        uint8_t required{};
+        size_t required{};
         std_vector<key_expression> keys{};
         data_chunk raw{};
         std::string address{};

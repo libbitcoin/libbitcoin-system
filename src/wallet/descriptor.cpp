@@ -23,6 +23,7 @@
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/radix/radix.hpp>
 #include <bitcoin/system/serial/serial.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
@@ -42,6 +43,7 @@ BC_PUSH_WARNING(SMART_PTR_NOT_NEEDED)
 BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
 
 constexpr size_t checksum_length = 8;
+constexpr size_t max_multi_a_keys = 999;
 constexpr auto hardened_bit = 0x80000000_u32;
 
 // Checksum (bip380).
@@ -322,6 +324,8 @@ bool descriptor::parse(node& out, const std::string& body,
         { "wsh", function::wsh },
         { "multi", function::multi },
         { "sortedmulti", function::sortedmulti },
+        { "multi_a", function::multi_a },
+        { "sortedmulti_a", function::sortedmulti_a },
         { "combo", function::combo },
         { "tr", function::tr },
         { "addr", function::addr },
@@ -343,18 +347,24 @@ bool descriptor::parse(node& out, const std::string& body,
         }
         case function::multi:
         case function::sortedmulti:
+        case function::multi_a:
+        case function::sortedmulti_a:
         {
             const auto parts = split(inner, ",");
             if (parts.size() < two)
                 return false;
 
+            const auto tapscript = out.type == function::multi_a ||
+                out.type == function::sortedmulti_a;
+            const auto limit = tapscript ? max_multi_a_keys : max_uint8;
+
             uint64_t required{};
             if (!deserialize(required, parts.front()) ||
                 is_zero(required) || required >= parts.size() ||
-                required > max_uint8)
+                sub1(parts.size()) > limit)
                 return false;
 
-            out.required = possible_narrow_cast<uint8_t>(required);
+            out.required = possible_narrow_cast<size_t>(required);
             for (auto part = std::next(parts.cbegin());
                 part != parts.cend(); ++part)
             {
@@ -408,7 +418,9 @@ bool descriptor::parse_tree(node& out, const std::string& text,
 {
     if (text.empty() || text.front() != '{')
         return parse(out, text, context) &&
-            (out.type == function::pk || out.type == function::pkh);
+            (out.type == function::pk || out.type == function::pkh ||
+            out.type == function::multi_a ||
+            out.type == function::sortedmulti_a);
 
     if (depth == taproot_max_keys || text.back() != '}')
         return false;
@@ -567,9 +579,10 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
             if (tree.type == function::sortedmulti)
                 std::sort(points.begin(), points.end());
 
+            const auto required = possible_narrow_cast<uint8_t>(tree.required);
             item.script =
             {
-                script::to_pay_multisig_pattern(tree.required, points)
+                script::to_pay_multisig_pattern(required, points)
             };
             out.push_back(std::move(item));
             return true;
@@ -702,6 +715,41 @@ bool descriptor::derive_tree(hash_digest& out, const node& tree,
                     script::to_pay_key_hash_pattern(bitcoin_short_hash(key))
             };
 
+            out = taproot::leaf_hash(tapscript_version, leaf);
+            return true;
+        }
+        case function::multi_a:
+        case function::sortedmulti_a:
+        {
+            data_stack keys{};
+            for (const auto& key: tree.keys)
+            {
+                data_chunk point{};
+                ec_xonly xonly{};
+                if (!key.derive(point, index) || !to_xonly(xonly, point))
+                    return false;
+
+                keys.push_back(to_chunk(xonly));
+            }
+
+            if (tree.type == function::sortedmulti_a)
+                std::sort(keys.begin(), keys.end());
+
+            operations ops{};
+            auto code = opcode::checksig;
+            for (const auto& key: keys)
+            {
+                ops.emplace_back(key, false);
+                ops.emplace_back(code);
+                code = opcode::checksigadd;
+            }
+
+            const auto required = sign_cast<int64_t>(to64(tree.required));
+            ops.emplace_back(machine::number::chunk::from_integer(required),
+                true);
+            ops.emplace_back(opcode::numequal);
+
+            const script leaf{ std::move(ops) };
             out = taproot::leaf_hash(tapscript_version, leaf);
             return true;
         }
