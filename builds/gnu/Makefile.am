@@ -238,12 +238,14 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/unicode/utf8_everywhere/unicode_istream.cpp \
     ${srcdir}/../../src/unicode/utf8_everywhere/unicode_ostream.cpp \
     ${srcdir}/../../src/unicode/utf8_everywhere/unicode_streambuf.cpp \
+    ${srcdir}/../../src/wallet/account.cpp \
     ${srcdir}/../../src/wallet/context.cpp \
     ${srcdir}/../../src/wallet/descriptor.cpp \
     ${srcdir}/../../src/wallet/message.cpp \
     ${srcdir}/../../src/wallet/neutrino.cpp \
     ${srcdir}/../../src/wallet/point_value.cpp \
     ${srcdir}/../../src/wallet/points_value.cpp \
+    ${srcdir}/../../src/wallet/script_type.cpp \
     ${srcdir}/../../src/wallet/addresses/bitcoin_uri.cpp \
     ${srcdir}/../../src/wallet/addresses/payment_address.cpp \
     ${srcdir}/../../src/wallet/addresses/png.cpp \
@@ -262,6 +264,7 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/wallet/keys/ek_public.cpp \
     ${srcdir}/../../src/wallet/keys/ek_token.cpp \
     ${srcdir}/../../src/wallet/keys/encrypted_keys.cpp \
+    ${srcdir}/../../src/wallet/keys/hd_path.cpp \
     ${srcdir}/../../src/wallet/keys/hd_private.cpp \
     ${srcdir}/../../src/wallet/keys/hd_public.cpp \
     ${srcdir}/../../src/wallet/keys/mini_keys.cpp \
@@ -1223,12 +1226,14 @@ include_bitcoin_system_walletdir = \
     ${includedir}/bitcoin/system/wallet
 
 include_bitcoin_system_wallet_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/wallet/account.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/context.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/descriptor.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/message.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/neutrino.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/point_value.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/points_value.hpp \
+    ${srcdir}/../../include/bitcoin/system/wallet/script_type.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/wallet.hpp
 
 include_bitcoin_system_wallet_addressesdir = \
@@ -1260,6 +1265,7 @@ include_bitcoin_system_wallet_keys_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/ek_public.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/ek_token.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/encrypted_keys.hpp \
+    ${srcdir}/../../include/bitcoin/system/wallet/keys/hd_path.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/hd_private.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/hd_public.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/keys/mini_keys.hpp
@@ -1632,12 +1638,14 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/unit_test/filter.cpp \
     ${srcdir}/../../test/unit_test/registry.cpp \
     ${srcdir}/../../test/unit_test/settings.cpp \
+    ${srcdir}/../../test/wallet/account.cpp \
     ${srcdir}/../../test/wallet/context.cpp \
     ${srcdir}/../../test/wallet/descriptor.cpp \
     ${srcdir}/../../test/wallet/message.cpp \
     ${srcdir}/../../test/wallet/neutrino.cpp \
     ${srcdir}/../../test/wallet/point_value.cpp \
     ${srcdir}/../../test/wallet/points_value.cpp \
+    ${srcdir}/../../test/wallet/script_type.cpp \
     ${srcdir}/../../test/wallet/addresses/bitcoin_uri.cpp \
     ${srcdir}/../../test/wallet/addresses/checked.cpp \
     ${srcdir}/../../test/wallet/addresses/payment_address.cpp \
@@ -1655,6 +1663,7 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/wallet/keys/ec_public.cpp \
     ${srcdir}/../../test/wallet/keys/ec_scalar.cpp \
     ${srcdir}/../../test/wallet/keys/encrypted_keys.cpp \
+    ${srcdir}/../../test/wallet/keys/hd_path.cpp \
     ${srcdir}/../../test/wallet/keys/hd_private.cpp \
     ${srcdir}/../../test/wallet/keys/hd_public.cpp \
     ${srcdir}/../../test/wallet/keys/mini_keys.cpp \

@@ -29,6 +29,7 @@
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/keys/ec_private.hpp>
 #include <bitcoin/system/wallet/keys/ec_public.hpp>
+#include <bitcoin/system/wallet/keys/hd_path.hpp>
 
 namespace libbitcoin {
 namespace system {
@@ -117,47 +118,6 @@ std::string descriptor::to_checksum(const std::string& body) NOEXCEPT
 // Key expressions.
 // ----------------------------------------------------------------------------
 
-static bool parse_path(std_vector<uint32_t>& path, bool& wildcard,
-    bool& hardened, const std::string& text) NOEXCEPT
-{
-    if (text.empty())
-        return true;
-
-    if (text.front() != '/')
-        return false;
-
-    for (const auto& element: split(text.substr(1), "/"))
-    {
-        if (wildcard)
-            return false;
-
-        auto value = element;
-        auto hard = false;
-        if (!value.empty() && (value.back() == '\'' || value.back() == 'h' ||
-            value.back() == 'H'))
-        {
-            hard = true;
-            value.pop_back();
-        }
-
-        if (value == "*")
-        {
-            wildcard = true;
-            hardened = hard;
-            continue;
-        }
-
-        uint32_t index{};
-        if (value.empty() || !deserialize(index, value) ||
-            index >= hardened_bit)
-            return false;
-
-        path.push_back(hard ? bit_or(index, hardened_bit) : index);
-    }
-
-    return true;
-}
-
 bool descriptor::parse_key(key_expression& out, const std::string& text,
     const context& context) NOEXCEPT
 {
@@ -182,7 +142,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
         origin.fingerprint = from_little_endian<uint32_t>(fingerprint);
         auto wildcard = false;
         auto hardened = false;
-        if (!parse_path(origin.path, wildcard, hardened,
+        if (!decode_path(origin.path, wildcard, hardened,
             inner.substr(fingerprint_length)) || wildcard)
             return false;
 
@@ -215,7 +175,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
     {
         out.form = key_form::extended_private;
         out.extended_private = extended_private;
-        return parse_path(out.path, out.wildcard, out.hardened, path);
+        return decode_path(out.path, out.wildcard, out.hardened, path);
     }
 
     const hd_public extended_public{ prefix, context.hd.pub };
@@ -223,7 +183,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
     {
         out.form = key_form::extended_public;
         out.extended_public = extended_public;
-        return parse_path(out.path, out.wildcard, out.hardened, path);
+        return decode_path(out.path, out.wildcard, out.hardened, path);
     }
 
     // A wallet import format secret (no path).

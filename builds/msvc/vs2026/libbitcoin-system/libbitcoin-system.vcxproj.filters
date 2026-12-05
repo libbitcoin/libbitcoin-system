@@ -957,6 +957,9 @@
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_streambuf.cpp">
       <Filter>src\unicode\utf8_everywhere</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\account.cpp">
+      <Filter>src\wallet</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\addresses\bitcoin_uri.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
@@ -1017,6 +1020,9 @@
     <ClCompile Include="..\..\..\..\src\wallet\keys\encrypted_keys.cpp">
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\keys\hd_path.cpp">
+      <Filter>src\wallet\keys</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\keys\hd_private.cpp">
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
@@ -1070,6 +1076,9 @@
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\psbt\transaction.cpp">
       <Filter>src\wallet\psbt</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\script_type.cpp">
+      <Filter>src\wallet</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\words\catalogs\electrum.cpp">
       <Filter>src\words\catalogs</Filter>
@@ -2192,6 +2201,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\unit_test.hpp">
       <Filter>include\bitcoin\system\unit_test</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\account.hpp">
+      <Filter>include\bitcoin\system\wallet</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\bitcoin_uri.hpp">
       <Filter>include\bitcoin\system\wallet\addresses</Filter>
     </ClInclude>
@@ -2258,6 +2270,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\encrypted_keys.hpp">
       <Filter>include\bitcoin\system\wallet\keys</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_path.hpp">
+      <Filter>include\bitcoin\system\wallet\keys</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_private.hpp">
       <Filter>include\bitcoin\system\wallet\keys</Filter>
     </ClInclude>
@@ -2302,6 +2317,9 @@
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\psbt\transaction.hpp">
       <Filter>include\bitcoin\system\wallet\psbt</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\script_type.hpp">
+      <Filter>include\bitcoin\system\wallet</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\wallet.hpp">
       <Filter>include\bitcoin\system\wallet</Filter>

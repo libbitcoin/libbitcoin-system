@@ -534,6 +534,7 @@
     <ClCompile Include="..\..\..\..\test\unit_test\settings.cpp">
       <ObjectFileName>$(IntDir)test_unit_test_settings.obj</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\account.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\bitcoin_uri.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\checked.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\payment_address.cpp" />
@@ -555,6 +556,7 @@
     <ClCompile Include="..\..\..\..\test\wallet\keys\ec_public.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\keys\ec_scalar.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\keys\encrypted_keys.cpp" />
+    <ClCompile Include="..\..\..\..\test\wallet\keys\hd_path.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\keys\hd_private.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\keys\hd_public.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\keys\mini_keys.cpp" />
@@ -573,6 +575,7 @@
     <ClCompile Include="..\..\..\..\test\wallet\point_value.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\points_value.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\psbt\psbt.cpp" />
+    <ClCompile Include="..\..\..\..\test\wallet\script_type.cpp" />
     <ClCompile Include="..\..\..\..\test\words\catalogs\electrum.cpp">
       <ObjectFileName>$(IntDir)test_words_catalogs_electrum.obj</ObjectFileName>
     </ClCompile>

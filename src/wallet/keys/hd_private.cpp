@@ -238,9 +238,28 @@ hd_private hd_private::derive_private(uint32_t index) const NOEXCEPT
     return { child, intermediate.second, lineage };
 }
 
+hd_private hd_private::derive_private(const hd_path& path) const NOEXCEPT
+{
+    auto key = *this;
+    for (const auto index: path)
+    {
+        if (!key)
+            return {};
+
+        key = key.derive_private(index);
+    }
+
+    return key;
+}
+
 hd_public hd_private::derive_public(uint32_t index) const NOEXCEPT
 {
     return derive_private(index).to_public();
+}
+
+hd_public hd_private::derive_public(const hd_path& path) const NOEXCEPT
+{
+    return derive_private(path).to_public();
 }
 
 // Operators.

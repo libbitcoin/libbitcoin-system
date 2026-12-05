@@ -25,6 +25,7 @@
 #include <bitcoin/system/math/math.hpp>
 #include <bitcoin/system/wallet/keys/ec_private.hpp>
 #include <bitcoin/system/wallet/keys/ec_public.hpp>
+#include <bitcoin/system/wallet/keys/hd_path.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
 
 namespace libbitcoin {
@@ -82,7 +83,9 @@ public:
     hd_key to_hd_key() const NOEXCEPT;
     hd_public to_public() const NOEXCEPT;
     hd_private derive_private(uint32_t index) const NOEXCEPT;
+    hd_private derive_private(const hd_path& path) const NOEXCEPT;
     hd_public derive_public(uint32_t index) const NOEXCEPT;
+    hd_public derive_public(const hd_path& path) const NOEXCEPT;
 
 private:
     /// Factories.

@@ -1047,6 +1047,9 @@
     <ClCompile Include="..\..\..\..\test\unit_test\settings.cpp">
       <Filter>src\unit_test</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\account.cpp">
+      <Filter>src\wallet</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\addresses\bitcoin_uri.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
@@ -1104,6 +1107,9 @@
     <ClCompile Include="..\..\..\..\test\wallet\keys\encrypted_keys.cpp">
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\keys\hd_path.cpp">
+      <Filter>src\wallet\keys</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\keys\hd_private.cpp">
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
@@ -1139,6 +1145,9 @@
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\psbt\psbt.cpp">
       <Filter>src\wallet\psbt</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\script_type.cpp">
+      <Filter>src\wallet</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\words\catalogs\electrum.cpp">
       <Filter>src\words\catalogs</Filter>
