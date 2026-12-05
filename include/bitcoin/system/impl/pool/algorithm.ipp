@@ -611,6 +611,16 @@ constexpr bool algorithm::covered(uint64_t fee, uint64_t weight,
         ceilinged_multiply(rate, weight);
 }
 
+template <typename Word>
+inline bool algorithm::choose(mask_t& out, component_t& component,
+    const graph_t& graph, link_t row, size_t maximum_outcomes, uint64_t rate,
+    uint32_t bytes_per_sigop) NOEXCEPT
+{
+    std::vector<mask_t> outcomes{};
+    return choose_<Word>(out, outcomes, component, graph, row,
+        maximum_outcomes, rate, bytes_per_sigop);
+}
+
 // Transitions (frontier, table columns).
 // ----------------------------------------------------------------------------
 
@@ -748,19 +758,14 @@ inline void algorithm::resolve(std::span<mark> marks,
                 if (!is_labeled(label) || label != row)
                     continue;
 
+                mask_t chosen{};
                 component_t component{};
-                const auto collected = collect(component, graph, row);
-                const auto related = collected && relate(component, graph);
-                const auto limit = related ? maximum_outcomes : zero;
-                leaves(masks, component, graph, limit, rate, bytes_per_sigop);
-                if (masks.empty())
+                if (!choose_<Word>(chosen, masks, component, graph, row,
+                    maximum_outcomes, rate, bytes_per_sigop))
                 {
                     forfeit(pending, marks, graph, row);
                     continue;
                 }
-
-                const auto chosen = masks[best<Word>(masks, component, graph,
-                    rate, bytes_per_sigop)];
 
                 for (size_t member{}; member < component.count; ++member)
                     if (!get_right(chosen, member))
@@ -1102,6 +1107,26 @@ constexpr size_t algorithm::best(const std::span<const mask_t>& outcomes,
         });
 
     return out;
+}
+
+template <typename Word>
+inline bool algorithm::choose_(mask_t& out, std::vector<mask_t>& outcomes,
+    component_t& component, const graph_t& graph, link_t row,
+    size_t maximum_outcomes, uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    const auto related = collect(component, graph, row) &&
+        relate(component, graph);
+
+    leaves(outcomes, component, graph, related ? maximum_outcomes : zero,
+        rate, bytes_per_sigop);
+
+    if (outcomes.empty())
+        return false;
+
+    out = outcomes[best<Word>(outcomes, component, graph, rate,
+        bytes_per_sigop)];
+
+    return true;
 }
 
 constexpr algorithm::mask_t algorithm::greedy(const component_t& component,

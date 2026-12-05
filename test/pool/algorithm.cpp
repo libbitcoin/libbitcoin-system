@@ -1967,6 +1967,36 @@ BC_AUTO_TEST_CASE(pool_algorithm__best__extended__same_as_integral)
     BC_REQUIRE(bests_as_integral<xint512_t>());
 }
 
+BC_AUTO_TEST_CASE(pool_algorithm__choose__scenario__highest_fee_outcome)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    mask_t chosen{};
+    component_t out{};
+    BC_REQUIRE(accessor::choose<link_t>(chosen, out, graph, 3, 1'024, 0, 20));
+    BC_REQUIRE_EQUAL(out.count, rows);
+    BC_REQUIRE_EQUAL(chosen, 0b10101u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__choose__outcome_limit__greedy_leaf_best)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    mask_t chosen{};
+    component_t out{};
+    BC_REQUIRE(accessor::choose<link_t>(chosen, out, graph, 0, 2, 0, 20));
+    BC_REQUIRE_EQUAL(chosen, 0b10101u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__choose__no_outcomes__false)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    mask_t chosen{};
+    component_t out{};
+    BC_REQUIRE(!accessor::choose<link_t>(chosen, out, graph, 0, 0, 0, 20));
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__resolve__scenario__highest_fee_outcome)
 {
     auto labeled = label<link_t>();
