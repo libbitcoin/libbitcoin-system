@@ -392,6 +392,87 @@ BC_AUTO_TEST_CASE(descriptor__scripts__pkh_xonly__empty)
     BC_REQUIRE(instance.scripts(0).empty());
 }
 
+// tr script tree (bip386 vectors)
+
+BC_AUTO_TEST_CASE(descriptor__scripts__tr_pk_leaf__expected_script)
+{
+    const descriptor instance("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,pk(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0))");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.solvable());
+    const auto scripts = instance.scripts(0);
+    BC_REQUIRE_EQUAL(scripts.size(), 1u);
+    BC_REQUIRE_EQUAL(encode_base16(scripts.front().to_data(false)), "512017cf18db381d836d8923b1bdb246cfcd818da1a9f0e6e7907f187f0b2f937754");
+}
+
+BC_AUTO_TEST_CASE(descriptor__scripts__tr_ranged_leaf__expected_scripts)
+{
+    const descriptor instance("tr(xprvA1RpRA33e1JQ7ifknakTFpgNXPmW2YvmhqLQYMmrj4xJXXWYpDPS3xz7iAxn8L39njGVyuoseXzU6rcxFLJ8HFsTjSyQbLYnMpCqE2VbFWc/0/*,pk(xprvA1RpRA33e1JQ7ifknakTFpgNXPmW2YvmhqLQYMmrj4xJXXWYpDPS3xz7iAxn8L39njGVyuoseXzU6rcxFLJ8HFsTjSyQbLYnMpCqE2VbFWc/1/*))");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.ranged());
+    BC_REQUIRE(instance.has_private_keys());
+    const auto scripts0 = instance.scripts(0);
+    const auto scripts1 = instance.scripts(1);
+    const auto scripts2 = instance.scripts(2);
+    BC_REQUIRE_EQUAL(scripts0.size(), 1u);
+    BC_REQUIRE_EQUAL(scripts1.size(), 1u);
+    BC_REQUIRE_EQUAL(scripts2.size(), 1u);
+    BC_REQUIRE_EQUAL(encode_base16(scripts0.front().to_data(false)), "512078bc707124daa551b65af74de2ec128b7525e10f374dc67b64e00ce0ab8b3e12");
+    BC_REQUIRE_EQUAL(encode_base16(scripts1.front().to_data(false)), "512001f0a02a17808c20134b78faab80ef93ffba82261ccef0a2314f5d62b6438f11");
+    BC_REQUIRE_EQUAL(encode_base16(scripts2.front().to_data(false)), "512021024954fcec88237a9386fce80ef2ced5f1e91b422b26c59ccfc174c8d1ad25");
+}
+
+BC_AUTO_TEST_CASE(descriptor__scripts__tr_tree__expected_script)
+{
+    const descriptor instance("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,{pk(xprvA2JDeKCSNNZky6uBCviVfJSKyQ1mDYahRjijr5idH2WwLsEd4Hsb2Tyh8RfQMuPh7f7RtyzTtdrbdqqsunu5Mm3wDvUAKRHSC34sJ7in334/0),{{pk(xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL),pk(02df12b7035bdac8e3bab862a3a83d06ea6b17b6753d52edecba9be46f5d09e076)},pk(L4rK1yDtCWekvXuE6oXD9jCYfFNV2cWRpVuPLBcCU2z8TrisoyY1)}})");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(!instance.ranged());
+    BC_REQUIRE(instance.has_private_keys());
+    const auto scripts = instance.scripts(0);
+    BC_REQUIRE_EQUAL(scripts.size(), 1u);
+    BC_REQUIRE_EQUAL(encode_base16(scripts.front().to_data(false)), "512071fff39599a7b78bc02623cbe814efebf1a404f5d8ad34ea80f213bd8943f574");
+}
+
+BC_AUTO_TEST_CASE(descriptor__scripts__tr_pkh_leaf__one_script)
+{
+    const descriptor instance("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,pkh(L4rK1yDtCWekvXuE6oXD9jCYfFNV2cWRpVuPLBcCU2z8TrisoyY1))");
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.scripts(0).size(), 1u);
+}
+
+BC_AUTO_TEST_CASE(descriptor__scripts__sh_tr__empty)
+{
+    const descriptor instance("sh(tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd))");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.scripts(0).empty());
+}
+
+BC_AUTO_TEST_CASE(descriptor__scripts__wsh_tr__empty)
+{
+    const descriptor instance("wsh(tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd))");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.scripts(0).empty());
+}
+
+BC_AUTO_TEST_CASE(descriptor__construct__tr_wpkh_leaf__invalid)
+{
+    BC_REQUIRE(!descriptor("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,wpkh(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0))"));
+}
+
+BC_AUTO_TEST_CASE(descriptor__construct__tr_tr_leaf__invalid)
+{
+    BC_REQUIRE(!descriptor("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,tr(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0))"));
+}
+
+BC_AUTO_TEST_CASE(descriptor__construct__tr_single_branch__invalid)
+{
+    BC_REQUIRE(!descriptor("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,{pk(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0)})"));
+}
+
+BC_AUTO_TEST_CASE(descriptor__construct__tr_unclosed_branch__invalid)
+{
+    BC_REQUIRE(!descriptor("tr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd,{pk(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0),pk(669b8afcec803a0d323e9a17f3ea8e68e8abe5a278020a929adbec52421adbd0))"));
+}
+
 
 // key expression guards
 

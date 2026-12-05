@@ -33,7 +33,7 @@ namespace system {
 namespace wallet {
 
 /// bip380 output script descriptor. Script function set is pk, pkh, wpkh, sh,
-/// wsh, multi, sortedmulti, combo, tr (key path), addr and raw.
+/// wsh, multi, sortedmulti, combo, tr, addr and raw.
 class BC_API descriptor
 {
 public:
@@ -94,7 +94,7 @@ protected:
     enum class function : uint8_t
     {
         pk, pkh, wpkh, sh, wsh, multi, sortedmulti, combo, tr, addr, raw,
-        invalid
+        branch, invalid
     };
 
     enum class key_form : uint8_t
@@ -126,16 +126,25 @@ protected:
         data_chunk raw{};
         std::string address{};
         std::shared_ptr<node> child{};
+        std::shared_ptr<node> sibling{};
     };
 
     static bool parse(node& out, const std::string& body,
         const context& context) NOEXCEPT;
+    static bool parse_tree(node& out, const std::string& text,
+        const context& context, size_t depth) NOEXCEPT;
     static bool parse_key(key_expression& out, const std::string& text,
         const context& context) NOEXCEPT;
     static bool derive_signings(signing::list& out, const node& tree,
         uint32_t index, bool top, const context& context) NOEXCEPT;
+    static bool derive_tree(hash_digest& out, const node& tree,
+        uint32_t index) NOEXCEPT;
 
 private:
+    template <typename Predicate>
+    static bool any_node(const node& tree,
+        const Predicate& predicate) NOEXCEPT;
+
     static descriptor from_string(const std::string& expression,
         const context& context) NOEXCEPT;
 

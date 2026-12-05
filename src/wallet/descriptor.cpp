@@ -367,6 +367,21 @@ bool descriptor::parse(node& out, const std::string& body,
 
             return true;
         }
+        case function::tr:
+        {
+            const auto comma = inner.find(',');
+            key_expression key{};
+            if (!parse_key(key, inner.substr(0, comma), context))
+                return false;
+
+            out.keys.push_back(std::move(key));
+            if (comma == std::string::npos)
+                return true;
+
+            out.child = to_shared<node>();
+            return parse_tree(*out.child, inner.substr(add1(comma)), context,
+                zero);
+        }
         case function::addr:
         {
             out.address = inner;
@@ -388,8 +403,65 @@ bool descriptor::parse(node& out, const std::string& body,
     }
 }
 
+bool descriptor::parse_tree(node& out, const std::string& text,
+    const context& context, size_t depth) NOEXCEPT
+{
+    if (text.empty() || text.front() != '{')
+        return parse(out, text, context) &&
+            (out.type == function::pk || out.type == function::pkh);
+
+    if (depth == taproot_max_keys || text.back() != '}')
+        return false;
+
+    const auto inner = text.substr(1, text.size() - two);
+    size_t level{};
+    for (size_t position{}; position < inner.size(); ++position)
+    {
+        const auto character = inner.at(position);
+        if (character == '{' || character == '(')
+        {
+            ++level;
+        }
+        else if (character == '}' || character == ')')
+        {
+            if (is_zero(level))
+                return false;
+
+            --level;
+        }
+        else if (character == ',' && is_zero(level))
+        {
+            out.type = function::branch;
+            out.child = to_shared<node>();
+            out.sibling = to_shared<node>();
+            const auto left = inner.substr(0, position);
+            const auto right = inner.substr(add1(position));
+            return parse_tree(*out.child, left, context, add1(depth)) &&
+                parse_tree(*out.sibling, right, context, add1(depth));
+        }
+    }
+
+    return false;
+}
+
 // Derive.
 // ----------------------------------------------------------------------------
+
+// A compressed key drops its sign.
+static bool to_xonly(ec_xonly& out, const data_chunk& point) NOEXCEPT
+{
+    if (point.size() == ec_xonly_size)
+    {
+        std::copy(point.cbegin(), point.cend(), out.begin());
+        return true;
+    }
+
+    if (!is_compressed_key(point))
+        return false;
+
+    std::copy(std::next(point.cbegin()), point.cend(), out.begin());
+    return true;
+}
 
 bool descriptor::derive_signings(signing::list& out, const node& tree,
     uint32_t index, bool top, const context& context) NOEXCEPT
@@ -537,29 +609,25 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         case function::tr:
         {
             data_chunk point{};
-            if (!top || !tree.keys.front().derive(point, index))
+            ec_xonly internal{};
+            if (!top || !tree.keys.front().derive(point, index) ||
+                !to_xonly(internal, point))
                 return false;
 
-            // The internal key is x-only (a compressed key drops its sign).
-            ec_compressed lifted{};
-            lifted.front() = ec_even_sign;
-            if (point.size() == ec_xonly_size)
-                std::copy(point.cbegin(), point.cend(),
-                    std::next(lifted.begin()));
-            else if (is_compressed_key(point))
-                std::copy(std::next(point.cbegin()), point.cend(),
-                    std::next(lifted.begin()));
-            else
+            auto parity = false;
+            ec_xonly output{};
+            if (tree.child)
+            {
+                hash_digest root{};
+                if (!derive_tree(root, *tree.child, index) ||
+                    !taproot::tweak_key(output, parity, internal, root))
+                    return false;
+            }
+            else if (!taproot::tweak_key(output, parity, internal))
+            {
                 return false;
+            }
 
-            // bip341 key path spend commits to no script tree.
-            const auto internal = unsafe_array_cast<uint8_t, ec_xonly_size>(
-                std::next(lifted.data()));
-            if (!ec_add(lifted, tagged_hash("TapTweak", internal)))
-                return false;
-
-            const auto output = unsafe_array_cast<uint8_t, ec_xonly_size>(
-                std::next(lifted.data()));
             out.push_back(
             {
                 { script::to_pay_witness_taproot_pattern(output) }, {}, {}, {}
@@ -595,6 +663,46 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
                 return false;
 
             out.push_back({ script, {}, {}, {} });
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+bool descriptor::derive_tree(hash_digest& out, const node& tree,
+    uint32_t index) NOEXCEPT
+{
+    switch (tree.type)
+    {
+        case function::branch:
+        {
+            hash_digest left{};
+            hash_digest right{};
+            if (!derive_tree(left, *tree.child, index) ||
+                !derive_tree(right, *tree.sibling, index))
+                return false;
+
+            out = taproot::merkle_root(left, { right });
+            return true;
+        }
+        case function::pk:
+        case function::pkh:
+        {
+            data_chunk point{};
+            ec_xonly key{};
+            if (!tree.keys.front().derive(point, index) ||
+                !to_xonly(key, point))
+                return false;
+
+            const script leaf
+            {
+                (tree.type == function::pk) ?
+                    operations{ { to_chunk(key), false }, { opcode::checksig } } :
+                    script::to_pay_key_hash_pattern(bitcoin_short_hash(key))
+            };
+
+            out = taproot::leaf_hash(tapscript_version, leaf);
             return true;
         }
         default:
@@ -675,37 +783,46 @@ std::string descriptor::checksum() const NOEXCEPT
     return to_checksum(body_);
 }
 
+template <typename Predicate>
+bool descriptor::any_node(const node& tree,
+    const Predicate& predicate) NOEXCEPT
+{
+    return predicate(tree) ||
+        (tree.child && any_node(*tree.child, predicate)) ||
+        (tree.sibling && any_node(*tree.sibling, predicate));
+}
+
 bool descriptor::ranged() const NOEXCEPT
 {
-    for (auto tree = &tree_; tree != nullptr; tree = tree->child.get())
-        for (const auto& key: tree->keys)
+    return any_node(tree_, [](const node& tree) NOEXCEPT
+    {
+        for (const auto& key: tree.keys)
             if (key.wildcard)
                 return true;
 
-    return false;
+        return false;
+    });
 }
 
 bool descriptor::has_private_keys() const NOEXCEPT
 {
-    for (auto tree = &tree_; tree != nullptr; tree = tree->child.get())
-        for (const auto& key: tree->keys)
+    return any_node(tree_, [](const node& tree) NOEXCEPT
+    {
+        for (const auto& key: tree.keys)
             if (key.form == key_form::extended_private ||
                 key.form == key_form::secret)
                 return true;
 
-    return false;
+        return false;
+    });
 }
 
 bool descriptor::solvable() const NOEXCEPT
 {
-    if (!valid_)
-        return false;
-
-    for (auto tree = &tree_; tree != nullptr; tree = tree->child.get())
-        if (tree->type == function::addr || tree->type == function::raw)
-            return false;
-
-    return true;
+    return valid_ && !any_node(tree_, [](const node& tree) NOEXCEPT
+    {
+        return tree.type == function::addr || tree.type == function::raw;
+    });
 }
 
 // Methods.
