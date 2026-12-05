@@ -19,6 +19,7 @@
 #ifndef LIBBITCOIN_SYSTEM_WALLET_WALLET_HPP
 #define LIBBITCOIN_SYSTEM_WALLET_WALLET_HPP
 
+#include <bitcoin/system/wallet/account.hpp>
 #include <bitcoin/system/wallet/addresses/bitcoin_uri.hpp>
 #include <bitcoin/system/wallet/addresses/checked.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
@@ -41,6 +42,7 @@
 #include <bitcoin/system/wallet/keys/ek_public.hpp>
 #include <bitcoin/system/wallet/keys/ek_token.hpp>
 #include <bitcoin/system/wallet/keys/encrypted_keys.hpp>
+#include <bitcoin/system/wallet/keys/hd_path.hpp>
 #include <bitcoin/system/wallet/keys/hd_private.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
 #include <bitcoin/system/wallet/keys/mini_keys.hpp>
@@ -56,5 +58,6 @@
 #include <bitcoin/system/wallet/psbt/input.hpp>
 #include <bitcoin/system/wallet/psbt/output.hpp>
 #include <bitcoin/system/wallet/psbt/transaction.hpp>
+#include <bitcoin/system/wallet/script_type.hpp>
 
 #endif

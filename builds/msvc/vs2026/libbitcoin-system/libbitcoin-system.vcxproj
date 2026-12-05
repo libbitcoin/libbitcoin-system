@@ -401,6 +401,7 @@
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_istream.cpp" />
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_ostream.cpp" />
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_streambuf.cpp" />
+    <ClCompile Include="..\..\..\..\src\wallet\account.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\bitcoin_uri.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\payment_address.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\png.cpp" />
@@ -423,6 +424,7 @@
     <ClCompile Include="..\..\..\..\src\wallet\keys\ek_public.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\ek_token.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\encrypted_keys.cpp" />
+    <ClCompile Include="..\..\..\..\src\wallet\keys\hd_path.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\hd_private.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\hd_public.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\mini_keys.cpp" />
@@ -455,6 +457,7 @@
     <ClCompile Include="..\..\..\..\src\wallet\psbt\transaction.cpp">
       <ObjectFileName>$(IntDir)src_wallet_psbt_transaction.obj</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\script_type.cpp" />
     <ClCompile Include="..\..\..\..\src\words\catalogs\electrum.cpp">
       <ObjectFileName>$(IntDir)src_words_catalogs_electrum.obj</ObjectFileName>
     </ClCompile>
@@ -842,6 +845,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\session.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\settings.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\unit_test.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\account.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\bitcoin_uri.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\checked.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\payment_address.hpp" />
@@ -864,6 +868,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\ek_public.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\ek_token.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\encrypted_keys.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_path.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_private.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_public.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\mini_keys.hpp" />
@@ -879,6 +884,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\psbt\input.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\psbt\output.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\psbt\transaction.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\script_type.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\wallet.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\warnings.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\words\catalogs\electrum.hpp" />

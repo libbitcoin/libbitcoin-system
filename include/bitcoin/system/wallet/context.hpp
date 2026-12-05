@@ -35,6 +35,8 @@ namespace prefix
     {
         uint32_t prv;
         uint32_t pub;
+
+        constexpr bool operator==(const hds&) const NOEXCEPT = default;
     } hds;
 
     /// Witness address prefixes.
@@ -185,6 +187,54 @@ namespace prefix
             constexpr auto ltc = test::ltc;
         }
     }
+
+    /// Extended (hd) key prefixes implying a script type.
+    namespace slip132
+    {
+        // github.com/satoshilabs/slips/blob/master/slip-0132.md
+        namespace main
+        {
+            constexpr auto p2sh_p2wpkh = hds{ 0x049d7878, 0x049d7cb2 };
+            constexpr auto p2sh_p2wsh = hds{ 0x0295b005, 0x0295b43f };
+            constexpr auto p2wpkh = hds{ 0x04b2430c, 0x04b24746 };
+            constexpr auto p2wsh = hds{ 0x02aa7a99, 0x02aa7ed3 };
+        }
+        namespace test
+        {
+            constexpr auto p2sh_p2wpkh = hds{ 0x044a4e28, 0x044a5262 };
+            constexpr auto p2sh_p2wsh = hds{ 0x024285b5, 0x024289ef };
+            constexpr auto p2wpkh = hds{ 0x045f18bc, 0x045f1cf6 };
+            constexpr auto p2wsh = hds{ 0x02575048, 0x02575483 };
+        }
+        namespace regtest
+        {
+            constexpr auto p2sh_p2wpkh = test::p2sh_p2wpkh;
+            constexpr auto p2sh_p2wsh = test::p2sh_p2wsh;
+            constexpr auto p2wpkh = test::p2wpkh;
+            constexpr auto p2wsh = test::p2wsh;
+        }
+    }
+
+    /// BIP44 coin types.
+    namespace coin
+    {
+        // github.com/satoshilabs/slips/blob/master/slip-0044.md
+        namespace main
+        {
+            constexpr auto btc = 0_u32;
+            constexpr auto ltc = 2_u32;
+        }
+        namespace test
+        {
+            constexpr auto btc = 1_u32;
+            constexpr auto ltc = 1_u32;
+        }
+        namespace regtest
+        {
+            constexpr auto btc = test::btc;
+            constexpr auto ltc = test::ltc;
+        }
+    }
 }
 
 /// Portable context for keys and addresses,
@@ -208,6 +258,9 @@ struct BC_API context
 
     /// Silent payment address prefix.
     std::string sp;
+
+    /// BIP44 coin type.
+    uint32_t coin;
 
     uint64_t hd_prefixes() const NOEXCEPT
     {
@@ -233,7 +286,8 @@ namespace ctx
             prefix::p2kh::main::btc,
             prefix::p2sh::main::btc,
             prefix::wif::main::btc,
-            prefix::sp::main::btc
+            prefix::sp::main::btc,
+            prefix::coin::main::btc
         };
         const context test
         {
@@ -242,7 +296,8 @@ namespace ctx
             prefix::p2kh::test::btc,
             prefix::p2sh::test::btc,
             prefix::wif::test::btc,
-            prefix::sp::test::btc
+            prefix::sp::test::btc,
+            prefix::coin::test::btc
         };
         const context regtest
         {
@@ -251,7 +306,8 @@ namespace ctx
             prefix::p2kh::regtest::btc,
             prefix::p2sh::regtest::btc,
             prefix::wif::regtest::btc,
-            prefix::sp::regtest::btc
+            prefix::sp::regtest::btc,
+            prefix::coin::regtest::btc
         };
     }
     namespace ltc
@@ -263,7 +319,8 @@ namespace ctx
             prefix::p2kh::main::ltc,
             prefix::p2sh::main::ltc,
             prefix::wif::main::ltc,
-            prefix::sp::undefined
+            prefix::sp::undefined,
+            prefix::coin::main::ltc
         };
         const context test
         {
@@ -272,7 +329,8 @@ namespace ctx
             prefix::p2kh::test::ltc,
             prefix::p2sh::test::ltc,
             prefix::wif::test::ltc,
-            prefix::sp::undefined
+            prefix::sp::undefined,
+            prefix::coin::test::ltc
         };
         const context regtest
         {
@@ -281,7 +339,8 @@ namespace ctx
             prefix::p2kh::regtest::ltc,
             prefix::p2sh::regtest::ltc,
             prefix::wif::regtest::ltc,
-            prefix::sp::undefined
+            prefix::sp::undefined,
+            prefix::coin::regtest::ltc
         };
     }
 }

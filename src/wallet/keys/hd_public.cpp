@@ -244,6 +244,20 @@ hd_public hd_public::derive_public(uint32_t index) const NOEXCEPT
     return { child, intermediate.second, lineage };
 }
 
+hd_public hd_public::derive_public(const hd_path& path) const NOEXCEPT
+{
+    auto key = *this;
+    for (const auto index: path)
+    {
+        if (!key)
+            return {};
+
+        key = key.derive_public(index);
+    }
+
+    return key;
+}
+
 // Helpers.
 // ----------------------------------------------------------------------------
 

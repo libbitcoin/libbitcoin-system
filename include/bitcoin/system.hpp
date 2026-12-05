@@ -377,12 +377,14 @@
 #include <bitcoin/system/unit_test/session.hpp>
 #include <bitcoin/system/unit_test/settings.hpp>
 #include <bitcoin/system/unit_test/unit_test.hpp>
+#include <bitcoin/system/wallet/account.hpp>
 #include <bitcoin/system/wallet/context.hpp>
 #include <bitcoin/system/wallet/descriptor.hpp>
 #include <bitcoin/system/wallet/message.hpp>
 #include <bitcoin/system/wallet/neutrino.hpp>
 #include <bitcoin/system/wallet/point_value.hpp>
 #include <bitcoin/system/wallet/points_value.hpp>
+#include <bitcoin/system/wallet/script_type.hpp>
 #include <bitcoin/system/wallet/wallet.hpp>
 #include <bitcoin/system/wallet/addresses/bitcoin_uri.hpp>
 #include <bitcoin/system/wallet/addresses/checked.hpp>
@@ -404,6 +406,7 @@
 #include <bitcoin/system/wallet/keys/ek_public.hpp>
 #include <bitcoin/system/wallet/keys/ek_token.hpp>
 #include <bitcoin/system/wallet/keys/encrypted_keys.hpp>
+#include <bitcoin/system/wallet/keys/hd_path.hpp>
 #include <bitcoin/system/wallet/keys/hd_private.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
 #include <bitcoin/system/wallet/keys/mini_keys.hpp>
