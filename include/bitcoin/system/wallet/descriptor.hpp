@@ -83,7 +83,7 @@ public:
 
     /// Methods.
     /// Output script(s) at index (multiple for combo, empty on hardened
-    /// wildcard or derivation failure). Index applies to wildcards.
+    /// public derivation or key failure). Index applies to wildcards.
     chain::scripts scripts(uint32_t index) const NOEXCEPT;
 
     /// Signing metadata at index (scripts(index) set, retaining embedded
@@ -100,6 +100,18 @@ protected:
     enum class key_form : uint8_t
     {
         point, extended_public, extended_private, secret, invalid
+    };
+
+    /// The level of an expression, which limits what it may contain.
+    enum class level : uint8_t
+    {
+        top, sh, wsh, tr
+    };
+
+    /// The public key encodings that a key expression may produce.
+    enum class key_set : uint8_t
+    {
+        any, compressed, xonly
     };
 
     /// A parsed key expression.
@@ -123,20 +135,21 @@ protected:
         function type{ function::invalid };
         size_t required{};
         std_vector<key_expression> keys{};
-        data_chunk raw{};
-        std::string address{};
+        chain::script script{};
         std::shared_ptr<node> child{};
         std::shared_ptr<node> sibling{};
     };
 
+    static bool is_allowed(function type, level where) NOEXCEPT;
+    static bool is_allowed(const data_chunk& point, key_set keys) NOEXCEPT;
     static bool parse(node& out, const std::string& body,
-        const context& context) NOEXCEPT;
+        const context& context, level where) NOEXCEPT;
     static bool parse_tree(node& out, const std::string& text,
         const context& context, size_t depth) NOEXCEPT;
     static bool parse_key(key_expression& out, const std::string& text,
-        const context& context) NOEXCEPT;
+        const context& context, key_set keys) NOEXCEPT;
     static bool derive_signings(signing::list& out, const node& tree,
-        uint32_t index, bool top, const context& context) NOEXCEPT;
+        uint32_t index) NOEXCEPT;
     static bool derive_tree(hash_digest& out, const node& tree,
         uint32_t index) NOEXCEPT;
 
@@ -148,13 +161,11 @@ private:
     static descriptor from_string(const std::string& expression,
         const context& context) NOEXCEPT;
 
-    descriptor(bool valid, std::string&& body, node&& tree,
-        const context& context) NOEXCEPT;
+    descriptor(bool valid, std::string&& body, node&& tree) NOEXCEPT;
 
     bool valid_{};
     std::string body_{};
     node tree_{};
-    context context_{};
 };
 
 } // namespace wallet
