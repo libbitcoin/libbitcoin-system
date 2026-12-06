@@ -21,6 +21,7 @@
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/serial/serial.hpp>
+#include <bitcoin/system/unicode/unicode.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
 
 namespace libbitcoin {
@@ -31,7 +32,7 @@ constexpr auto hardened = hd_first_hardened_key;
 
 static bool is_hardened(char marker) NOEXCEPT
 {
-    return marker == '\'' || marker == 'h' || marker == 'H';
+    return marker == '\'' || marker == 'h';
 }
 
 bool decode_path(hd_path& out, const std::string& text) NOEXCEPT
@@ -82,7 +83,8 @@ bool decode_path(hd_path& out, bool& wildcard, bool& hardened_wildcard,
         }
 
         uint32_t index{};
-        if (value.empty() || !deserialize(index, value) || index >= hardened)
+        if (value.empty() || !is_ascii_numeric(value) ||
+            !deserialize(index, value) || index >= hardened)
             return false;
 
         path.push_back(hard ? bit_or(index, hardened) : index);

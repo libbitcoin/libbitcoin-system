@@ -26,6 +26,7 @@
 #include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/radix/radix.hpp>
 #include <bitcoin/system/serial/serial.hpp>
+#include <bitcoin/system/unicode/unicode.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/keys/ec_private.hpp>
@@ -44,6 +45,7 @@ BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
 
 constexpr size_t checksum_length = 8;
 constexpr size_t max_multi_a_keys = 999;
+constexpr size_t max_bare_multisig_keys = 3;
 constexpr auto hardened_bit = 0x80000000_u32;
 
 // Checksum (bip380).
@@ -120,8 +122,23 @@ std::string descriptor::to_checksum(const std::string& body) NOEXCEPT
 // Key expressions.
 // ----------------------------------------------------------------------------
 
+bool descriptor::is_allowed(const data_chunk& point, key_set keys) NOEXCEPT
+{
+    if (point.size() == ec_xonly_size)
+    {
+        ec_compressed lifted{ ec_even_sign };
+        std::copy(point.cbegin(), point.cend(), std::next(lifted.begin()));
+        return keys == key_set::xonly && verify_point(lifted);
+    }
+
+    if (is_uncompressed_key(point) && keys != key_set::any)
+        return false;
+
+    return is_public_key(point) && verify_point(point);
+}
+
 bool descriptor::parse_key(key_expression& out, const std::string& text,
-    const context& context) NOEXCEPT
+    const context& context, key_set keys) NOEXCEPT
 {
     auto rest = text;
 
@@ -158,8 +175,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
         rest.size() == xonly_length))
     {
         data_chunk point{};
-        if (!decode_base16(point, rest) ||
-            !(is_public_key(point) || point.size() == ec_xonly_size))
+        if (!decode_base16(point, rest) || !is_allowed(point, keys))
             return false;
 
         out.form = key_form::point;
@@ -193,7 +209,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
     if (secret && slash == std::string::npos)
     {
         data_chunk point{};
-        if (!secret.to_public().to_data(point))
+        if (!secret.to_public().to_data(point) || !is_allowed(point, keys))
             return false;
 
         out.form = key_form::secret;
@@ -304,8 +320,47 @@ bool descriptor::key_expression::derive(psbt::derivation& out,
 // Parse.
 // ----------------------------------------------------------------------------
 
-bool descriptor::parse(node& out, const std::string& body,
+bool descriptor::is_allowed(function type, level where) NOEXCEPT
+{
+    switch (type)
+    {
+        case function::pk:
+        case function::pkh:
+            return true;
+        case function::wpkh:
+        case function::wsh:
+            return where == level::top || where == level::sh;
+        case function::multi:
+        case function::sortedmulti:
+            return where != level::tr;
+        case function::multi_a:
+        case function::sortedmulti_a:
+            return where == level::tr;
+        default:
+            return where == level::top;
+    }
+}
+
+static bool to_script(chain::script& out, const std::string& address,
     const context& context) NOEXCEPT
+{
+    const payment_address base58{ address };
+    if (base58)
+    {
+        out = base58.output_script(context.p2kh, context.p2sh);
+        return !out.ops().empty();
+    }
+
+    const witness_address witness{ address };
+    if (!witness || witness.prefix() != context.p2w)
+        return false;
+
+    out = witness.script();
+    return true;
+}
+
+bool descriptor::parse(node& out, const std::string& body,
+    const context& context, level where) NOEXCEPT
 {
     const auto open = body.find('(');
     if (open == std::string::npos || body.back() != ')')
@@ -333,55 +388,70 @@ bool descriptor::parse(node& out, const std::string& body,
     };
 
     const auto entry = functions.find(name);
-    if (entry == functions.cend())
+    if (entry == functions.cend() || !is_allowed(entry->second, where))
         return false;
 
     out.type = entry->second;
+    const auto taproot = where == level::tr || out.type == function::tr;
+    const auto witness = where == level::wsh || out.type == function::wpkh;
+    const auto keys = taproot ? key_set::xonly :
+        (witness ? key_set::compressed : key_set::any);
+
     switch (out.type)
     {
         case function::sh:
+        {
+            out.child = std::make_shared<node>();
+            return parse(*out.child, inner, context, level::sh);
+        }
         case function::wsh:
         {
             out.child = std::make_shared<node>();
-            return parse(*out.child, inner, context);
+            return parse(*out.child, inner, context, level::wsh);
         }
         case function::multi:
         case function::sortedmulti:
         case function::multi_a:
         case function::sortedmulti_a:
         {
-            const auto parts = split(inner, ",");
+            const auto parts = split(inner, ",", false, false);
             if (parts.size() < two)
                 return false;
 
-            const auto tapscript = out.type == function::multi_a ||
-                out.type == function::sortedmulti_a;
-            const auto limit = tapscript ? max_multi_a_keys : max_uint8;
+            const auto bare = where == level::top;
+            const auto limit = taproot ? max_multi_a_keys :
+                (bare ? max_bare_multisig_keys : max_multisig_public_keys);
 
             uint64_t required{};
-            if (!deserialize(required, parts.front()) ||
+            if (!is_ascii_numeric(parts.front()) ||
+                !deserialize(required, parts.front()) ||
                 is_zero(required) || required >= parts.size() ||
                 sub1(parts.size()) > limit)
                 return false;
 
+            size_t size{ 3 };
             out.required = possible_narrow_cast<size_t>(required);
             for (auto part = std::next(parts.cbegin());
                 part != parts.cend(); ++part)
             {
                 key_expression key{};
-                if (!parse_key(key, *part, context))
+                if (!parse_key(key, *part, context, keys))
                     return false;
+
+                const auto uncompressed = is_uncompressed_key(key.point);
+                size += add1(uncompressed ? ec_uncompressed_size :
+                    ec_compressed_size);
 
                 out.keys.push_back(std::move(key));
             }
 
-            return true;
+            return where != level::sh || size <= max_push_data_size;
         }
         case function::tr:
         {
             const auto comma = inner.find(',');
             key_expression key{};
-            if (!parse_key(key, inner.substr(0, comma), context))
+            if (!parse_key(key, inner.substr(0, comma), context, keys))
                 return false;
 
             out.keys.push_back(std::move(key));
@@ -394,17 +464,21 @@ bool descriptor::parse(node& out, const std::string& body,
         }
         case function::addr:
         {
-            out.address = inner;
-            return !inner.empty();
+            return to_script(out.script, inner, context);
         }
         case function::raw:
         {
-            return decode_base16(out.raw, inner);
+            data_chunk raw{};
+            if (!decode_base16(raw, inner) || raw.empty())
+                return false;
+
+            out.script = { raw, false };
+            return out.script.is_valid();
         }
         default:
         {
             key_expression key{};
-            if (!parse_key(key, inner, context))
+            if (!parse_key(key, inner, context, keys))
                 return false;
 
             out.keys.push_back(std::move(key));
@@ -417,10 +491,7 @@ bool descriptor::parse_tree(node& out, const std::string& text,
     const context& context, size_t depth) NOEXCEPT
 {
     if (text.empty() || text.front() != '{')
-        return parse(out, text, context) &&
-            (out.type == function::pk || out.type == function::pkh ||
-            out.type == function::multi_a ||
-            out.type == function::sortedmulti_a);
+        return parse(out, text, context, level::tr);
 
     if (depth == taproot_max_keys || text.back() != '}')
         return false;
@@ -460,31 +531,29 @@ bool descriptor::parse_tree(node& out, const std::string& text,
 // ----------------------------------------------------------------------------
 
 // A compressed key drops its sign.
-static bool to_xonly(ec_xonly& out, const data_chunk& point) NOEXCEPT
+static ec_xonly to_xonly(const data_chunk& point) NOEXCEPT
 {
-    if (point.size() == ec_xonly_size)
-    {
-        std::copy(point.cbegin(), point.cend(), out.begin());
-        return true;
-    }
+    ec_xonly out{};
+    const auto sign = point.size() - ec_xonly_size;
+    std::copy(std::next(point.cbegin(), sign), point.cend(), out.begin());
+    return out;
+}
 
-    if (!is_compressed_key(point))
-        return false;
-
-    std::copy(std::next(point.cbegin()), point.cend(), out.begin());
-    return true;
+static operation to_number(size_t value) NOEXCEPT
+{
+    const auto number = sign_cast<int64_t>(to64(value));
+    return { machine::number::chunk::from_integer(number), true };
 }
 
 bool descriptor::derive_signings(signing::list& out, const node& tree,
-    uint32_t index, bool top, const context& context) NOEXCEPT
+    uint32_t index) NOEXCEPT
 {
     switch (tree.type)
     {
         case function::pk:
         {
             psbt::derivation key{};
-            if (!tree.keys.front().derive(key, index) ||
-                !is_public_key(key.point))
+            if (!tree.keys.front().derive(key, index))
                 return false;
 
             signing item{};
@@ -496,8 +565,7 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         case function::pkh:
         {
             psbt::derivation key{};
-            if (!tree.keys.front().derive(key, index) ||
-                !is_public_key(key.point))
+            if (!tree.keys.front().derive(key, index))
                 return false;
 
             signing item{};
@@ -510,8 +578,7 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         case function::wpkh:
         {
             psbt::derivation key{};
-            if (!tree.keys.front().derive(key, index) ||
-                !is_compressed_key(key.point))
+            if (!tree.keys.front().derive(key, index))
                 return false;
 
             signing item{};
@@ -523,42 +590,25 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         }
         case function::sh:
         {
-            signing::list inner{};
-            if (top && derive_signings(inner, *tree.child, index, false, context) &&
-                is_one(inner.size()))
-            {
-                auto& item = inner.front();
-                item.embedded = to_shared<chain::script>(
-                    std::move(item.script));
-                const auto embedded = item.embedded->to_data(false);
-                const auto hash = bitcoin_short_hash(embedded);
-                item.script = { script::to_pay_script_hash_pattern(hash) };
-                out.push_back(std::move(item));
-                return true;
-            }
+            if (!derive_signings(out, *tree.child, index))
+                return false;
 
-            return false;
+            auto& item = out.back();
+            item.embedded = to_shared<chain::script>(std::move(item.script));
+            const auto hash = bitcoin_short_hash(item.embedded->to_data(false));
+            item.script = { script::to_pay_script_hash_pattern(hash) };
+            return true;
         }
         case function::wsh:
         {
-            signing::list inner{};
-            if (tree.child->type != function::wpkh &&
-                tree.child->type != function::wsh &&
-                derive_signings(inner, *tree.child, index, false, context) &&
-                is_one(inner.size()))
-            {
-                auto& item = inner.front();
-                item.witness = to_shared<chain::script>(std::move(item.script));
-                const auto hash = sha256_hash(item.witness->to_data(false));
-                item.script =
-                {
-                    script::to_pay_witness_script_hash_pattern(hash)
-                };
-                out.push_back(std::move(item));
-                return true;
-            }
+            if (!derive_signings(out, *tree.child, index))
+                return false;
 
-            return false;
+            auto& item = out.back();
+            item.witness = to_shared<chain::script>(std::move(item.script));
+            const auto hash = sha256_hash(item.witness->to_data(false));
+            item.script = { script::to_pay_witness_script_hash_pattern(hash) };
+            return true;
         }
         case function::multi:
         case function::sortedmulti:
@@ -568,8 +618,7 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
             for (const auto& key: tree.keys)
             {
                 psbt::derivation derived{};
-                if (!key.derive(derived, index) ||
-                    !is_public_key(derived.point))
+                if (!key.derive(derived, index))
                     return false;
 
                 points.push_back(derived.point);
@@ -579,18 +628,21 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
             if (tree.type == function::sortedmulti)
                 std::sort(points.begin(), points.end());
 
-            const auto required = possible_narrow_cast<uint8_t>(tree.required);
-            item.script =
-            {
-                script::to_pay_multisig_pattern(required, points)
-            };
+            operations ops{};
+            ops.push_back(to_number(tree.required));
+            for (const auto& point: points)
+                ops.emplace_back(point, false);
+
+            ops.push_back(to_number(points.size()));
+            ops.emplace_back(opcode::checkmultisig);
+            item.script = { std::move(ops) };
             out.push_back(std::move(item));
             return true;
         }
         case function::combo:
         {
             psbt::derivation key{};
-            if (!top || !tree.keys.front().derive(key, index))
+            if (!tree.keys.front().derive(key, index))
                 return false;
 
             const auto& point = key.point;
@@ -622,13 +674,12 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         case function::tr:
         {
             data_chunk point{};
-            ec_xonly internal{};
-            if (!top || !tree.keys.front().derive(point, index) ||
-                !to_xonly(internal, point))
+            if (!tree.keys.front().derive(point, index))
                 return false;
 
             auto parity = false;
             ec_xonly output{};
+            const auto internal = to_xonly(point);
             if (tree.child)
             {
                 hash_digest root{};
@@ -648,34 +699,9 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
             return true;
         }
         case function::addr:
-        {
-            const payment_address base58{ tree.address };
-            if (base58)
-            {
-                auto script = base58.output_script(context.p2kh, context.p2sh);
-                if (script.ops().empty())
-                    return false;
-
-                out.push_back({ std::move(script), {}, {}, {} });
-                return true;
-            }
-
-            const witness_address witness{ tree.address };
-            if (witness && witness.prefix() == context.p2w)
-            {
-                out.push_back({ witness.script(), {}, {}, {} });
-                return true;
-            }
-
-            return false;
-        }
         case function::raw:
         {
-            const script script{ tree.raw, false };
-            if (!script.is_valid())
-                return false;
-
-            out.push_back({ script, {}, {}, {} });
+            out.push_back({ tree.script, {}, {}, {} });
             return true;
         }
         default:
@@ -703,11 +729,10 @@ bool descriptor::derive_tree(hash_digest& out, const node& tree,
         case function::pkh:
         {
             data_chunk point{};
-            ec_xonly key{};
-            if (!tree.keys.front().derive(point, index) ||
-                !to_xonly(key, point))
+            if (!tree.keys.front().derive(point, index))
                 return false;
 
+            const auto key = to_xonly(point);
             const script leaf
             {
                 (tree.type == function::pk) ?
@@ -725,11 +750,10 @@ bool descriptor::derive_tree(hash_digest& out, const node& tree,
             for (const auto& key: tree.keys)
             {
                 data_chunk point{};
-                ec_xonly xonly{};
-                if (!key.derive(point, index) || !to_xonly(xonly, point))
+                if (!key.derive(point, index))
                     return false;
 
-                keys.push_back(to_chunk(xonly));
+                keys.push_back(to_chunk(to_xonly(point)));
             }
 
             if (tree.type == function::sortedmulti_a)
@@ -744,9 +768,7 @@ bool descriptor::derive_tree(hash_digest& out, const node& tree,
                 code = opcode::checksigadd;
             }
 
-            const auto required = sign_cast<int64_t>(to64(tree.required));
-            ops.emplace_back(machine::number::chunk::from_integer(required),
-                true);
+            ops.push_back(to_number(tree.required));
             ops.emplace_back(opcode::numequal);
 
             const script leaf{ std::move(ops) };
@@ -771,10 +793,8 @@ descriptor::descriptor(const std::string& expression,
 {
 }
 
-descriptor::descriptor(bool valid, std::string&& body, node&& tree,
-    const context& context) NOEXCEPT
-  : valid_(valid), body_(std::move(body)), tree_(std::move(tree)),
-    context_(context)
+descriptor::descriptor(bool valid, std::string&& body, node&& tree) NOEXCEPT
+  : valid_(valid), body_(std::move(body)), tree_(std::move(tree))
 {
 }
 
@@ -791,10 +811,10 @@ descriptor descriptor::from_string(const std::string& expression,
     }
 
     node tree{};
-    if (!parse(tree, body, context))
+    if (!parse(tree, body, context, level::top))
         return {};
 
-    return { true, std::move(body), std::move(tree), context };
+    return { true, std::move(body), std::move(tree) };
 }
 
 // Operators.
@@ -888,7 +908,7 @@ chain::scripts descriptor::scripts(uint32_t index) const NOEXCEPT
 descriptor::signing::list descriptor::signings(uint32_t index) const NOEXCEPT
 {
     signing::list out{};
-    if (!valid_ || !derive_signings(out, tree_, index, true, context_))
+    if (!valid_ || !derive_signings(out, tree_, index))
         return {};
 
     return out;

@@ -50,8 +50,8 @@ BC_AUTO_TEST_CASE(hd_path__decode_path__bip84__expected)
 BC_AUTO_TEST_CASE(hd_path__decode_path__hardened_markers__expected)
 {
     hd_path path{};
-    BC_REQUIRE(decode_path(path, "m/1h/2H/3'/4"));
-    BC_REQUIRE(path == hd_path({ 1 + hard, 2 + hard, 3 + hard, 4 }));
+    BC_REQUIRE(decode_path(path, "m/1h/2'/3"));
+    BC_REQUIRE(path == hd_path({ 1 + hard, 2 + hard, 3 }));
 }
 
 BC_AUTO_TEST_CASE(hd_path__decode_path__maximum_index__expected)
@@ -73,6 +73,11 @@ BC_AUTO_TEST_CASE(hd_path__decode_path__invalid__false)
     BC_REQUIRE(!decode_path(path, "m/0/"));
     BC_REQUIRE(!decode_path(path, "m/x"));
     BC_REQUIRE(!decode_path(path, "m/-1"));
+    BC_REQUIRE(!decode_path(path, "m/-0"));
+    BC_REQUIRE(!decode_path(path, "m/+1"));
+    BC_REQUIRE(!decode_path(path, "m/ 1"));
+    BC_REQUIRE(!decode_path(path, "m/1 "));
+    BC_REQUIRE(!decode_path(path, "m/1H"));
     BC_REQUIRE(!decode_path(path, "m/'"));
     BC_REQUIRE(!decode_path(path, "m/2147483648"));
     BC_REQUIRE(!decode_path(path, "m/0/*"));

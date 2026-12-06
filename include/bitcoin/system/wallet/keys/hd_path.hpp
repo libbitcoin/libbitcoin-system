@@ -28,7 +28,7 @@ namespace wallet {
 /// A BIP32 derivation path, hardened elements offset by the hardened bit.
 typedef std_vector<uint32_t> hd_path;
 
-/// Parse a BIP32 path ("m" or "m/84'/0'/0'/0/5", with ', h or H hardened).
+/// Parse a BIP32 path ("m" or "m/84'/0'/0'/0/5", with ' or h hardened).
 BC_API bool decode_path(hd_path& out, const std::string& text) NOEXCEPT;
 
 /// Parse a descriptor key path ("/0/*", empty is an empty path).
