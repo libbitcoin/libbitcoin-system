@@ -1887,27 +1887,29 @@ BC_AUTO_TEST_CASE(pool_algorithm__greedy__scenario__winners_by_value)
     BC_REQUIRE_EQUAL(accessor::greedy(out, graph, 0, 20), 0b10101u);
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__leaves__within_limit__each_outcome)
+// Q, B, P and A, D: Q, P without B and B alone are not maximal.
+BC_AUTO_TEST_CASE(pool_algorithm__leaves__within_limit__each_maximal_outcome)
 {
     auto labeled = label<link_t>();
     const auto scenario = component(labeled);
     const graph_t graph{ labeled.columns() };
     std::vector<mask_t> out{};
     accessor::leaves(out, scenario, graph, 1'024, 0, 20);
-    BC_REQUIRE_EQUAL(out.size(), 4u);
-    BC_REQUIRE_EQUAL(out[3], accessor::outcome(scenario, 3));
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], accessor::outcome(scenario, 2));
+    BC_REQUIRE_EQUAL(out[1], accessor::outcome(scenario, 1));
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__leaves__past_limit__first_and_greedy)
+BC_AUTO_TEST_CASE(pool_algorithm__leaves__past_limit__maximal_and_greedy)
 {
     auto labeled = label<link_t>();
     const auto scenario = component(labeled);
     const graph_t graph{ labeled.columns() };
     std::vector<mask_t> out{};
-    accessor::leaves(out, scenario, graph, 2, 0, 20);
+    accessor::leaves(out, scenario, graph, 3, 0, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
-    BC_REQUIRE_EQUAL(out[0], accessor::outcome(scenario, 0));
-    BC_REQUIRE_EQUAL(out[1], accessor::outcome(scenario, 2));
+    BC_REQUIRE_EQUAL(out[0], accessor::outcome(scenario, 2));
+    BC_REQUIRE_EQUAL(out[1], accessor::outcome(scenario, 1));
     BC_REQUIRE_EQUAL(out[2], 0b10101u);
 }
 
@@ -1929,6 +1931,40 @@ BC_AUTO_TEST_CASE(pool_algorithm__leaves__nested_clique_dead__distinct_outcomes)
     BC_REQUIRE_EQUAL(out[0], 0b00101u);
     BC_REQUIRE_EQUAL(out[1], 0b01001u);
     BC_REQUIRE_EQUAL(out[2], 0b10010u);
+}
+
+// 0 spends the inputs of 1 and of 2: outcomes are {0} and {1, 2}, never {1} or {2}.
+BC_AUTO_TEST_CASE(pool_algorithm__leaves__winner_lost_later__maximal_outcomes)
+{
+    component_t spanning{};
+    spanning.count = 3;
+    spanning.cliques[0] = 0b011;
+    spanning.cliques[1] = 0b101;
+    spanning.contests = 2;
+    std::vector<mask_t> out{};
+    accessor::leaves(out, spanning, graph_t{}, 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(accessor::outcomes(spanning), 4u);
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], 0b001u);
+    BC_REQUIRE_EQUAL(out[1], 0b110u);
+}
+
+// 0, 1 rival children of 2; 2, 3 rival: 3 winning kills either winner of 0, 1.
+BC_AUTO_TEST_CASE(pool_algorithm__leaves__winner_lost_later__distinct_outcomes)
+{
+    component_t nested{};
+    nested.count = 4;
+    nested.ancestors[0] = 0b0100;
+    nested.ancestors[1] = 0b0100;
+    nested.cliques[0] = 0b0011;
+    nested.cliques[1] = 0b1100;
+    nested.contests = 2;
+    std::vector<mask_t> out{};
+    accessor::leaves(out, nested, graph_t{}, 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(out.size(), 3u);
+    BC_REQUIRE_EQUAL(out[0], 0b0101u);
+    BC_REQUIRE_EQUAL(out[1], 0b1000u);
+    BC_REQUIRE_EQUAL(out[2], 0b0110u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__leaves__zero_limit__empty)

@@ -370,7 +370,7 @@ public:
         const std::span<const mask_t>& outcomes, const component_t& component,
         const weights_t& weights) NOEXCEPT;
 
-    /// Distinct outcomes within limit, then greedy leaf past it.
+    /// Distinct maximal outcomes within limit, then greedy leaf past it.
     static void leaves(std::vector<mask_t>& out, const component_t& component,
         const graph_t& graph, size_t limit, uint64_t rate,
         uint32_t bytes_per_sigop) NOEXCEPT;
