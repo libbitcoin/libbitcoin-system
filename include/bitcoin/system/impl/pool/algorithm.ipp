@@ -531,23 +531,68 @@ inline void algorithm::leaves(std::vector<mask_t>& out,
         return dead;
     };
 
+    // Each clique's winner is its member in the outcome, else its first.
+    std_array<mask_t, add1(maximum_members)> winners{};
+    const auto canonical = [&](mask_t outcome) NOEXCEPT
+    {
+        for (size_t contest{}; contest < contests; ++contest)
+        {
+            const auto clique = component.cliques[contest];
+            const auto taken = bit_and(clique, outcome);
+            const auto first = bit_and(clique, twos_complement(clique));
+            if (winners[contest] != (is_zero(taken) ? first : taken))
+                return false;
+        }
+
+        return true;
+    };
+
+    // No absent member has its ancestors present and its cliques unwon.
+    const auto maximal = [&](mask_t outcome) NOEXCEPT
+    {
+        for (size_t member{}; member < component.count; ++member)
+        {
+            const auto missing = bit_and(component.ancestors[member],
+                bit_not(outcome));
+            if (get_right(outcome, member) || is_nonzero(missing))
+                continue;
+
+            auto addable = true;
+            for (size_t contest{}; addable && contest < contests; ++contest)
+            {
+                const auto clique = component.cliques[contest];
+                addable = !get_right(clique, member) ||
+                    is_zero(bit_and(clique, outcome));
+            }
+
+            if (addable)
+                return false;
+        }
+
+        return true;
+    };
+
     // Dead winners of a clique yield one outcome, so only the first is tried.
     std_array<mask_t, add1(maximum_members)> deads{};
     std_array<mask_t, add1(maximum_members)> rests{};
     std_array<bool, add1(maximum_members)> spent{};
+    size_t visited{};
     size_t level{};
     rests[level] = component.cliques[level];
     while (true)
     {
         if (level == contests)
         {
-            if (out.size() == limit)
+            if (visited++ == limit)
             {
                 out.push_back(greedy(component, graph, rate, bytes_per_sigop));
                 return;
             }
 
-            out.push_back(bit_and(all, bit_not(deads[level])));
+            const auto outcome = bit_and(all, bit_not(deads[level]));
+            if (canonical(outcome) && maximal(outcome))
+                out.push_back(outcome);
+
             --level;
             continue;
         }
@@ -567,6 +612,7 @@ inline void algorithm::leaves(std::vector<mask_t>& out,
                 spent[level] = true;
             }
 
+            winners[level] = winner;
             deads[add1(level)] = kill(deads[level],
                 bit_and(clique, bit_not(winner)));
             descend = true;
