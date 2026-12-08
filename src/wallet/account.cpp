@@ -63,10 +63,9 @@ uint32_t account::to_purpose(script_type type) NOEXCEPT
 }
 
 bool account::decode(hd_public& out, script_type& type,
-    const std::string& encoded, const context& context) NOEXCEPT
+    const hd_key& key, const context& context) NOEXCEPT
 {
-    hd_key key{};
-    if (!decode_base58(key, encoded) || !verify_checksum(key))
+    if (!verify_checksum(key))
         return false;
 
     const auto version = from_big_endian<uint32_t>(key);
@@ -80,10 +79,9 @@ bool account::decode(hd_public& out, script_type& type,
 }
 
 bool account::decode(hd_private& out, script_type& type,
-    const std::string& encoded, const context& context) NOEXCEPT
+    const hd_key& key, const context& context) NOEXCEPT
 {
-    hd_key key{};
-    if (!decode_base58(key, encoded) || !verify_checksum(key))
+    if (!verify_checksum(key))
         return false;
 
     const auto version = from_big_endian<uint32_t>(key);
@@ -94,6 +92,20 @@ bool account::decode(hd_private& out, script_type& type,
 
     out = { reversion(key, context.hd.prv), context.hd_prefixes() };
     return out;
+}
+
+bool account::decode(hd_public& out, script_type& type,
+    const std::string& encoded, const context& context) NOEXCEPT
+{
+    hd_key key{};
+    return decode_base58(key, encoded) && decode(out, type, key, context);
+}
+
+bool account::decode(hd_private& out, script_type& type,
+    const std::string& encoded, const context& context) NOEXCEPT
+{
+    hd_key key{};
+    return decode_base58(key, encoded) && decode(out, type, key, context);
 }
 
 std::string account::encode(const hd_public& key, script_type type,

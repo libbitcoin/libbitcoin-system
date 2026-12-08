@@ -188,6 +188,49 @@ BC_AUTO_TEST_CASE(account__decode__bad_checksum__false)
     BC_REQUIRE(!account::decode(key, type, corrupt, btc_mainnet));
 }
 
+BC_AUTO_TEST_CASE(account__decode__hd_key_zpub__reversioned)
+{
+    hd_key decoded{};
+    BC_REQUIRE(decode_base58(decoded, ABANDON_84_ZPUB));
+    hd_public key{};
+    auto type = script_type::invalid;
+    BC_REQUIRE(account::decode(key, type, decoded, btc_mainnet));
+    BC_REQUIRE(type == script_type::p2wpkh);
+    BC_REQUIRE_EQUAL(account::encode(key, script_type::p2wpkh, btc_mainnet), ABANDON_84_ZPUB);
+}
+
+BC_AUTO_TEST_CASE(account__decode__hd_key_zprv__reversioned)
+{
+    hd_key decoded{};
+    BC_REQUIRE(decode_base58(decoded, ABANDON_84_ZPRV));
+    hd_private key{};
+    auto type = script_type::invalid;
+    BC_REQUIRE(account::decode(key, type, decoded, btc_mainnet));
+    BC_REQUIRE(type == script_type::p2wpkh);
+    BC_REQUIRE_EQUAL(account::encode(key, script_type::p2wpkh, btc_mainnet), ABANDON_84_ZPRV);
+}
+
+BC_AUTO_TEST_CASE(account__decode__hd_key_bad_checksum__false)
+{
+    hd_key decoded{};
+    BC_REQUIRE(decode_base58(decoded, ABANDON_84_ZPUB));
+    decoded.back() ^= 0x01;
+    hd_public public_key{};
+    hd_private private_key{};
+    auto type = script_type::invalid;
+    BC_REQUIRE(!account::decode(public_key, type, decoded, btc_mainnet));
+    BC_REQUIRE(!account::decode(private_key, type, decoded, btc_mainnet));
+}
+
+BC_AUTO_TEST_CASE(account__decode__hd_key_other_network__false)
+{
+    hd_key decoded{};
+    BC_REQUIRE(decode_base58(decoded, ABANDON_84_ZPUB));
+    hd_public key{};
+    auto type = script_type::invalid;
+    BC_REQUIRE(!account::decode(key, type, decoded, btc_testnet));
+}
+
 BC_AUTO_TEST_CASE(account__encode__root_versions__expected)
 {
     const auto master = mnemonic(ABANDON).to_key();
