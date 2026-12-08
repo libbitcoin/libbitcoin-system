@@ -118,6 +118,58 @@ BC_AUTO_TEST_CASE(builder__build_self_signed__zero_key__false)
     BC_REQUIRE(!build_self_signed(der, secret{}, bs()));
 }
 
+BC_AUTO_TEST_CASE(builder__build_self_signed__invalid_dns_name__false)
+{
+    auto name = bs();
+    name.dns_names.push_back("bs local");
+
+    data_chunk der{};
+    BC_REQUIRE(!build_self_signed(der, fixture::key_secret, name));
+    BC_REQUIRE(!build_self_signed(der, fixture::key384_secret, name));
+}
+
+BC_AUTO_TEST_CASE(builder__build_self_signed__wildcard_dns_name__true)
+{
+    auto name = bs();
+    name.dns_names.push_back("*.bs.local");
+
+    data_chunk der{};
+    BC_REQUIRE(build_self_signed(der, fixture::key_secret, name));
+}
+
+BC_AUTO_TEST_CASE(builder__is_dns_name__valid__true)
+{
+    BC_REQUIRE(is_dns_name("localhost"));
+    BC_REQUIRE(is_dns_name("bs.local"));
+    BC_REQUIRE(is_dns_name("Mainnet-1.libbitcoin.org"));
+    BC_REQUIRE(is_dns_name("xn--bcher-kva.example"));
+    BC_REQUIRE(is_dns_name("123.example"));
+    BC_REQUIRE(is_dns_name("*.example.org"));
+    BC_REQUIRE(is_dns_name(std::string(63, 'a') + ".example"));
+    BC_REQUIRE(is_dns_name(std::string(63, 'a') + "." + std::string(63, 'b') + "." + std::string(63, 'c') + "." + std::string(61, 'd')));
+}
+
+BC_AUTO_TEST_CASE(builder__is_dns_name__invalid__false)
+{
+    BC_REQUIRE(!is_dns_name(""));
+    BC_REQUIRE(!is_dns_name("."));
+    BC_REQUIRE(!is_dns_name("example.org."));
+    BC_REQUIRE(!is_dns_name(".example.org"));
+    BC_REQUIRE(!is_dns_name("example..org"));
+    BC_REQUIRE(!is_dns_name("-example.org"));
+    BC_REQUIRE(!is_dns_name("example-.org"));
+    BC_REQUIRE(!is_dns_name("exa mple.org"));
+    BC_REQUIRE(!is_dns_name("exa_mple.org"));
+    BC_REQUIRE(!is_dns_name("b\xc3\xbc" "cher.example"));
+    BC_REQUIRE(!is_dns_name("*"));
+    BC_REQUIRE(!is_dns_name("*example.org"));
+    BC_REQUIRE(!is_dns_name("www.*.example.org"));
+    BC_REQUIRE(!is_dns_name("127.0.0.1"));
+    BC_REQUIRE(!is_dns_name("::1"));
+    BC_REQUIRE(!is_dns_name(std::string(64, 'a') + ".example"));
+    BC_REQUIRE(!is_dns_name(std::string(63, 'a') + "." + std::string(63, 'b') + "." + std::string(63, 'c') + "." + std::string(62, 'd')));
+}
+
 BC_AUTO_TEST_CASE(builder__build_self_signed__reversed_validity__false)
 {
     auto name = bs();

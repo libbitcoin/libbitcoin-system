@@ -22,6 +22,8 @@
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/hash/hash.hpp>
+#include <bitcoin/system/ip/ip.hpp>
+#include <bitcoin/system/unicode/unicode.hpp>
 #include <bitcoin/system/x509/der.hpp>
 #include <bitcoin/system/x509/oids.hpp>
 #include <bitcoin/system/x509/pem.hpp>
@@ -38,6 +40,31 @@ constexpr uint64_t version3 = 2;
 constexpr uint8_t digital_signature_bit = 0x80;
 constexpr uint8_t digital_signature_unused = 7;
 constexpr std::string_view certificate_label{ "CERTIFICATE" };
+constexpr size_t maximum_dns_label = 63;
+constexpr size_t maximum_dns_name = 253;
+
+static bool is_dns_label(const std::string& label) NOEXCEPT
+{
+    return !label.empty() && label.size() <= maximum_dns_label &&
+        label.front() != '-' && label.back() != '-' &&
+        std::all_of(label.cbegin(), label.cend(), [](char character) NOEXCEPT
+        {
+            return is_ascii_alphanumeric(character) || character == '-';
+        });
+}
+
+bool is_dns_name(const std::string& name) NOEXCEPT
+{
+    ip::address address{};
+    if (name.empty() || name.size() > maximum_dns_name ||
+        ip::address::from_string(address, name))
+        return false;
+
+    const auto labels = split(name, ".", false, false);
+    const auto wildcard = labels.size() > one && labels.front() == "*";
+    return std::all_of(std::next(labels.cbegin(), wildcard ? one : zero),
+        labels.cend(), is_dns_label);
+}
 
 static void write_extension(writer& out, const_byte_span identifier,
     bool critical, const writer& value) NOEXCEPT
@@ -118,7 +145,8 @@ static bool self_signed(data_chunk& out, const typename Curve::secret_t& key,
 {
     typename Curve::point_t point{};
     if ((subject.not_before > subject.not_after) ||
-        !Curve::public_key(point, key))
+        !std::all_of(subject.dns_names.cbegin(), subject.dns_names.cend(),
+            is_dns_name) || !Curve::public_key(point, key))
         return false;
 
     writer algorithm{};
