@@ -464,6 +464,13 @@ bool descriptor::parse(node& out, const std::string& body,
         }
         case function::addr:
         {
+            hash_digest key{};
+            if (decode_hash(key, inner))
+            {
+                out.key = key;
+                return true;
+            }
+
             return to_script(out.script, inner, context);
         }
         case function::raw:
@@ -701,6 +708,9 @@ bool descriptor::derive_signings(signing::list& out, const node& tree,
         case function::addr:
         case function::raw:
         {
+            if (tree.key.has_value())
+                return false;
+
             out.push_back({ tree.script, {}, {}, {} });
             return true;
         }
@@ -910,6 +920,18 @@ descriptor::signing::list descriptor::signings(uint32_t index) const NOEXCEPT
     signing::list out{};
     if (!valid_ || !derive_signings(out, tree_, index))
         return {};
+
+    return out;
+}
+
+hashes descriptor::keys(uint32_t index) const NOEXCEPT
+{
+    if (valid_ && tree_.key.has_value())
+        return { tree_.key.value() };
+
+    hashes out{};
+    for (const auto& script: scripts(index))
+        out.push_back(script.hash());
 
     return out;
 }
