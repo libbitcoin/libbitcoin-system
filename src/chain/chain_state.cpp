@@ -23,7 +23,6 @@
 #include <ranges>
 #include <bitcoin/system/chain/block.hpp>
 #include <bitcoin/system/chain/chain_state.hpp>
-#include <bitcoin/system/chain/checkpoint.hpp>
 #include <bitcoin/system/chain/compact.hpp>
 #include <bitcoin/system/chain/context.hpp>
 #include <bitcoin/system/chain/enums/flags.hpp>
@@ -33,6 +32,7 @@
 #include <bitcoin/system/forks.hpp>
 #include <bitcoin/system/hash/hash.hpp>
 #include <bitcoin/system/math/math.hpp>
+#include <bitcoin/system/radix/radix.hpp>
 #include <bitcoin/system/settings.hpp>
 
 namespace libbitcoin {
@@ -41,14 +41,12 @@ namespace chain {
 
 // github.com/bitcoin/bips/blob/master/bip-0030.mediawiki#specification
 // bip30 exceptions apply only to bitcoin mainnet, so can be embedded.
-static const checkpoint mainnet_bip30_exception_checkpoint1
-{
-    "00000000000a4d0a398161ffc163c503763b1f4360639393e0e4c8e300e0caec", 91842
-};
-static const checkpoint mainnet_bip30_exception_checkpoint2
-{
-    "00000000000743f190a18c5577a3c2d2a1f610ae9601ac046a38084ccb7cd721", 91880
-};
+constexpr size_t mainnet_bip30_exception_height1 = 91842;
+constexpr size_t mainnet_bip30_exception_height2 = 91880;
+constexpr auto mainnet_bip30_exception_hash1 = base16_hash(
+    "00000000000a4d0a398161ffc163c503763b1f4360639393e0e4c8e300e0caec");
+constexpr auto mainnet_bip30_exception_hash2 = base16_hash(
+    "00000000000743f190a18c5577a3c2d2a1f610ae9601ac046a38084ccb7cd721");
 
 // Inlines.
 // ----------------------------------------------------------------------------
@@ -128,10 +126,10 @@ constexpr bool is_retarget_height(size_t height,
 inline bool is_bip30_exception(const hash_digest& hash,
     size_t height) NOEXCEPT
 {
-    return (hash   == mainnet_bip30_exception_checkpoint1.hash() &&
-            height == mainnet_bip30_exception_checkpoint1.height()) ||
-           (hash   == mainnet_bip30_exception_checkpoint2.hash() &&
-            height == mainnet_bip30_exception_checkpoint2.height());
+    return (hash   == mainnet_bip30_exception_hash1 &&
+            height == mainnet_bip30_exception_height1) ||
+           (hash   == mainnet_bip30_exception_hash2 &&
+            height == mainnet_bip30_exception_height2);
 }
 
 // The top three version bits are reserved for the bip9 version base.
