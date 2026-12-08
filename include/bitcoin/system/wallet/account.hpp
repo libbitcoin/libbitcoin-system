@@ -58,6 +58,10 @@ public:
     /// Decode a SLIP-132 or BIP32 extended key of the context's network,
     /// reversioned to the context's own prefixes.
     static bool decode(hd_public& out, script_type& type,
+        const hd_key& key, const context& context) NOEXCEPT;
+    static bool decode(hd_private& out, script_type& type,
+        const hd_key& key, const context& context) NOEXCEPT;
+    static bool decode(hd_public& out, script_type& type,
         const std::string& encoded, const context& context) NOEXCEPT;
     static bool decode(hd_private& out, script_type& type,
         const std::string& encoded, const context& context) NOEXCEPT;

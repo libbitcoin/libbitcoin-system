@@ -38,10 +38,14 @@ struct subject
     uint64_t not_after{};
 };
 
+/// A dNSName of the preferred name syntax (rfc1034, rfc1123), with an
+/// optional wildcard leftmost label (rfc6125), and not an ip address.
+BC_API bool is_dns_name(const std::string& name) NOEXCEPT;
+
 /// Build self-signed v3 ecdsa-with-SHA256 certificate for key, with critical
 /// basic constraints (not an authority) and key usage (digital signature),
 /// server and client authentication, and alternative names. False if key is
-/// invalid or validity is empty.
+/// invalid, validity is empty or a dns name is invalid.
 BC_API bool build_self_signed(data_chunk& out, const secret& key,
     const subject& subject) NOEXCEPT;
 
