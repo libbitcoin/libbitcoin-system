@@ -34,6 +34,8 @@ namespace wallet {
 
 /// bip380 output script descriptor. Script function set is pk, pkh, wpkh, sh,
 /// wsh, multi, sortedmulti, multi_a, sortedmulti_a, combo, tr, addr and raw.
+/// addr also accepts an output script hash (base16, as encode_hash), which
+/// has keys but no scripts.
 class BC_API descriptor
 {
 public:
@@ -90,6 +92,10 @@ public:
     /// scripts and derived key origins).
     signing::list signings(uint32_t index) const NOEXCEPT;
 
+    /// Output script hash(es) at index (as scripts(index), or the hash of an
+    /// addr script hash).
+    hashes keys(uint32_t index) const NOEXCEPT;
+
 protected:
     enum class function : uint8_t
     {
@@ -136,6 +142,7 @@ protected:
         size_t required{};
         std_vector<key_expression> keys{};
         chain::script script{};
+        std::optional<hash_digest> key{};
         std::shared_ptr<node> child{};
         std::shared_ptr<node> sibling{};
     };

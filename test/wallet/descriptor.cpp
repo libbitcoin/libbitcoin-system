@@ -130,6 +130,30 @@ BC_AUTO_TEST_CASE(descriptor__scripts__addr_genesis__expected_script)
     BC_REQUIRE_EQUAL(encode_base16(scripts.front().to_data(false)), GENESIS_P2KH_SCRIPT);
 }
 
+BC_AUTO_TEST_CASE(descriptor__keys__addr_genesis__script_hash)
+{
+    const descriptor instance("addr(" GENESIS_P2KH_ADDRESS ")");
+    BC_REQUIRE(instance.keys(0) == hashes{ instance.scripts(0).front().hash() });
+}
+
+BC_AUTO_TEST_CASE(descriptor__keys__addr_script_hash__script_hash)
+{
+    const auto key = descriptor("addr(" GENESIS_P2KH_ADDRESS ")").scripts(0).front().hash();
+    const descriptor instance("addr(" + encode_hash(key) + ")");
+    BC_REQUIRE(instance);
+    BC_REQUIRE(!instance.solvable());
+    BC_REQUIRE(!instance.ranged());
+    BC_REQUIRE(instance.scripts(0).empty());
+    BC_REQUIRE(instance.keys(0) == hashes{ key });
+    BC_REQUIRE(descriptor(instance.encoded()) == instance);
+}
+
+BC_AUTO_TEST_CASE(descriptor__construct__addr_script_hash_nested__invalid)
+{
+    BC_REQUIRE(!descriptor("sh(addr(" + std::string(64, 'a') + "))"));
+    BC_REQUIRE(!descriptor("wsh(addr(" + std::string(64, 'a') + "))"));
+}
+
 BC_AUTO_TEST_CASE(descriptor__construct__wpkh_uncompressed__invalid)
 {
     BC_REQUIRE(!descriptor("wpkh(" GENESIS_KEY ")"));
