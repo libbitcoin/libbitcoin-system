@@ -221,11 +221,19 @@ public:
     static map get_map(size_t height,
         const system::settings& settings) NOEXCEPT;
 
+    /// Get the map of only the timestamps of the median time past.
+    static map get_timestamp_map(size_t height,
+        const system::settings& settings) NOEXCEPT;
+
     /// The flags of all configured forks, independent of activation.
     static uint32_t configured_flags(const forks& forks) NOEXCEPT;
 
     /// The median of the timestamps (zero if empty).
     static uint32_t median(const timestamps& times) NOEXCEPT;
+
+    /// Returns zero if data is invalid.
+    static uint32_t median_time_past(const data& values,
+        const forks& forks) NOEXCEPT;
 
     /// The block version signals the bip9 deployment bit.
     static bool is_signal(uint32_t version, uint32_t base,
@@ -280,10 +288,6 @@ protected:
     /// No failure sentinel.
     static activations activation(const data& values,
         const forks& forks, const system::settings& settings) NOEXCEPT;
-
-    /// Returns zero if data is invalid.
-    static uint32_t median_time_past(const data& values,
-        const forks& forks) NOEXCEPT;
 
     /// The block version to signal in a block templated on the pool values.
     static uint32_t signal_version(const data& values,
