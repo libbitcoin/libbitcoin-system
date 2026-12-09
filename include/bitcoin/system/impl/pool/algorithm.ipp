@@ -1905,8 +1905,8 @@ inline bool algorithm::reaches(const projection_t& projection,
     uint64_t room, uint64_t rate, const Arrivals& arrivals) NOEXCEPT
 {
     const auto blocks = projection.blocks.size();
-    uint64_t arriving{};
-    uint64_t carry{};
+    const auto arriving = arrivals(rate);
+    auto carry = arriving;
 
     // A block that leaves rows is full, so its takes are its capacity.
     for (size_t block{}; block < count; ++block)
@@ -1926,12 +1926,9 @@ inline bool algorithm::reaches(const projection_t& projection,
         if (floored_subtract(capacity, demand) >= room)
             return true;
 
-        // Arrivals join what the first block leaves, and each block after.
+        // Each block also takes the arrivals of its interval.
         if (add1(block) == count)
             break;
-
-        if (is_zero(block))
-            arriving = arrivals(rate);
 
         const auto excess = floored_subtract(demand, capacity);
         carry = ceilinged_add(excess, arriving);
