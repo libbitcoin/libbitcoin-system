@@ -2395,7 +2395,9 @@ INLINE constexpr Word algorithm::sums(Word outcomes, const weights_t& weights,
     auto sum = f::broadcast<Word>(mask_t{});
     for (size_t member{}; member < count; ++member)
     {
-        const auto bit = f::broadcast<Word>(set_right(mask_t{}, member));
+        // Not set_right: vc++ 19.52 /O2 folds its guarded shift to zero here.
+        const auto mask = shift_left(bit_lo<mask_t>, member, false);
+        const auto bit = f::broadcast<Word>(mask);
         const auto weight = f::broadcast<Word>(weights[member]);
         const auto selected = f::eq<lane>(f::and_(outcomes, bit), bit);
         sum = f::add<lane>(sum, f::and_(selected, weight));
