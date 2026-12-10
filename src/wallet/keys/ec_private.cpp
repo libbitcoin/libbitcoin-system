@@ -245,7 +245,12 @@ std::istream& operator>>(std::istream& in, ec_private& to)
 {
     std::string value;
     in >> value;
-    to = ec_private(value);
+
+    data_chunk decoded{};
+    const auto valid = decode_base58(decoded, value) &&
+        ec_private::is_wif(decoded);
+    to = valid ? ec_private(value, ec_private::to_versions(
+        ec_private::mainnet_p2kh, decoded.front())) : ec_private{};
 
     if (!to)
         throw istream_exception(value);
