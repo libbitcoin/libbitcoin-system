@@ -909,18 +909,20 @@ descriptor::descriptor() NOEXCEPT
 }
 
 descriptor::descriptor(const std::string& expression,
-    const context& context) NOEXCEPT
-  : descriptor(from_string(expression, context))
+    const context& context, bool checksum) NOEXCEPT
+  : descriptor(from_string(expression, context, checksum))
 {
 }
 
-descriptor::descriptor(bool valid, std::string&& body, node&& tree) NOEXCEPT
-  : valid_(valid), body_(std::move(body)), tree_(std::move(tree))
+descriptor::descriptor(bool valid, std::string&& body, node&& tree,
+    bool checksum) NOEXCEPT
+  : valid_(valid), checksum_(checksum), body_(std::move(body)),
+    tree_(std::move(tree))
 {
 }
 
 descriptor descriptor::from_string(const std::string& expression,
-    const context& context) NOEXCEPT
+    const context& context, bool checksum) NOEXCEPT
 {
     auto body = expression;
     const auto hash = expression.find('#');
@@ -935,7 +937,7 @@ descriptor descriptor::from_string(const std::string& expression,
     if (!parse(tree, body, context, level::top))
         return {};
 
-    return { true, std::move(body), std::move(tree) };
+    return { true, std::move(body), std::move(tree), checksum };
 }
 
 // Operators.
@@ -961,7 +963,7 @@ bool descriptor::operator!=(const descriptor& other) const NOEXCEPT
 
 std::string descriptor::encoded() const NOEXCEPT
 {
-    return body_ + "#" + to_checksum(body_);
+    return checksum_ ? body_ + "#" + to_checksum(body_) : body_;
 }
 
 // Accessors.
