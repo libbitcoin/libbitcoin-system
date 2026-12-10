@@ -960,6 +960,9 @@
     <ClCompile Include="..\..\..\..\src\wallet\account.cpp">
       <Filter>src\wallet</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\addresses\address.cpp">
+      <Filter>src\wallet\addresses</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\addresses\bitcoin_uri.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
@@ -2203,6 +2206,9 @@
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\account.hpp">
       <Filter>include\bitcoin\system\wallet</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\address.hpp">
+      <Filter>include\bitcoin\system\wallet\addresses</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\bitcoin_uri.hpp">
       <Filter>include\bitcoin\system\wallet\addresses</Filter>

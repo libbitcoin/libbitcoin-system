@@ -236,6 +236,104 @@ std::string silent_payment::to_address(const ec_compressed& scan_key,
     return prefix + separator + encode_base32b(checked);
 }
 
+// Version 31 is reserved, versions above zero may extend the payload [bip352].
+bool silent_payment::from_address(ec_compressed& scan_key,
+    ec_compressed& spend_key, const std::string& text,
+    const std::string& prefix) NOEXCEPT
+{
+    constexpr uint8_t reserved{ 31 };
+    constexpr auto size = two * ec_compressed_size;
+    const auto separated = prefix + "1";
+    if (prefix.empty() || !text.starts_with(separated))
+        return false;
+
+    uint8_t version{};
+    data_chunk program{};
+    base32b_chunk checked{};
+    if (!decode_base32b(checked, text.substr(separated.size())) ||
+        !bech32_verify_checked(version, program, prefix, checked,
+            checksum_constant::bech32m) || version == reserved ||
+        (is_zero(version) ? program.size() != size : program.size() < size))
+        return false;
+
+    const auto split = std::next(program.cbegin(), ec_compressed_size);
+    const auto end = std::next(split, ec_compressed_size);
+    std::copy(program.cbegin(), split, scan_key.begin());
+    std::copy(split, end, spend_key.begin());
+    return verify_point(scan_key) && verify_point(spend_key);
+}
+
+// Keys are bech32m of version zero [bip392]. A scan key is the scan secret
+// then the spend key, a spend key is the scan secret then the spend secret.
+static std::string to_key(const data_chunk& program,
+    const std::string& prefix) NOEXCEPT
+{
+    if (prefix.empty())
+        return {};
+
+    constexpr uint8_t version{};
+    constexpr auto separator = "1";
+    const auto checked = bech32_build_checked(version, program, prefix,
+        checksum_constant::bech32m);
+
+    return prefix + separator + encode_base32b(checked);
+}
+
+static bool from_key(data_chunk& program, const std::string& text,
+    const std::string& prefix, size_t size) NOEXCEPT
+{
+    const auto separated = prefix + "1";
+    if (prefix.empty() || !text.starts_with(separated))
+        return false;
+
+    uint8_t version{};
+    base32b_chunk checked{};
+    return decode_base32b(checked, text.substr(separated.size())) &&
+        bech32_verify_checked(version, program, prefix, checked,
+            checksum_constant::bech32m) && is_zero(version) &&
+        program.size() == size;
+}
+
+std::string silent_payment::to_scan_key(const ec_secret& scan_secret,
+    const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT
+{
+    return to_key(to_chunk(splice(scan_secret, spend_key)), prefix);
+}
+
+std::string silent_payment::to_spend_key(const ec_secret& scan_secret,
+    const ec_secret& spend_secret, const std::string& prefix) NOEXCEPT
+{
+    return to_key(to_chunk(splice(scan_secret, spend_secret)), prefix);
+}
+
+bool silent_payment::from_scan_key(ec_secret& scan_secret,
+    ec_compressed& spend_key, const std::string& text,
+    const std::string& prefix) NOEXCEPT
+{
+    data_chunk program{};
+    if (!from_key(program, text, prefix, ec_secret_size + ec_compressed_size))
+        return false;
+
+    const auto split = std::next(program.cbegin(), ec_secret_size);
+    std::copy(program.cbegin(), split, scan_secret.begin());
+    std::copy(split, program.cend(), spend_key.begin());
+    return verify_secret(scan_secret) && verify_point(spend_key);
+}
+
+bool silent_payment::from_spend_key(ec_secret& scan_secret,
+    ec_secret& spend_secret, const std::string& text,
+    const std::string& prefix) NOEXCEPT
+{
+    data_chunk program{};
+    if (!from_key(program, text, prefix, two * ec_secret_size))
+        return false;
+
+    const auto split = std::next(program.cbegin(), ec_secret_size);
+    std::copy(program.cbegin(), split, scan_secret.begin());
+    std::copy(split, program.cend(), spend_secret.begin());
+    return verify_secret(scan_secret) && verify_secret(spend_secret);
+}
+
 // Construction.
 // ----------------------------------------------------------------------------
 

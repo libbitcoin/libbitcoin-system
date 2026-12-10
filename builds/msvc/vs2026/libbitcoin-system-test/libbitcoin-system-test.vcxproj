@@ -389,7 +389,9 @@
     <ClCompile Include="..\..\..\..\test\intrinsics\types.cpp">
       <ObjectFileName>$(IntDir)test_intrinsics_types.obj</ObjectFileName>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\test\ip\address.cpp" />
+    <ClCompile Include="..\..\..\..\test\ip\address.cpp">
+      <ObjectFileName>$(IntDir)test_ip_address.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\ip\endpoint.cpp">
       <ObjectFileName>$(IntDir)test_ip_endpoint.obj</ObjectFileName>
     </ClCompile>
@@ -535,6 +537,9 @@
       <ObjectFileName>$(IntDir)test_unit_test_settings.obj</ObjectFileName>
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\account.cpp" />
+    <ClCompile Include="..\..\..\..\test\wallet\addresses\address.cpp">
+      <ObjectFileName>$(IntDir)test_wallet_addresses_address.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\addresses\bitcoin_uri.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\checked.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\payment_address.cpp" />

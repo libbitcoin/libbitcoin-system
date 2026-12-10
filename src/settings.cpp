@@ -218,6 +218,7 @@ settings::settings(chain::selection context) NOEXCEPT
 
         case chain::selection::testnet3:
         {
+            prefix = wallet::ctx::btc::test;
             genesis_block = chain::block
             {
                 data_chunk
@@ -319,6 +320,7 @@ settings::settings(chain::selection context) NOEXCEPT
 
         case chain::selection::testnet4:
         {
+            prefix = wallet::ctx::btc::test;
             genesis_block = chain::block
             {
                 data_chunk
@@ -409,6 +411,7 @@ settings::settings(chain::selection context) NOEXCEPT
 
         case chain::selection::regtest:
         {
+            prefix = wallet::ctx::btc::regtest;
             proof_of_work_limit = 0x207fffff;
             subsidy_interval_blocks = 150;
             retargeting_interval_seconds = 24 * 60 * 60;
@@ -503,6 +506,7 @@ settings::settings(chain::selection context) NOEXCEPT
 
         case chain::selection::signet:
         {
+            prefix = wallet::ctx::btc::test;
             proof_of_work_limit = 0x1e0377ae;
             genesis_block = chain::block
             {
@@ -598,6 +602,7 @@ settings::settings(chain::selection context) NOEXCEPT
 
         case chain::selection::testnet5:
         {
+            prefix = wallet::ctx::btc::test;
             proof_of_work_limit = 0x1a0fffff;
 
             genesis_block = chain::block

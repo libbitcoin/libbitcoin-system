@@ -107,6 +107,22 @@ BC_AUTO_TEST_CASE(context__sp__btc_networks__bip352)
     BC_REQUIRE(ctx::ltc::main.sp.empty());
 }
 
+BC_AUTO_TEST_CASE(context__sp_scan__btc_networks__bip392)
+{
+    BC_REQUIRE_EQUAL(ctx::btc::main.sp_scan, "spscan");
+    BC_REQUIRE_EQUAL(ctx::btc::test.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(ctx::btc::regtest.sp_scan, "tspscan");
+    BC_REQUIRE(ctx::ltc::main.sp_scan.empty());
+}
+
+BC_AUTO_TEST_CASE(context__sp_spend__btc_networks__bip392)
+{
+    BC_REQUIRE_EQUAL(ctx::btc::main.sp_spend, "spspend");
+    BC_REQUIRE_EQUAL(ctx::btc::test.sp_spend, "tspspend");
+    BC_REQUIRE_EQUAL(ctx::btc::regtest.sp_spend, "tspspend");
+    BC_REQUIRE(ctx::ltc::main.sp_spend.empty());
+}
+
 BC_AUTO_TEST_CASE(context__construct__regtest_wif__round_trips)
 {
     const ec_private secret(base16_array(SECRET), ctx::btc::regtest.versions());

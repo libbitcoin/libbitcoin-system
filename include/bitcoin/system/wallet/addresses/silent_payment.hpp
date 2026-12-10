@@ -128,6 +128,41 @@ public:
     static std::string to_address(const ec_compressed& scan_key,
         const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT;
 
+    /// Decode the scan and spend keys of an address under the prefix.
+    static bool from_address(ec_compressed& scan_key,
+        ec_compressed& spend_key, const std::string& text,
+        const std::string& prefix) NOEXCEPT;
+
+    /// The bip392 scan key of the scan secret and spend key under the prefix.
+    static std::string to_scan_key(const ec_secret& scan_secret,
+        const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT;
+
+    /// The bip392 spend key of the scan and spend secrets under the prefix.
+    static std::string to_spend_key(const ec_secret& scan_secret,
+        const ec_secret& spend_secret, const std::string& prefix) NOEXCEPT;
+
+    /// Decode a bip392 scan key under the prefix.
+    static bool from_scan_key(ec_secret& scan_secret,
+        ec_compressed& spend_key, const std::string& text,
+        const std::string& prefix) NOEXCEPT;
+
+    /// Decode a bip392 spend key under the prefix.
+    static bool from_spend_key(ec_secret& scan_secret,
+        ec_secret& spend_secret, const std::string& text,
+        const std::string& prefix) NOEXCEPT;
+
+    /// The input hash of the least serialized outpoint and input key sum.
+    static bool input_hash(ec_secret& out, const outpoint& smallest,
+        const ec_compressed& sum) NOEXCEPT;
+
+    /// The output tweak of the shared secret point and output index.
+    static bool shared_tweak(ec_secret& out, const ec_compressed& shared,
+        uint32_t k) NOEXCEPT;
+
+    /// The spend key tweak of the scan secret and label.
+    static bool label_tweak(ec_secret& out, const ec_secret& scan_secret,
+        uint32_t label) NOEXCEPT;
+
     /// Scanner for the given scan secret, spend key and labels.
     silent_payment(const ec_secret& scan_secret,
         const ec_compressed& spend_key,
@@ -173,14 +208,6 @@ protected:
     template <typename Handler>
     static void for_each_output(const chain::view::transaction& tx,
         Handler&& handler) NOEXCEPT;
-
-    /// BIP352 tagged hashes.
-    static bool input_hash(ec_secret& out, const outpoint& smallest,
-        const ec_compressed& sum) NOEXCEPT;
-    static bool shared_tweak(ec_secret& out, const ec_compressed& shared,
-        uint32_t k) NOEXCEPT;
-    static bool label_tweak(ec_secret& out, const ec_secret& scan_secret,
-        uint32_t label) NOEXCEPT;
 
     /// The public key contributed by an input, false if none.
     template <typename Input>

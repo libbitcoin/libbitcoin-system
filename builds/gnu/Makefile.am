@@ -246,6 +246,7 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/wallet/point_value.cpp \
     ${srcdir}/../../src/wallet/points_value.cpp \
     ${srcdir}/../../src/wallet/script_type.cpp \
+    ${srcdir}/../../src/wallet/addresses/address.cpp \
     ${srcdir}/../../src/wallet/addresses/bitcoin_uri.cpp \
     ${srcdir}/../../src/wallet/addresses/payment_address.cpp \
     ${srcdir}/../../src/wallet/addresses/png.cpp \
@@ -1240,6 +1241,7 @@ include_bitcoin_system_wallet_addressesdir = \
     ${includedir}/bitcoin/system/wallet/addresses
 
 include_bitcoin_system_wallet_addresses_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/wallet/addresses/address.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/addresses/bitcoin_uri.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/addresses/checked.hpp \
     ${srcdir}/../../include/bitcoin/system/wallet/addresses/payment_address.hpp \
@@ -1646,6 +1648,7 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/wallet/point_value.cpp \
     ${srcdir}/../../test/wallet/points_value.cpp \
     ${srcdir}/../../test/wallet/script_type.cpp \
+    ${srcdir}/../../test/wallet/addresses/address.cpp \
     ${srcdir}/../../test/wallet/addresses/bitcoin_uri.cpp \
     ${srcdir}/../../test/wallet/addresses/checked.cpp \
     ${srcdir}/../../test/wallet/addresses/payment_address.cpp \

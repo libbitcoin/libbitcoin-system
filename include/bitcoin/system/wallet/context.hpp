@@ -87,6 +87,48 @@ namespace prefix
         }
     }
 
+    /// Silent payment scan key prefixes.
+    namespace sp_scan
+    {
+        // Can be compared during execution to validate a parameter.
+        constexpr auto undefined = "";
+
+        // github.com/bitcoin/bips/blob/master/bip-0392.mediawiki
+        namespace main
+        {
+            constexpr auto btc = "spscan";
+        }
+        namespace test
+        {
+            constexpr auto btc = "tspscan";
+        }
+        namespace regtest
+        {
+            constexpr auto btc = test::btc;
+        }
+    }
+
+    /// Silent payment spend key prefixes.
+    namespace sp_spend
+    {
+        // Can be compared during execution to validate a parameter.
+        constexpr auto undefined = "";
+
+        // github.com/bitcoin/bips/blob/master/bip-0392.mediawiki
+        namespace main
+        {
+            constexpr auto btc = "spspend";
+        }
+        namespace test
+        {
+            constexpr auto btc = "tspspend";
+        }
+        namespace regtest
+        {
+            constexpr auto btc = test::btc;
+        }
+    }
+
     /// WIF key prefix bytes.
     namespace wif
     {
@@ -259,6 +301,12 @@ struct BC_API context
     /// Silent payment address prefix.
     std::string sp;
 
+    /// Silent payment scan key prefix.
+    std::string sp_scan;
+
+    /// Silent payment spend key prefix.
+    std::string sp_spend;
+
     /// BIP44 coin type.
     uint32_t coin;
 
@@ -287,6 +335,8 @@ namespace ctx
             prefix::p2sh::main::btc,
             prefix::wif::main::btc,
             prefix::sp::main::btc,
+            prefix::sp_scan::main::btc,
+            prefix::sp_spend::main::btc,
             prefix::coin::main::btc
         };
         const context test
@@ -297,6 +347,8 @@ namespace ctx
             prefix::p2sh::test::btc,
             prefix::wif::test::btc,
             prefix::sp::test::btc,
+            prefix::sp_scan::test::btc,
+            prefix::sp_spend::test::btc,
             prefix::coin::test::btc
         };
         const context regtest
@@ -307,6 +359,8 @@ namespace ctx
             prefix::p2sh::regtest::btc,
             prefix::wif::regtest::btc,
             prefix::sp::regtest::btc,
+            prefix::sp_scan::regtest::btc,
+            prefix::sp_spend::regtest::btc,
             prefix::coin::regtest::btc
         };
     }
@@ -320,6 +374,8 @@ namespace ctx
             prefix::p2sh::main::ltc,
             prefix::wif::main::ltc,
             prefix::sp::undefined,
+            prefix::sp_scan::undefined,
+            prefix::sp_spend::undefined,
             prefix::coin::main::ltc
         };
         const context test
@@ -330,6 +386,8 @@ namespace ctx
             prefix::p2sh::test::ltc,
             prefix::wif::test::ltc,
             prefix::sp::undefined,
+            prefix::sp_scan::undefined,
+            prefix::sp_spend::undefined,
             prefix::coin::test::ltc
         };
         const context regtest
@@ -340,6 +398,8 @@ namespace ctx
             prefix::p2sh::regtest::ltc,
             prefix::wif::regtest::ltc,
             prefix::sp::undefined,
+            prefix::sp_scan::undefined,
+            prefix::sp_spend::undefined,
             prefix::coin::regtest::ltc
         };
     }

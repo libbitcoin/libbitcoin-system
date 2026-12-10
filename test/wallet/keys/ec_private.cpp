@@ -160,6 +160,16 @@ BC_AUTO_TEST_CASE(ec_private__stream__valid__round_trips)
     BC_REQUIRE_EQUAL(out.str(), WIF_COMPRESSED);
 }
 
+BC_AUTO_TEST_CASE(ec_private__stream__testnet__round_trips)
+{
+    std::istringstream in{ WIF_COMPRESSED_TESTNET };
+    ec_private instance{};
+    in >> instance;
+    BC_REQUIRE_EQUAL(instance.wif_version(), ec_private::testnet_wif);
+    BC_REQUIRE_EQUAL(instance.payment_version(), ec_private::mainnet_p2kh);
+    BC_REQUIRE_EQUAL(instance.encoded(), WIF_COMPRESSED_TESTNET);
+}
+
 BC_AUTO_TEST_CASE(ec_private__stream__invalid__throws)
 {
     ec_private instance{};

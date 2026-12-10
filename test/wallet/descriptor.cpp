@@ -1131,6 +1131,210 @@ BC_AUTO_TEST_CASE(descriptor__checksum__valid__matches_encoded)
     BC_REQUIRE_EQUAL(instance.encoded(), "pkh(" VECTOR1_M0H "/1/*)#" + instance.checksum());
 }
 
+// sp (bip392, keys of the bip352 "Simple send: two inputs" receiver)
+
+#define SP_SCAN "spscan1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukqyhxfs4kklqm4x58pywtcm2kzqrpxpj6mtt5rzpk2hyzgfhxclnekj2vrpm"
+#define SP_SCAN_TESTNET "tspscan1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukqyhxfs4kklqm4x58pywtcm2kzqrpxpj6mtt5rzpk2hyzgfhxclnek52ph3p"
+#define SP_SPEND "spspend1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukf66kc2h8rg9l0sn5rdzfwtftrj2lm5p06tktue63sufn02s8q3vch3lrh8"
+#define SP_ADDRESS "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv"
+#define SP_ADDRESS_TESTNET "tsp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc3wk4yh"
+#define SP_SCAN_WIF "KwjfjB2gU7NRkcRdgUSfaa83QWAFnfFxvxZK1AfkwSfHCYZnmrM2"
+#define SP_SCAN_WIF_UNCOMPRESSED "5Hw5F5zUXA9Up38r6KTCuvGeFPU25ud1teWXMt8RTP8KAxXvXed"
+#define SP_SPEND_WIF "L2Vi7ZvHp684p4eje5FDfT7bTMeTGoSq4PN1ZCAeTj61x44ie5Qe"
+#define SP_SPEND_KEY "025cc9856d6f8375350e123978daac200c260cb5b5ae83106cab90484dcd8fcf36"
+
+BC_AUTO_TEST_CASE(descriptor__sp__scan_key__watch_only)
+{
+    const descriptor instance{ "sp(" SP_SCAN ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE(!instance.has_private_keys());
+    BC_REQUIRE(!instance.ranged());
+    BC_REQUIRE(!instance.solvable());
+    BC_REQUIRE(instance.scripts(0).empty());
+    BC_REQUIRE(instance.keys(0).empty());
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__scan_key__silent_keys)
+{
+    const descriptor instance{ "sp(" SP_SCAN ")" };
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(instance.silent_keys(scan, spend));
+    BC_REQUIRE_EQUAL(scan, base16_array("0f694e068028a717f8af6b9411f9a133dd3565258714cc226594b34db90c1f2c"));
+    BC_REQUIRE_EQUAL(spend, base16_array(SP_SPEND_KEY));
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__scan_key_origin__valid)
+{
+    const descriptor instance{ "sp([deadbeef/352h/0h/0h]" SP_SCAN ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__spend_key__private)
+{
+    const descriptor instance{ "sp(" SP_SPEND ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.has_private_keys());
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__testnet_scan_key__testnet_address)
+{
+    const descriptor instance{ "sp(" SP_SCAN_TESTNET ")", btc_testnet };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS_TESTNET);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__testnet_scan_key_mainnet__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN_TESTNET ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__secret_public_spend__watch_only)
+{
+    const descriptor instance{ "sp(" SP_SCAN_WIF "," SP_SPEND_KEY ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE(!instance.has_private_keys());
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__secret_secret_spend__private)
+{
+    const descriptor instance{ "sp(" SP_SCAN_WIF "," SP_SPEND_WIF ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE(instance.has_private_keys());
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__extended_keys__derived)
+{
+    const descriptor instance{ "sp([3442193e/0h]" VECTOR1_M0H_PRIVATE "/1h/0,[3442193e/0h]" VECTOR1_M0H "/0)" };
+    const hd_private key{ VECTOR1_M0H_PRIVATE };
+    const auto scan_key = key.derive_private(0x80000001).derive_private(0);
+    const auto spend_key = key.derive_public(0);
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(instance);
+    BC_REQUIRE(!instance.has_private_keys());
+    BC_REQUIRE(instance.silent_keys(scan, spend));
+    BC_REQUIRE_EQUAL(scan, scan_key.secret());
+    BC_REQUIRE_EQUAL(spend, spend_key.point());
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__extended_private_spend__private)
+{
+    BC_REQUIRE(descriptor{ "sp(" VECTOR1_M0H_PRIVATE "/1h/0," VECTOR1_M0H_PRIVATE "/0h/0)" }.has_private_keys());
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__encoded__round_trips)
+{
+    const descriptor instance{ "sp(" SP_SCAN ")" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(descriptor{ instance.encoded() }, instance);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__scan_key_height__expected)
+{
+    const descriptor instance{ "sp(" SP_SCAN ",840000)" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_height(), 840000u);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__secret_public_spend_height__expected)
+{
+    const descriptor instance{ "sp(" SP_SCAN_WIF "," SP_SPEND_KEY ",840000)" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_height(), 840000u);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__no_height__zero)
+{
+    BC_REQUIRE_EQUAL(descriptor{ "sp(" SP_SCAN ")" }.silent_height(), 0u);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__height_overflow__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN ",4294967296)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__height_only__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(840000)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__two_heights__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN ",1,2)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__empty__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp()" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__extended_public__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" VECTOR1_M0H ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__public_scan__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" VECTOR1_M0H "," VECTOR1_M0H_1 ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__two_scan_keys__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN "," SP_SCAN ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__uncompressed_secret__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN_WIF_UNCOMPRESSED "," SP_SPEND_KEY ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__uncompressed_spend__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN_WIF "," GENESIS_KEY ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__wildcard_spend__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN_WIF "," VECTOR1_M0H "/*)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__wildcard_scan__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" VECTOR1_M0H_PRIVATE "/*," SP_SPEND_KEY ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__three_keys__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN_WIF "," SP_SPEND_KEY "," SP_SPEND_KEY ")" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__sh__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sh(sp(" SP_SCAN "))" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__wsh__invalid)
+{
+    BC_REQUIRE(!descriptor{ "wsh(sp(" SP_SCAN "))" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__silent_keys__not_sp__false)
+{
+    const descriptor instance{ "pkh(" GENESIS_KEY ")" };
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!instance.silent_keys(scan, spend));
+    BC_REQUIRE(instance.silent_address().empty());
+}
+
 BC_AUTO_TEST_CASE(descriptor__solvable__invalid__false)
 {
     BC_REQUIRE(!descriptor{}.solvable());

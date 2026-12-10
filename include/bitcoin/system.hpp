@@ -386,6 +386,7 @@
 #include <bitcoin/system/wallet/points_value.hpp>
 #include <bitcoin/system/wallet/script_type.hpp>
 #include <bitcoin/system/wallet/wallet.hpp>
+#include <bitcoin/system/wallet/addresses/address.hpp>
 #include <bitcoin/system/wallet/addresses/bitcoin_uri.hpp>
 #include <bitcoin/system/wallet/addresses/checked.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
