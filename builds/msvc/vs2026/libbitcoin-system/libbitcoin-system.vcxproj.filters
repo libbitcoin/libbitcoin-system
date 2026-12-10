@@ -1047,6 +1047,9 @@
     <ClCompile Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_token.cpp">
       <Filter>src\wallet\keys\parse_encrypted_keys</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\wallet\keys\silent_key.cpp">
+      <Filter>src\wallet\keys</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\message.cpp">
       <Filter>src\wallet</Filter>
     </ClCompile>
@@ -2292,6 +2295,9 @@
       <Filter>include\bitcoin\system\wallet\keys</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\mini_keys.hpp">
+      <Filter>include\bitcoin\system\wallet\keys</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\silent_key.hpp">
       <Filter>include\bitcoin\system\wallet\keys</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\message.hpp">
