@@ -170,11 +170,12 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
         rest = rest.substr(add1(close));
     }
 
-    // An spscan or spspend key, which is a scan secret and spend key [bip392].
+    // A scan or spend key, which is a scan secret and spend key [bip392].
     if (keys == key_set::silent)
     {
         ec_compressed spend{};
-        if (silent_payment::from_scan_key(out.secret, spend, rest, context.sp))
+        if (silent_payment::from_scan_key(out.secret, spend, rest,
+            context.sp_scan))
         {
             out.form = key_form::scan;
             out.point = to_chunk(spend);
@@ -183,7 +184,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
 
         ec_secret secret{};
         if (silent_payment::from_spend_key(out.secret, secret, rest,
-            context.sp) && secret_to_public(spend, secret))
+            context.sp_spend) && secret_to_public(spend, secret))
         {
             out.form = key_form::spend;
             out.point = to_chunk(spend);

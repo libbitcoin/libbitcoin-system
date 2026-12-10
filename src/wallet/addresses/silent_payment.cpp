@@ -263,36 +263,33 @@ bool silent_payment::from_address(ec_compressed& scan_key,
     return verify_point(scan_key) && verify_point(spend_key);
 }
 
-// Keys are bech32m of version zero under the address prefix extended by
-// scan or spend [bip392]. An spscan key is the scan secret then the spend
-// key, an spspend key is the scan secret then the spend secret [bip352].
+// Keys are bech32m of version zero [bip392]. A scan key is the scan secret
+// then the spend key, a spend key is the scan secret then the spend secret.
 static std::string to_key(const data_chunk& program,
-    const std::string& prefix, const std::string& suffix) NOEXCEPT
+    const std::string& prefix) NOEXCEPT
 {
     if (prefix.empty())
         return {};
 
     constexpr uint8_t version{};
     constexpr auto separator = "1";
-    const auto hrp = prefix + suffix;
-    const auto checked = bech32_build_checked(version, program, hrp,
+    const auto checked = bech32_build_checked(version, program, prefix,
         checksum_constant::bech32m);
 
-    return hrp + separator + encode_base32b(checked);
+    return prefix + separator + encode_base32b(checked);
 }
 
 static bool from_key(data_chunk& program, const std::string& text,
-    const std::string& prefix, const std::string& suffix, size_t size) NOEXCEPT
+    const std::string& prefix, size_t size) NOEXCEPT
 {
-    const auto hrp = prefix + suffix;
-    const auto separated = hrp + "1";
+    const auto separated = prefix + "1";
     if (prefix.empty() || !text.starts_with(separated))
         return false;
 
     uint8_t version{};
     base32b_chunk checked{};
     return decode_base32b(checked, text.substr(separated.size())) &&
-        bech32_verify_checked(version, program, hrp, checked,
+        bech32_verify_checked(version, program, prefix, checked,
             checksum_constant::bech32m) && is_zero(version) &&
         program.size() == size;
 }
@@ -300,14 +297,13 @@ static bool from_key(data_chunk& program, const std::string& text,
 std::string silent_payment::to_scan_key(const ec_secret& scan_secret,
     const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT
 {
-    return to_key(to_chunk(splice(scan_secret, spend_key)), prefix, "scan");
+    return to_key(to_chunk(splice(scan_secret, spend_key)), prefix);
 }
 
 std::string silent_payment::to_spend_key(const ec_secret& scan_secret,
     const ec_secret& spend_secret, const std::string& prefix) NOEXCEPT
 {
-    return to_key(to_chunk(splice(scan_secret, spend_secret)), prefix,
-        "spend");
+    return to_key(to_chunk(splice(scan_secret, spend_secret)), prefix);
 }
 
 bool silent_payment::from_scan_key(ec_secret& scan_secret,
@@ -315,8 +311,7 @@ bool silent_payment::from_scan_key(ec_secret& scan_secret,
     const std::string& prefix) NOEXCEPT
 {
     data_chunk program{};
-    if (!from_key(program, text, prefix, "scan",
-        ec_secret_size + ec_compressed_size))
+    if (!from_key(program, text, prefix, ec_secret_size + ec_compressed_size))
         return false;
 
     const auto split = std::next(program.cbegin(), ec_secret_size);
@@ -330,7 +325,7 @@ bool silent_payment::from_spend_key(ec_secret& scan_secret,
     const std::string& prefix) NOEXCEPT
 {
     data_chunk program{};
-    if (!from_key(program, text, prefix, "spend", two * ec_secret_size))
+    if (!from_key(program, text, prefix, two * ec_secret_size))
         return false;
 
     const auto split = std::next(program.cbegin(), ec_secret_size);
