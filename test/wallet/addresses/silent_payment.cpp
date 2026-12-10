@@ -989,6 +989,121 @@ BC_AUTO_TEST_CASE(silent_payment__to_address__mainnet__expected)
     BC_REQUIRE_EQUAL(address, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv");
 }
 
+// bip392 keys of the bip352 "Simple send: two inputs" receiver key material.
+constexpr char bip392_scan_secret[] = "0f694e068028a717f8af6b9411f9a133dd3565258714cc226594b34db90c1f2c";
+constexpr char bip392_spend_secret[] = "9d6ad855ce3417ef84e836892e5a56392bfba05fa5d97ccea30e266f540e08b3";
+constexpr char bip392_spend_key[] = "025cc9856d6f8375350e123978daac200c260cb5b5ae83106cab90484dcd8fcf36";
+constexpr auto bip392_spscan = "spscan1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukqyhxfs4kklqm4x58pywtcm2kzqrpxpj6mtt5rzpk2hyzgfhxclnekj2vrpm";
+constexpr auto bip392_tspscan = "tspscan1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukqyhxfs4kklqm4x58pywtcm2kzqrpxpj6mtt5rzpk2hyzgfhxclnek52ph3p";
+constexpr auto bip392_spspend = "spspend1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukf66kc2h8rg9l0sn5rdzfwtftrj2lm5p06tktue63sufn02s8q3vch3lrh8";
+constexpr auto bip392_tspspend = "tspspend1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukf66kc2h8rg9l0sn5rdzfwtftrj2lm5p06tktue63sufn02s8q3vchtf2hm";
+
+BC_AUTO_TEST_CASE(silent_payment__to_scan_key__mainnet__expected)
+{
+    const auto scan = base16_array(bip392_scan_secret);
+    const auto spend = base16_array(bip392_spend_key);
+    BC_REQUIRE_EQUAL(silent_payment::to_scan_key(scan, spend, system::wallet::prefix::sp::main::btc), bip392_spscan);
+}
+
+BC_AUTO_TEST_CASE(silent_payment__to_scan_key__testnet__expected)
+{
+    const auto scan = base16_array(bip392_scan_secret);
+    const auto spend = base16_array(bip392_spend_key);
+    BC_REQUIRE_EQUAL(silent_payment::to_scan_key(scan, spend, system::wallet::prefix::sp::test::btc), bip392_tspscan);
+}
+
+BC_AUTO_TEST_CASE(silent_payment__to_scan_key__undefined_prefix__empty)
+{
+    const auto scan = base16_array(bip392_scan_secret);
+    const auto spend = base16_array(bip392_spend_key);
+    BC_REQUIRE(silent_payment::to_scan_key(scan, spend, system::wallet::prefix::sp::undefined).empty());
+}
+
+BC_AUTO_TEST_CASE(silent_payment__to_spend_key__mainnet__expected)
+{
+    const auto scan = base16_array(bip392_scan_secret);
+    const auto spend = base16_array(bip392_spend_secret);
+    BC_REQUIRE_EQUAL(silent_payment::to_spend_key(scan, spend, system::wallet::prefix::sp::main::btc), bip392_spspend);
+}
+
+BC_AUTO_TEST_CASE(silent_payment__to_spend_key__testnet__expected)
+{
+    const auto scan = base16_array(bip392_scan_secret);
+    const auto spend = base16_array(bip392_spend_secret);
+    BC_REQUIRE_EQUAL(silent_payment::to_spend_key(scan, spend, system::wallet::prefix::sp::test::btc), bip392_tspspend);
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__mainnet__expected)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(silent_payment::from_scan_key(scan, spend, bip392_spscan, system::wallet::prefix::sp::main::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(bip392_scan_secret));
+    BC_REQUIRE_EQUAL(spend, base16_array(bip392_spend_key));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__testnet__expected)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(silent_payment::from_scan_key(scan, spend, bip392_tspscan, system::wallet::prefix::sp::test::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(bip392_scan_secret));
+    BC_REQUIRE_EQUAL(spend, base16_array(bip392_spend_key));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__other_network__false)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_scan_key(scan, spend, bip392_tspscan, system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__spend_key__false)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_scan_key(scan, spend, bip392_spspend, system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__invalid_checksum__false)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_scan_key(scan, spend, "spscan1qpa55up5q9zn30790dw2pr7dpx0wn2ef9su2vcgn9jje5mwgvrukqyhxfs4kklqm4x58pywtcm2kzqrpxpj6mtt5rzpk2hyzgfhxclnekj2vrpq", system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_scan_key__address__false)
+{
+    ec_secret scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_scan_key(scan, spend, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv", system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_spend_key__mainnet__expected)
+{
+    ec_secret scan{};
+    ec_secret spend{};
+    BC_REQUIRE(silent_payment::from_spend_key(scan, spend, bip392_spspend, system::wallet::prefix::sp::main::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(bip392_scan_secret));
+    BC_REQUIRE_EQUAL(spend, base16_array(bip392_spend_secret));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_spend_key__testnet__expected)
+{
+    ec_secret scan{};
+    ec_secret spend{};
+    BC_REQUIRE(silent_payment::from_spend_key(scan, spend, bip392_tspspend, system::wallet::prefix::sp::test::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(bip392_scan_secret));
+    BC_REQUIRE_EQUAL(spend, base16_array(bip392_spend_secret));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_spend_key__scan_key__false)
+{
+    ec_secret scan{};
+    ec_secret spend{};
+    BC_REQUIRE(!silent_payment::from_spend_key(scan, spend, bip392_spscan, system::wallet::prefix::sp::main::btc));
+}
+
 // collect
 // ----------------------------------------------------------------------------
 
