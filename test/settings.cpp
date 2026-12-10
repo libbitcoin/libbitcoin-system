@@ -374,6 +374,97 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5_context__expected)
 // methods
 // ----------------------------------------------------------------------------
 
+BC_AUTO_TEST_CASE(settings__prefix__default_context__expected)
+{
+    const settings instance{};
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::main.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::main.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::main.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::main.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "bc");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "sp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "spscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "spspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__mainnet_context__expected)
+{
+    const settings instance{ chain::selection::mainnet };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::main.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::main.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::main.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::main.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "bc");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "sp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "spscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "spspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__testnet3_context__expected)
+{
+    const settings instance{ chain::selection::testnet3 };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::test.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::test.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::test.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::test.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "tb");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__testnet4_context__expected)
+{
+    const settings instance{ chain::selection::testnet4 };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::test.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::test.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::test.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::test.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "tb");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__regtest_context__expected)
+{
+    const settings instance{ chain::selection::regtest };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::regtest.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::regtest.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::regtest.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::regtest.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "bcrt");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__signet_context__expected)
+{
+    const settings instance{ chain::selection::signet };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::test.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::test.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::test.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::test.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "tb");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__testnet5_context__expected)
+{
+    const settings instance{ chain::selection::testnet5 };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::btc::test.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::btc::test.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::btc::test.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::btc::test.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "tb");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
 BC_AUTO_TEST_CASE(settings__initial_block_subsidy_bitcoin__set_double_value__max_money_doubled)
 {
     settings configuration(chain::selection::mainnet);

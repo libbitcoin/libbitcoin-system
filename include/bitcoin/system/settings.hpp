@@ -24,6 +24,7 @@
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/forks.hpp>
+#include <bitcoin/system/wallet/context.hpp>
 
 namespace libbitcoin {
 namespace system {
@@ -134,6 +135,13 @@ public:
 
     /// The minimum work for any branch to be considered valid.
     config::hash256 minimum_work{};
+
+    /// Prefixes.
+    /// -----------------------------------------------------------------------
+    /// These are not used by the system library.
+
+    /// Key and address prefixes.
+    wallet::context prefix{ wallet::ctx::btc::main };
 };
 
 } // namespace system
