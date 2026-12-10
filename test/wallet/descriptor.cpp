@@ -1235,6 +1235,42 @@ BC_AUTO_TEST_CASE(descriptor__sp__encoded__round_trips)
     BC_REQUIRE_EQUAL(descriptor{ instance.encoded() }, instance);
 }
 
+BC_AUTO_TEST_CASE(descriptor__sp__scan_key_height__expected)
+{
+    const descriptor instance{ "sp(" SP_SCAN ",840000)" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_height(), 840000u);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__secret_public_spend_height__expected)
+{
+    const descriptor instance{ "sp(" SP_SCAN_WIF "," SP_SPEND_KEY ",840000)" };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.silent_height(), 840000u);
+    BC_REQUIRE_EQUAL(instance.silent_address(), SP_ADDRESS);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__no_height__zero)
+{
+    BC_REQUIRE_EQUAL(descriptor{ "sp(" SP_SCAN ")" }.silent_height(), 0u);
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__height_overflow__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN ",4294967296)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__height_only__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(840000)" });
+}
+
+BC_AUTO_TEST_CASE(descriptor__sp__two_heights__invalid)
+{
+    BC_REQUIRE(!descriptor{ "sp(" SP_SCAN ",1,2)" });
+}
+
 BC_AUTO_TEST_CASE(descriptor__sp__empty__invalid)
 {
     BC_REQUIRE(!descriptor{ "sp()" });

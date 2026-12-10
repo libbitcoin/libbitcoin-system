@@ -38,8 +38,10 @@ namespace wallet {
 /// addr also accepts an output script hash (base16, as encode_hash), which
 /// has keys but no scripts. sp is the bip392 (draft) silent payment
 /// descriptor, github.com/bitcoin/bips/blob/master/bip-0392.mediawiki, as
-/// sp(spscan or spspend key) or sp(scan key, spend key), top level only. Its
-/// outputs depend on sender inputs [bip352], so it has no scripts or keys.
+/// sp(spscan or spspend key) or sp(scan key, spend key), top level only, each
+/// optionally followed by the decimal block height from which to scan (an
+/// extension of the draft). Its outputs depend on sender inputs [bip352], so it
+/// has no scripts or keys.
 class BC_API descriptor
 {
 public:
@@ -108,6 +110,9 @@ public:
     /// The silent payment address of an sp expression (empty otherwise).
     std::string silent_address() const NOEXCEPT;
 
+    /// The block height from which to scan an sp expression (zero if none).
+    size_t silent_height() const NOEXCEPT;
+
 protected:
     enum class function : uint8_t
     {
@@ -160,6 +165,7 @@ protected:
         std::optional<hash_digest> key{};
         ec_secret scan{};
         ec_compressed spend{};
+        uint32_t height{};
         bool spendable{};
         std::string prefix{};
         std::shared_ptr<node> child{};

@@ -545,8 +545,16 @@ bool descriptor::parse(node& out, const std::string& body,
         case function::sp:
         {
             // sp(spscan or spspend key) or sp(private scan key, spend key),
-            // single compressed keys only [bip392].
-            const auto parts = split(inner, ",", false, false);
+            // single compressed keys only [bip392], then an optional height.
+            auto parts = split(inner, ",", false, false);
+            if (parts.size() > one && is_ascii_numeric(parts.back()))
+            {
+                if (!deserialize(out.height, parts.back()))
+                    return false;
+
+                parts.pop_back();
+            }
+
             data_chunk spend{};
             if (parts.size() == one)
             {
@@ -1051,6 +1059,11 @@ bool descriptor::silent_keys(ec_secret& scan_secret,
     scan_secret = tree_.scan;
     spend_key = tree_.spend;
     return true;
+}
+
+size_t descriptor::silent_height() const NOEXCEPT
+{
+    return valid_ && tree_.type == function::sp ? tree_.height : zero;
 }
 
 std::string descriptor::silent_address() const NOEXCEPT
