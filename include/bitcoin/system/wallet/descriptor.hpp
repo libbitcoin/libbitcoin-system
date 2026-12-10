@@ -23,6 +23,7 @@
 #include <bitcoin/system/chain/chain.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/wallet/addresses/silent_payment.hpp>
 #include <bitcoin/system/wallet/context.hpp>
 #include <bitcoin/system/wallet/keys/hd_private.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
@@ -35,7 +36,10 @@ namespace wallet {
 /// bip380 output script descriptor. Script function set is pk, pkh, wpkh, sh,
 /// wsh, multi, sortedmulti, multi_a, sortedmulti_a, combo, tr, addr and raw.
 /// addr also accepts an output script hash (base16, as encode_hash), which
-/// has keys but no scripts.
+/// has keys but no scripts. sp is the bip392 (draft) silent payment
+/// descriptor, github.com/bitcoin/bips/blob/master/bip-0392.mediawiki, as
+/// sp(spscan or spspend key) or sp(scan key, spend key), top level only. Its
+/// outputs depend on sender inputs [bip352], so it has no scripts or keys.
 class BC_API descriptor
 {
 public:
@@ -77,7 +81,8 @@ public:
     /// The expression contains a wildcard key path element.
     bool ranged() const NOEXCEPT;
 
-    /// The expression contains private key material.
+    /// The expression contains private spending key material (a silent
+    /// payment scan secret is not spending key material).
     bool has_private_keys() const NOEXCEPT;
 
     /// All contained scripts can be derived from key material.
@@ -96,16 +101,23 @@ public:
     /// addr script hash).
     hashes keys(uint32_t index) const NOEXCEPT;
 
+    /// The silent payment scan secret and spend key of an sp expression.
+    bool silent_keys(ec_secret& scan_secret,
+        ec_compressed& spend_key) const NOEXCEPT;
+
+    /// The silent payment address of an sp expression (empty otherwise).
+    std::string silent_address() const NOEXCEPT;
+
 protected:
     enum class function : uint8_t
     {
         pk, pkh, wpkh, sh, wsh, multi, sortedmulti, multi_a, sortedmulti_a,
-        combo, tr, addr, raw, branch, invalid
+        combo, tr, addr, raw, sp, branch, invalid
     };
 
     enum class key_form : uint8_t
     {
-        point, extended_public, extended_private, secret, invalid
+        point, extended_public, extended_private, secret, scan, spend, invalid
     };
 
     /// The level of an expression, which limits what it may contain.
@@ -114,10 +126,11 @@ protected:
         top, sh, wsh, tr
     };
 
-    /// The public key encodings that a key expression may produce.
+    /// The public key encodings that a key expression may produce (silent
+    /// is the bip392 spscan and spspend key encodings only).
     enum class key_set : uint8_t
     {
-        any, compressed, xonly
+        any, compressed, xonly, silent
     };
 
     /// A parsed key expression.
@@ -126,6 +139,7 @@ protected:
         key_form form{ key_form::invalid };
         std::optional<psbt::key_origin> origin{};
         data_chunk point{};
+        ec_secret secret{};
         hd_public extended_public{};
         hd_private extended_private{};
         std_vector<uint32_t> path{};
@@ -134,6 +148,7 @@ protected:
 
         bool derive(data_chunk& out, uint32_t index) const NOEXCEPT;
         bool derive(psbt::derivation& out, uint32_t index) const NOEXCEPT;
+        bool derive(ec_secret& out) const NOEXCEPT;
     };
 
     struct node
@@ -143,6 +158,10 @@ protected:
         std_vector<key_expression> keys{};
         chain::script script{};
         std::optional<hash_digest> key{};
+        ec_secret scan{};
+        ec_compressed spend{};
+        bool spendable{};
+        std::string prefix{};
         std::shared_ptr<node> child{};
         std::shared_ptr<node> sibling{};
     };

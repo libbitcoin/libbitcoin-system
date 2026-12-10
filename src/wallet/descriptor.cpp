@@ -28,6 +28,7 @@
 #include <bitcoin/system/serial/serial.hpp>
 #include <bitcoin/system/unicode/unicode.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
+#include <bitcoin/system/wallet/addresses/silent_payment.hpp>
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/keys/ec_private.hpp>
 #include <bitcoin/system/wallet/keys/ec_public.hpp>
@@ -169,6 +170,29 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
         rest = rest.substr(add1(close));
     }
 
+    // An spscan or spspend key, which is a scan secret and spend key [bip392].
+    if (keys == key_set::silent)
+    {
+        ec_compressed spend{};
+        if (silent_payment::from_scan_key(out.secret, spend, rest, context.sp))
+        {
+            out.form = key_form::scan;
+            out.point = to_chunk(spend);
+            return true;
+        }
+
+        ec_secret secret{};
+        if (silent_payment::from_spend_key(out.secret, secret, rest,
+            context.sp) && secret_to_public(spend, secret))
+        {
+            out.form = key_form::spend;
+            out.point = to_chunk(spend);
+            return true;
+        }
+
+        return false;
+    }
+
     // A hexadecimal public key, x-only under tr (no path).
     constexpr auto xonly_length = ec_xonly_size * two;
     if (!rest.empty() && (rest.front() == '0' || rest.front() == '4' ||
@@ -214,6 +238,7 @@ bool descriptor::parse_key(key_expression& out, const std::string& text,
 
         out.form = key_form::secret;
         out.point = std::move(point);
+        out.secret = secret.secret();
         return true;
     }
 
@@ -274,6 +299,40 @@ bool descriptor::key_expression::derive(data_chunk& out,
                 return false;
 
             out = to_chunk(key.point());
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+bool descriptor::key_expression::derive(ec_secret& out) const NOEXCEPT
+{
+    switch (form)
+    {
+        case key_form::secret:
+        {
+            out = secret;
+            return true;
+        }
+        case key_form::extended_private:
+        {
+            if (wildcard)
+                return false;
+
+            auto key = extended_private;
+            for (const auto& element: path)
+            {
+                if (!key)
+                    return false;
+
+                key = key.derive_private(element);
+            }
+
+            if (!key)
+                return false;
+
+            out = key.secret();
             return true;
         }
         default:
@@ -384,7 +443,8 @@ bool descriptor::parse(node& out, const std::string& body,
         { "combo", function::combo },
         { "tr", function::tr },
         { "addr", function::addr },
-        { "raw", function::raw }
+        { "raw", function::raw },
+        { "sp", function::sp }
     };
 
     const auto entry = functions.find(name);
@@ -481,6 +541,48 @@ bool descriptor::parse(node& out, const std::string& body,
 
             out.script = { raw, false };
             return out.script.is_valid();
+        }
+        case function::sp:
+        {
+            // sp(spscan or spspend key) or sp(private scan key, spend key),
+            // single compressed keys only [bip392].
+            const auto parts = split(inner, ",", false, false);
+            data_chunk spend{};
+            if (parts.size() == one)
+            {
+                key_expression key{};
+                if (!parse_key(key, parts.front(), context, key_set::silent))
+                    return false;
+
+                out.scan = key.secret;
+                out.spendable = key.form == key_form::spend;
+                spend = key.point;
+            }
+            else if (parts.size() == two)
+            {
+                key_expression scan{};
+                key_expression key{};
+                if (!parse_key(scan, parts.front(), context,
+                        key_set::compressed) || !scan.derive(out.scan) ||
+                    !parse_key(key, parts.back(), context,
+                        key_set::compressed) || key.wildcard ||
+                    !key.derive(spend, zero))
+                    return false;
+
+                out.spendable = key.form == key_form::secret ||
+                    key.form == key_form::extended_private;
+            }
+            else
+            {
+                return false;
+            }
+
+            if (spend.size() != ec_compressed_size || context.sp.empty())
+                return false;
+
+            std::copy(spend.cbegin(), spend.cend(), out.spend.begin());
+            out.prefix = context.sp;
+            return true;
         }
         default:
         {
@@ -886,6 +988,9 @@ bool descriptor::has_private_keys() const NOEXCEPT
 {
     return any_node(tree_, [](const node& tree) NOEXCEPT
     {
+        if (tree.spendable)
+            return true;
+
         for (const auto& key: tree.keys)
             if (key.form == key_form::extended_private ||
                 key.form == key_form::secret)
@@ -899,7 +1004,8 @@ bool descriptor::solvable() const NOEXCEPT
 {
     return valid_ && !any_node(tree_, [](const node& tree) NOEXCEPT
     {
-        return tree.type == function::addr || tree.type == function::raw;
+        return tree.type == function::addr || tree.type == function::raw ||
+            tree.type == function::sp;
     });
 }
 
@@ -934,6 +1040,29 @@ hashes descriptor::keys(uint32_t index) const NOEXCEPT
         out.push_back(script.hash());
 
     return out;
+}
+
+bool descriptor::silent_keys(ec_secret& scan_secret,
+    ec_compressed& spend_key) const NOEXCEPT
+{
+    if (!valid_ || tree_.type != function::sp)
+        return false;
+
+    scan_secret = tree_.scan;
+    spend_key = tree_.spend;
+    return true;
+}
+
+std::string descriptor::silent_address() const NOEXCEPT
+{
+    ec_secret scan_secret{};
+    ec_compressed spend_key{};
+    ec_compressed scan_key{};
+    if (!silent_keys(scan_secret, spend_key) ||
+        !secret_to_public(scan_key, scan_secret))
+        return {};
+
+    return silent_payment::to_address(scan_key, spend_key, tree_.prefix);
 }
 
 BC_POP_WARNING()

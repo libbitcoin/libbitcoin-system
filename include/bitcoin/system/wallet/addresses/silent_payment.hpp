@@ -128,6 +128,26 @@ public:
     static std::string to_address(const ec_compressed& scan_key,
         const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT;
 
+    /// The bip392 spscan key of the scan secret and spend key under the
+    /// address prefix (sp yields spscan, tsp yields tspscan).
+    static std::string to_scan_key(const ec_secret& scan_secret,
+        const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT;
+
+    /// The bip392 spspend key of the scan and spend secrets under the
+    /// address prefix (sp yields spspend, tsp yields tspspend).
+    static std::string to_spend_key(const ec_secret& scan_secret,
+        const ec_secret& spend_secret, const std::string& prefix) NOEXCEPT;
+
+    /// Decode a bip392 spscan key under the address prefix.
+    static bool from_scan_key(ec_secret& scan_secret,
+        ec_compressed& spend_key, const std::string& text,
+        const std::string& prefix) NOEXCEPT;
+
+    /// Decode a bip392 spspend key under the address prefix.
+    static bool from_spend_key(ec_secret& scan_secret,
+        ec_secret& spend_secret, const std::string& text,
+        const std::string& prefix) NOEXCEPT;
+
     /// Scanner for the given scan secret, spend key and labels.
     silent_payment(const ec_secret& scan_secret,
         const ec_compressed& spend_key,
