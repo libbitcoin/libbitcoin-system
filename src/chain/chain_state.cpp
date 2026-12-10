@@ -737,6 +737,22 @@ chain_state::map chain_state::get_map(size_t height,
     return map;
 }
 
+chain_state::map chain_state::get_timestamp_map(size_t height,
+    const system::settings& settings) NOEXCEPT
+{
+    map map{};
+    map.timestamp_retarget = map::unrequested;
+
+    // Genesis has no preceding block data.
+    if (is_zero(height))
+        return map;
+
+    // The height bound of the median time past function.
+    map.timestamp.high = sub1(height);
+    map.timestamp.count = timestamp_count(height, settings.forks);
+    return map;
+}
+
 // Consensus defines median time using modulo 2 element selection.
 // Differs from arithmetic median, which averages two middle values.
 uint32_t chain_state::median(const timestamps& times) NOEXCEPT

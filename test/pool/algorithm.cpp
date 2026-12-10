@@ -2573,10 +2573,22 @@ BC_AUTO_TEST_CASE(pool_algorithm__estimate__low_arrivals_fill_open_block__above_
     BC_REQUIRE_EQUAL(accessor::estimate(projection, 2, 200, 1, low_arrivals), 51u);
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__estimate__high_arrivals_fill_open_block__above_first_block)
+BC_AUTO_TEST_CASE(pool_algorithm__estimate__high_arrivals_fill_both_blocks__above_arrivals)
 {
     const auto projection = projection_of(2);
-    BC_REQUIRE_EQUAL(accessor::estimate(projection, 2, 200, 1, high_arrivals), 401u);
+    BC_REQUIRE_EQUAL(accessor::estimate(projection, 2, 200, 1, high_arrivals), 501u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__estimate__low_arrivals_join_first_block__above_lowest_take)
+{
+    const auto projection = projection_of(2);
+    BC_REQUIRE_EQUAL(accessor::estimate(projection, 1, 200, 1, low_arrivals), 401u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__estimate__high_arrivals_join_first_block__above_arrivals)
+{
+    const auto projection = projection_of(2);
+    BC_REQUIRE_EQUAL(accessor::estimate(projection, 1, 200, 1, high_arrivals), 501u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__estimate__no_space__maximum)

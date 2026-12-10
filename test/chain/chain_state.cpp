@@ -820,6 +820,35 @@ BC_AUTO_TEST_CASE(chain_state__get_map__retarget_height__expected)
     BC_REQUIRE_EQUAL(next.timestamp_retarget, interval);
 }
 
+BC_AUTO_TEST_CASE(chain_state__get_timestamp_map__genesis__no_timestamps)
+{
+    const settings settings(selection::mainnet);
+    const auto map = chain_state::get_timestamp_map(0, settings);
+    BC_REQUIRE_EQUAL(map.timestamp.count, 0u);
+    BC_REQUIRE_EQUAL(map.timestamp_retarget, chain_state::map::unrequested);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_timestamp_map__mainnet_height__timestamps_only)
+{
+    const settings settings(selection::mainnet);
+    const auto map = chain_state::get_timestamp_map(1000, settings);
+    const auto full = chain_state::get_map(1000, settings);
+    BC_REQUIRE_EQUAL(map.timestamp.high, full.timestamp.high);
+    BC_REQUIRE_EQUAL(map.timestamp.count, full.timestamp.count);
+    BC_REQUIRE_EQUAL(map.bits.count, 0u);
+    BC_REQUIRE_EQUAL(map.version.count, 0u);
+    BC_REQUIRE_EQUAL(map.timestamp_retarget, chain_state::map::unrequested);
+    BC_REQUIRE_EQUAL(map.signals[0].high, chain_state::map::unrequested);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_timestamp_map__below_median_time_past_interval__height_count)
+{
+    const settings settings(selection::mainnet);
+    const auto map = chain_state::get_timestamp_map(5, settings);
+    BC_REQUIRE_EQUAL(map.timestamp.high, 4u);
+    BC_REQUIRE_EQUAL(map.timestamp.count, 5u);
+}
+
 BC_AUTO_TEST_CASE(chain_state__get_map__bip9_disabled__unrequested)
 {
     settings settings(selection::mainnet);
