@@ -76,6 +76,22 @@ BC_AUTO_TEST_CASE(silent_address__construct__keys__expected_encoding)
     BC_REQUIRE(!(instance == silent_address{ TESTNET_SILENT }));
 }
 
+BC_AUTO_TEST_CASE(silent_address__construct__keys_invalid_prefix__invalid)
+{
+    const auto scan = base16_array(SCAN_KEY);
+    const auto spend = base16_array(SPEND_KEY);
+    BC_REQUIRE(!silent_address(scan, spend, ""));
+    BC_REQUIRE(!silent_address(scan, spend, "bC"));
+    BC_REQUIRE(!silent_address(scan, spend, "s p"));
+}
+
+BC_AUTO_TEST_CASE(silent_address__construct__invalid_key__invalid)
+{
+    const auto spend = base16_array(SPEND_KEY);
+    BC_REQUIRE(!silent_address(ec_compressed{}, spend, "sp"));
+    BC_REQUIRE(!silent_address(spend, ec_compressed{}, "sp"));
+}
+
 BC_AUTO_TEST_CASE(silent_address__stream__round_trip__expected)
 {
     silent_address instance{};

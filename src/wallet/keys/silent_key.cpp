@@ -22,6 +22,7 @@
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/wallet/addresses/silent_address.hpp>
 #include <bitcoin/system/wallet/addresses/silent_payment.hpp>
+#include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/context.hpp>
 
 namespace libbitcoin {
@@ -55,19 +56,32 @@ silent_key::silent_key(const std::string& key) NOEXCEPT
 
 silent_key::silent_key(const ec_secret& scan_secret,
     const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT
-  : prefix_(prefix), scan_secret_(scan_secret), spend_key_(spend_key)
 {
+    if (witness_address::parse_prefix(prefix) !=
+        witness_address::parse_result::valid ||
+        !verify_secret(scan_secret) || !verify_point(spend_key))
+        return;
+
+    prefix_ = prefix;
+    scan_secret_ = scan_secret;
+    spend_key_ = spend_key;
 }
 
 silent_key::silent_key(const ec_secret& scan_secret,
     const ec_secret& spend_secret, const std::string& prefix) NOEXCEPT
-  : scan_secret_(scan_secret), spend_secret_(spend_secret)
 {
-    if (secret_to_public(spend_key_, spend_secret_))
-    {
-        prefix_ = prefix;
-        spend_ = true;
-    }
+    ec_compressed spend_key{};
+    if (witness_address::parse_prefix(prefix) !=
+        witness_address::parse_result::valid ||
+        !verify_secret(scan_secret) ||
+        !secret_to_public(spend_key, spend_secret))
+        return;
+
+    prefix_ = prefix;
+    scan_secret_ = scan_secret;
+    spend_key_ = spend_key;
+    spend_secret_ = spend_secret;
+    spend_ = true;
 }
 
 // Operators.

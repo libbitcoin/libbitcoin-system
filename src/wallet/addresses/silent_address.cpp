@@ -21,6 +21,7 @@
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/wallet/addresses/silent_payment.hpp>
+#include <bitcoin/system/wallet/addresses/witness_address.hpp>
 
 namespace libbitcoin {
 namespace system {
@@ -43,8 +44,15 @@ silent_address::silent_address(const std::string& address) NOEXCEPT
 
 silent_address::silent_address(const ec_compressed& scan_key,
     const ec_compressed& spend_key, const std::string& prefix) NOEXCEPT
-  : prefix_(prefix), scan_key_(scan_key), spend_key_(spend_key)
 {
+    if (witness_address::parse_prefix(prefix) !=
+        witness_address::parse_result::valid ||
+        !verify_point(scan_key) || !verify_point(spend_key))
+        return;
+
+    prefix_ = prefix;
+    scan_key_ = scan_key;
+    spend_key_ = spend_key;
 }
 
 // Operators.

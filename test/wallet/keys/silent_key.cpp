@@ -80,6 +80,27 @@ BC_AUTO_TEST_CASE(silent_key__construct__secrets__expected_encodings)
     BC_REQUIRE(!(silent_key{ SPSCAN } == silent_key{ SPSPEND }));
 }
 
+BC_AUTO_TEST_CASE(silent_key__construct__secrets_invalid_prefix__invalid)
+{
+    const auto scan = base16_array(SCAN_SECRET);
+    const auto spend = base16_array(SPEND_SECRET);
+    const auto key = base16_array(SPEND_KEY);
+    BC_REQUIRE(!silent_key(scan, key, ""));
+    BC_REQUIRE(!silent_key(scan, key, "spScan"));
+    BC_REQUIRE(!silent_key(scan, spend, ""));
+    BC_REQUIRE(!silent_key(scan, spend, "spSpend"));
+}
+
+BC_AUTO_TEST_CASE(silent_key__construct__invalid_secrets__invalid)
+{
+    const auto scan = base16_array(SCAN_SECRET);
+    const auto key = base16_array(SPEND_KEY);
+    BC_REQUIRE(!silent_key(ec_secret{}, key, "spscan"));
+    BC_REQUIRE(!silent_key(scan, ec_compressed{}, "spscan"));
+    BC_REQUIRE(!silent_key(ec_secret{}, scan, "spspend"));
+    BC_REQUIRE(!silent_key(scan, ec_secret{}, "spspend"));
+}
+
 BC_AUTO_TEST_CASE(silent_key__matches__context__by_kind)
 {
     BC_REQUIRE(silent_key{ SPSCAN }.matches(ctx::btc::main));
