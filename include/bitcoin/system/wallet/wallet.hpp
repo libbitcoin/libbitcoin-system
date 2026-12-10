@@ -20,6 +20,7 @@
 #define LIBBITCOIN_SYSTEM_WALLET_WALLET_HPP
 
 #include <bitcoin/system/wallet/account.hpp>
+#include <bitcoin/system/wallet/addresses/address.hpp>
 #include <bitcoin/system/wallet/addresses/bitcoin_uri.hpp>
 #include <bitcoin/system/wallet/addresses/checked.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>

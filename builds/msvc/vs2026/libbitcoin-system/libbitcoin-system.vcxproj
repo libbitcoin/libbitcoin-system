@@ -343,7 +343,9 @@
     <ClCompile Include="..\..\..\..\src\hash\crc32.cpp" />
     <ClCompile Include="..\..\..\..\src\hash\muhash.cpp" />
     <ClCompile Include="..\..\..\..\src\hash\siphash.cpp" />
-    <ClCompile Include="..\..\..\..\src\ip\address.cpp" />
+    <ClCompile Include="..\..\..\..\src\ip\address.cpp">
+      <ObjectFileName>$(IntDir)src_ip_address.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\ip\endpoint.cpp">
       <ObjectFileName>$(IntDir)src_ip_endpoint.obj</ObjectFileName>
     </ClCompile>
@@ -402,6 +404,9 @@
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_ostream.cpp" />
     <ClCompile Include="..\..\..\..\src\unicode\utf8_everywhere\unicode_streambuf.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\account.cpp" />
+    <ClCompile Include="..\..\..\..\src\wallet\addresses\address.cpp">
+      <ObjectFileName>$(IntDir)src_wallet_addresses_address.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\addresses\bitcoin_uri.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\payment_address.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\png.cpp" />
@@ -846,6 +851,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\settings.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\unit_test\unit_test.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\account.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\address.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\bitcoin_uri.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\checked.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\payment_address.hpp" />
