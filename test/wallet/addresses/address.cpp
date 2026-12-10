@@ -107,20 +107,18 @@ BC_AUTO_TEST_CASE(address__output_script__unmatched_or_silent__empty)
     BC_REQUIRE(address{ SILENT }.output_script(ctx::btc::main).ops().empty());
 }
 
-BC_AUTO_TEST_CASE(address__silent_keys__silent__expected)
+BC_AUTO_TEST_CASE(address__silent__silent__expected)
 {
-    ec_compressed scan{};
-    ec_compressed spend{};
-    BC_REQUIRE(address{ SILENT }.silent_keys(scan, spend));
-    BC_REQUIRE_EQUAL(encode_base16(scan), SCAN_KEY);
-    BC_REQUIRE_EQUAL(encode_base16(spend), SPEND_KEY);
+    const auto silent = address{ SILENT }.silent();
+    BC_REQUIRE(silent);
+    BC_REQUIRE_EQUAL(silent.prefix(), "sp");
+    BC_REQUIRE_EQUAL(encode_base16(silent.scan_key()), SCAN_KEY);
+    BC_REQUIRE_EQUAL(encode_base16(silent.spend_key()), SPEND_KEY);
 }
 
-BC_AUTO_TEST_CASE(address__silent_keys__not_silent__false)
+BC_AUTO_TEST_CASE(address__silent__not_silent__invalid)
 {
-    ec_compressed scan{};
-    ec_compressed spend{};
-    BC_REQUIRE(!address{ P2KH }.silent_keys(scan, spend));
+    BC_REQUIRE(!address{ P2KH }.silent());
 }
 
 BC_AUTO_TEST_CASE(address__stream__round_trip__expected)

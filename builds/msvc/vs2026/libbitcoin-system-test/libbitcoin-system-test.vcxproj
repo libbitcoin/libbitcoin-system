@@ -547,6 +547,7 @@
     <ClCompile Include="..\..\..\..\test\wallet\addresses\qr_code.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\qr_encoder.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\qr_matrix.cpp" />
+    <ClCompile Include="..\..\..\..\test\wallet\addresses\silent_address.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\silent_payment.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\tiff.cpp" />
     <ClCompile Include="..\..\..\..\test\wallet\addresses\uri.cpp" />
