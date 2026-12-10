@@ -31,9 +31,6 @@ class accessor
   : public silent_payment
 {
 public:
-    using silent_payment::input_hash;
-    using silent_payment::shared_tweak;
-    using silent_payment::label_tweak;
     using silent_payment::find_output;
 };
 
@@ -946,7 +943,7 @@ BC_AUTO_TEST_CASE(silent_payment__label_tweak__zero_label__nonzero)
 {
     const auto scan = base16_array("0f694e068028a717f8af6b9411f9a133dd3565258714cc226594b34db90c1f2c");
     ec_secret tweak{};
-    BC_REQUIRE(accessor::label_tweak(tweak, scan, 0u));
+    BC_REQUIRE(silent_payment::label_tweak(tweak, scan, 0u));
     BC_REQUIRE(tweak != ec_secret{});
 }
 
@@ -955,9 +952,39 @@ BC_AUTO_TEST_CASE(silent_payment__shared_tweak__distinct_k__distinct)
     const auto shared = base16_array("024ac253c216532e961988e2a8ce266a447c894c781e52ef6cee902361db960004");
     ec_secret first{};
     ec_secret second{};
-    BC_REQUIRE(accessor::shared_tweak(first, shared, 0u));
-    BC_REQUIRE(accessor::shared_tweak(second, shared, 1u));
+    BC_REQUIRE(silent_payment::shared_tweak(first, shared, 0u));
+    BC_REQUIRE(silent_payment::shared_tweak(second, shared, 1u));
     BC_REQUIRE(first != second);
+}
+
+// "Simple send: two inputs"
+BC_AUTO_TEST_CASE(silent_payment__input_hash__simple_send__expected)
+{
+    const auto smallest = base16_array("169e1e83e930853391bc6f35f605c6754cfead57cf8387639d3b4096c54f18f400000000");
+    const auto sum = base16_array("032562c1ab2d6bd45d7ca4d78f569999e5333dffd3ac5263924fd00d00dedc4bee");
+    ec_secret hash{};
+    BC_REQUIRE(silent_payment::input_hash(hash, smallest, sum));
+    BC_REQUIRE_EQUAL(hash, base16_array("5bfe5321d759e01a2ac9292f0f396ff9c3d8b58d89ccb21a6922e84bb7ad0668"));
+}
+
+// "Simple send: two inputs"
+BC_AUTO_TEST_CASE(silent_payment__shared_tweak__simple_send__expected)
+{
+    const auto shared = base16_array("028158aff7d61ea66b2fa7f555bc3c5937d1debbde16423d630f9aa7943e14d80d");
+    ec_secret tweak{};
+    BC_REQUIRE(silent_payment::shared_tweak(tweak, shared, 0u));
+    BC_REQUIRE_EQUAL(tweak, base16_array("f438b40179a3c4262de12986c0e6cce0634007cdc79c1dcd3e20b9ebc2e7eef6"));
+    BC_REQUIRE(silent_payment::shared_tweak(tweak, shared, 1u));
+    BC_REQUIRE_EQUAL(tweak, base16_array("e606ab11d4c6c8aaa2d2ad075d4ee1c915105c04a64ee6f6dc4e23fff04531f8"));
+}
+
+// Label 1 of the "Simple send: two inputs" receiver.
+BC_AUTO_TEST_CASE(silent_payment__label_tweak__label_one__expected)
+{
+    const auto scan = base16_array("0f694e068028a717f8af6b9411f9a133dd3565258714cc226594b34db90c1f2c");
+    ec_secret tweak{};
+    BC_REQUIRE(silent_payment::label_tweak(tweak, scan, 1u));
+    BC_REQUIRE_EQUAL(tweak, base16_array("6991cb5ce09ab332d7067838bd183f4da1e9b633743f8616a03fb6cdd8956825"));
 }
 
 BC_AUTO_TEST_CASE(silent_payment__find_output__matched_index__skipped)
@@ -987,6 +1014,64 @@ BC_AUTO_TEST_CASE(silent_payment__to_address__mainnet__expected)
     const auto spend = base16_array("025cc9856d6f8375350e123978daac200c260cb5b5ae83106cab90484dcd8fcf36");
     const auto address = silent_payment::to_address(scan, spend, system::wallet::prefix::sp::main::btc);
     BC_REQUIRE_EQUAL(address, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv");
+}
+
+constexpr char simple_send_scan_key[] = "0220bcfac5b99e04ad1a06ddfb016ee13582609d60b6291e98d01a9bc9a16c96d4";
+constexpr char simple_send_spend_key[] = "025cc9856d6f8375350e123978daac200c260cb5b5ae83106cab90484dcd8fcf36";
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__mainnet__expected)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(silent_payment::from_address(scan, spend, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv", system::wallet::prefix::sp::main::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(simple_send_scan_key));
+    BC_REQUIRE_EQUAL(spend, base16_array(simple_send_spend_key));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__testnet__expected)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(silent_payment::from_address(scan, spend, "tsp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc3wk4yh", system::wallet::prefix::sp::test::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(simple_send_scan_key));
+    BC_REQUIRE_EQUAL(spend, base16_array(simple_send_spend_key));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__other_network__false)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_address(scan, spend, "tsp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc3wk4yh", system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__version_one_extended__expected)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(silent_payment::from_address(scan, spend, "sp1pqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xm02m0h0shlamj", system::wallet::prefix::sp::main::btc));
+    BC_REQUIRE_EQUAL(scan, base16_array(simple_send_scan_key));
+    BC_REQUIRE_EQUAL(spend, base16_array(simple_send_spend_key));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__version_zero_extended__false)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_address(scan, spend, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xm02m0h0fesw2c", system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__reserved_version__false)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_address(scan, spend, "sp1lqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc4wndsd", system::wallet::prefix::sp::main::btc));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__from_address__undefined_prefix__false)
+{
+    ec_compressed scan{};
+    ec_compressed spend{};
+    BC_REQUIRE(!silent_payment::from_address(scan, spend, "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv", system::wallet::prefix::sp::undefined));
 }
 
 // bip392 keys of the bip352 "Simple send: two inputs" receiver key material.
