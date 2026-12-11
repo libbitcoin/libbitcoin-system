@@ -143,6 +143,11 @@ public:
     static constexpr digest_t hash(const state_t& midstate,
         const bytes_t<Size>& bytes) NOEXCEPT;
 
+    /// Hashes of up to one block of bytes each, following a one block midstate.
+    template <size_t Size, if_not_greater<Size, CLASSIF::space> = true>
+    static void hash(std::span<digest_t> digests, const state_t& midstate,
+        std::span<const bytes_t<Size>> bytes) NOEXCEPT;
+
     /// Double hashing (sha256/512).
     /// -----------------------------------------------------------------------
 
@@ -397,6 +402,10 @@ protected:
     template <typename xWord>
     INLINE static void xoutput(idigests_t& digests,
         const xstate_t<xWord>& xstate) NOEXCEPT;
+
+    template <typename xWord, size_t Size>
+    INLINE static void hash_vector(idigests_t& digests, const state_t& midstate,
+        std::span<const bytes_t<Size>>& bytes) NOEXCEPT;
 
     template <typename xWord, if_extended<xWord> = true>
     INLINE static void merkle_hash_vector(idigests_t& digests,
