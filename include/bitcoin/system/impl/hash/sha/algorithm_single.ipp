@@ -168,11 +168,25 @@ hash(const state_t& midstate, const bytes_t<Size>& bytes) NOEXCEPT
         block[byte] = bytes[byte];
 
     simple_pad<Size, array_count<block_t>>(block);
-
     auto state = midstate;
-    buffer_t buffer{};
-    input(buffer, block);
-    schedule_compress(state, buffer);
+
+    if (std::is_constant_evaluated())
+    {
+        buffer_t buffer{};
+        input(buffer, block);
+        schedule_compress(state, buffer);
+    }
+    else if constexpr (native)
+    {
+        native_transform<true>(state, block);
+    }
+    else
+    {
+        buffer_t buffer{};
+        input(buffer, block);
+        schedule_compress(state, buffer);
+    }
+
     return output(state);
 }
 
