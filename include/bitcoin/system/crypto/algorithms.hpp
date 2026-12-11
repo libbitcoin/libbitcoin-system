@@ -23,6 +23,7 @@
 #include <bitcoin/system/crypto/mlkem/algorithm.hpp>
 #include <bitcoin/system/crypto/nist/algorithm.hpp>
 #include <bitcoin/system/crypto/shamir/algorithm.hpp>
+#include <bitcoin/system/crypto/shrincs/algorithm.hpp>
 #include <bitcoin/system/define.hpp>
 
 namespace libbitcoin {
@@ -42,6 +43,9 @@ using secp384r1 = nist::algorithm<nist::p384>;
 /// bc::system shamir algorithm aliases (slip39 secret sharing).
 using shamir128 = shamir::algorithm<shamir::k128>;
 using shamir256 = shamir::algorithm<shamir::k256>;
+
+/// bc::system shrincs algorithm aliases (hash-based signatures).
+using shrincs128 = shrincs::algorithm<shrincs::p128>;
 
 } // namespace system
 } // namespace libbitcoin

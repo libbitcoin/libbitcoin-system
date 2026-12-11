@@ -539,6 +539,13 @@ include_bitcoin_system_crypto_shamir_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/crypto/shamir/rs1024.hpp \
     ${srcdir}/../../include/bitcoin/system/crypto/shamir/shamir.hpp
 
+include_bitcoin_system_crypto_shrincsdir = \
+    ${includedir}/bitcoin/system/crypto/shrincs
+
+include_bitcoin_system_crypto_shrincs_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/crypto/shrincs/algorithm.hpp \
+    ${srcdir}/../../include/bitcoin/system/crypto/shrincs/shrincs.hpp
+
 include_bitcoin_system_datadir = \
     ${includedir}/bitcoin/system/data
 
@@ -729,6 +736,16 @@ include_bitcoin_system_impl_crypto_shamir_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shamir/algorithm_cipher.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shamir/algorithm_field.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shamir/algorithm_shares.ipp
+
+include_bitcoin_system_impl_crypto_shrincsdir = \
+    ${includedir}/bitcoin/system/impl/crypto/shrincs
+
+include_bitcoin_system_impl_crypto_shrincs_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_hashing.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_stateful.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_stateless.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_verify.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_winternitz.ipp
 
 include_bitcoin_system_impl_datadir = \
     ${includedir}/bitcoin/system/impl/data
@@ -1444,6 +1461,7 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/crypto/rsa.cpp \
     ${srcdir}/../../test/crypto/salsa20.cpp \
     ${srcdir}/../../test/crypto/shamir.cpp \
+    ${srcdir}/../../test/crypto/shrincs.cpp \
     ${srcdir}/../../test/crypto/x25519.cpp \
     ${srcdir}/../../test/crypto/xsalsa20_poly1305.cpp \
     ${srcdir}/../../test/crypto/secp256k1/algorithm_field.cpp \

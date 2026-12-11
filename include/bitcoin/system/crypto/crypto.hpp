@@ -46,6 +46,8 @@
 #include <bitcoin/system/crypto/shamir/algorithm.hpp>
 #include <bitcoin/system/crypto/shamir/rs1024.hpp>
 #include <bitcoin/system/crypto/shamir/shamir.hpp>
+#include <bitcoin/system/crypto/shrincs/algorithm.hpp>
+#include <bitcoin/system/crypto/shrincs/shrincs.hpp>
 #include <bitcoin/system/crypto/x25519.hpp>
 #include <bitcoin/system/crypto/xsalsa20_poly1305.hpp>
 

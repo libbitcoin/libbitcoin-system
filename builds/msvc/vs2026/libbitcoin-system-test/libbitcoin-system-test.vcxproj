@@ -288,6 +288,7 @@
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\crypto\secp256k1\wycheproof.cpp" />
     <ClCompile Include="..\..\..\..\test\crypto\shamir.cpp" />
+    <ClCompile Include="..\..\..\..\test\crypto\shrincs.cpp" />
     <ClCompile Include="..\..\..\..\test\crypto\x25519.cpp" />
     <ClCompile Include="..\..\..\..\test\crypto\xsalsa20_poly1305.cpp" />
     <ClCompile Include="..\..\..\..\test\data\array_cast.cpp" />
@@ -612,6 +613,7 @@
     <ClInclude Include="..\..\..\..\test\crypto\ecdh.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\ecdsa.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\mlkem.hpp" />
+    <ClInclude Include="..\..\..\..\test\crypto\shrincs.hpp" />
     <ClInclude Include="..\..\..\..\test\hash\hash.hpp" />
     <ClInclude Include="..\..\..\..\test\hash\performance\performance.hpp" />
     <ClInclude Include="..\..\..\..\test\hash\siphash.hpp" />
