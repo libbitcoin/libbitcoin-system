@@ -177,6 +177,103 @@ hash(const state_t& midstate, const bytes_t<Size>& bytes) NOEXCEPT
 }
 
 TEMPLATE
+template <typename xWord, size_t Size>
+INLINE void CLASS::
+hash_vector(idigests_t& digests, const state_t& midstate,
+    std::span<const bytes_t<Size>>& bytes) NOEXCEPT
+{
+    constexpr auto lanes = capacity<xWord, word_t>;
+    static_assert(is_valid_lanes<lanes>);
+
+    if constexpr (have<xWord>)
+    {
+        if (bytes.size() > to_half(lanes))
+        {
+            const auto initial = pack<xWord>(midstate);
+            xbuffer_t<xWord> xbuffer{};
+            ablocks_t<lanes> blocks{};
+            for (auto& block: blocks)
+                simple_pad<Size, array_count<block_t>>(block);
+
+            while (bytes.size() >= lanes)
+            {
+                for (size_t lane{}; lane < lanes; ++lane)
+                    array_cast<byte_t, Size>(blocks[lane]) = bytes[lane];
+
+                // xinput() advances block iterator by lanes.
+                iblocks_t iblocks{ array_cast<byte_t>(blocks) };
+                xinput(xbuffer, iblocks);
+                schedule_<false>(xbuffer);
+                auto xstate = initial;
+                compress_<zero, true>(xstate, xbuffer);
+
+                // xoutput() advances digest iterator by lanes.
+                xoutput(digests, xstate);
+                bytes = bytes.subspan(lanes);
+            }
+
+            // A group more than half full is hashed with its lanes padded.
+            if (bytes.size() > to_half(lanes))
+            {
+                for (size_t lane{}; lane < bytes.size(); ++lane)
+                    array_cast<byte_t, Size>(blocks[lane]) = bytes[lane];
+
+                iblocks_t iblocks{ array_cast<byte_t>(blocks) };
+                xinput(xbuffer, iblocks);
+                schedule_<false>(xbuffer);
+                auto xstate = initial;
+                compress_<zero, true>(xstate, xbuffer);
+
+                std_array<digest_t, lanes> padded;
+                const auto size = lanes * array_count<digest_t>;
+                idigests_t ipadded{ size, padded.front().data() };
+                xoutput(ipadded, xstate);
+
+                auto& to = digests.template to_array<lanes>();
+                for (size_t lane{}; lane < bytes.size(); ++lane)
+                    to[lane] = padded[lane];
+
+                bytes = {};
+            }
+        }
+    }
+}
+
+TEMPLATE
+template <size_t Size, if_not_greater<Size, CLASSIF::space>>
+void CLASS::
+hash(std::span<digest_t> digests, const state_t& midstate,
+    std::span<const bytes_t<Size>> bytes) NOEXCEPT
+{
+    BC_ASSERT(digests.size() == bytes.size());
+
+    if constexpr (vector)
+    {
+        if (bytes.size() > to_half(min_lanes))
+        {
+            const auto size = digests.size() * array_count<digest_t>;
+            idigests_t idigests{ size, digests.front().data() };
+
+            if constexpr (use_512)
+                hash_vector<xint512_t>(idigests, midstate, bytes);
+
+            // Only use if shani is not available.
+            if constexpr (use_256 && !native)
+                hash_vector<xint256_t>(idigests, midstate, bytes);
+
+            // Only use if shani is not available.
+            if constexpr (use_128 && !native)
+                hash_vector<xint128_t>(idigests, midstate, bytes);
+        }
+    }
+
+    // bytes.size() is reduced by vectorization.
+    auto next = digests.size() - bytes.size();
+    for (const auto& single: bytes)
+        digests[next++] = hash(midstate, single);
+}
+
+TEMPLATE
 constexpr typename CLASS::digest_t CLASS::
 hash(const quart_t& left, const quart_t& right) NOEXCEPT
 {

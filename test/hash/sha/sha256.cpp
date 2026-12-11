@@ -270,6 +270,98 @@ BC_AUTO_TEST_CASE(sha256__hash__midstate_bytes_maximal__tagged_hash)
     BC_CHECK_EQUAL(sha256::hash(tagged_midstate<"BIP0352/SharedSecret">, bytes), expected);
 }
 
+// sha256::hash(digests, midstate, bytes)
+
+template <size_t Count>
+struct midstate_hashes
+{
+    std_array<data_array<38>, Count> bytes{};
+    std_array<sha256::digest_t, Count> expected{};
+    std_array<sha256::digest_t, Count> digests{};
+
+    midstate_hashes() NOEXCEPT
+    {
+        constexpr auto& midstate = tagged_midstate<"BIP0352/SharedSecret">;
+
+        for (size_t at{}; at < Count; ++at)
+        {
+            bytes[at].fill(narrow_cast<uint8_t>(at));
+            expected[at] = sha256::hash(midstate, bytes[at]);
+        }
+
+        sha256::hash<38>(digests, midstate, bytes);
+    }
+};
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_no_bytes__empty)
+{
+    const midstate_hashes<0> instance{};
+    BC_CHECK(instance.digests == instance.expected);
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_one_bytes__expected)
+{
+    const midstate_hashes<1> instance{};
+    BC_CHECK(instance.digests == instance.expected);
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_lanes_and_remainder_bytes__expected)
+{
+    const midstate_hashes<35> instance{};
+    BC_CHECK(instance.digests == instance.expected);
+}
+
+// Each count of lanes up to three vectors of the widest, against one lane.
+template <size_t Size>
+static bool midstate_lanes() NOEXCEPT
+{
+    constexpr size_t maximum = 48;
+    constexpr auto& midstate = tagged_midstate<"BIP0352/SharedSecret">;
+    std_array<data_array<Size>, maximum> bytes{};
+    std_array<sha256::digest_t, maximum> expected{};
+
+    for (size_t at{}; at < maximum; ++at)
+    {
+        bytes[at].fill(narrow_cast<uint8_t>(add1(at)));
+        expected[at] = sha256::hash(midstate, bytes[at]);
+    }
+
+    const std::span<const data_array<Size>> in{ bytes };
+    for (size_t count{}; count < maximum; ++count)
+    {
+        std_array<sha256::digest_t, maximum> digests{};
+        const std::span<sha256::digest_t> out{ digests };
+        sha256::hash<Size>(out.first(count), midstate, in.first(count));
+
+        for (size_t at{}; at < maximum; ++at)
+            if (digests[at] != (at < count ? expected[at] :
+                sha256::digest_t{}))
+                return false;
+    }
+
+    return true;
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_lane_counts_38_bytes__expected)
+{
+    BC_CHECK(midstate_lanes<38>());
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_lane_counts_52_bytes__expected)
+{
+    BC_CHECK(midstate_lanes<52>());
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_lane_counts_54_bytes__expected)
+{
+    BC_CHECK(midstate_lanes<54>());
+}
+
+BC_AUTO_TEST_CASE(sha256__hash__midstate_lane_counts_55_bytes__expected)
+{
+    BC_CHECK(midstate_lanes<55>());
+}
+
 // sha256::simple_hash
 BC_AUTO_TEST_CASE(sha256__simple_hash__minimal__expected)
 {
