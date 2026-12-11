@@ -352,7 +352,7 @@ jobs:
         with:
           name: testlogs
           path: ${{ github.workspace }}/*.errors
-          retention-days: 1
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
           if-no-files-found: warn
 
   cmake:
@@ -533,7 +533,7 @@ jobs:
         with:
           name: testlogs
           path: ${{ github.workspace }}/*.errors
-          retention-days: 1
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
           if-no-files-found: warn
 
   presets:
@@ -715,7 +715,7 @@ jobs:
         with:
           name: testlogs
           path: ${{ github.workspace }}/*.errors
-          retention-days: 1
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
           if-no-files-found: warn
 
   msvc:
@@ -872,4 +872,4 @@ jobs:
         with:
           name: warnings-${{ steps.count.outputs.count }}
           path: warnings/count
-          retention-days: 90
+          retention-days: ${{ vars.ARTIFACT_RETENTION_PERSISTENT || '90' }}
