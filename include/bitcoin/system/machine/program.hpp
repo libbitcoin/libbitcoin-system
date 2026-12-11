@@ -193,7 +193,8 @@ protected:
 
     /// Accumulators.
     /// -----------------------------------------------------------------------
-    virtual INLINE bool sigops_increment() NOEXCEPT;
+    virtual INLINE bool sigops_increment(
+        size_t cost=chain::signature_cost) NOEXCEPT;
     virtual INLINE bool ops_increment(const operation& op) NOEXCEPT;
     virtual INLINE bool ops_increment(size_t public_keys) NOEXCEPT;
 
@@ -258,11 +259,13 @@ protected:
         const hash_digest& hash, const ec_signature& signature) const NOEXCEPT;
     virtual inline bool verify_schnorr_signature(const data_chunk& key,
         const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
+    virtual inline bool verify_shrincs_signature(const data_slice& point,
+        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
 
 private:
     static constexpr auto relaxed = std::memory_order_relaxed;
     static constexpr auto leaf_mask = bit_not<uint32_t>(
-        flags::bip342_rule | flags::bip_csmux_rule);
+        flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

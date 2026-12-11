@@ -233,6 +233,7 @@ public:
     bool hash_result{ true };
     bool ecdsa_result{ true };
     bool schnorr_result{ true };
+    bool shrincs_result{ true };
 
     // Number of leading ecdsa verifications to fail before ecdsa_result.
     mutable size_t ecdsa_failures{ 0 };
@@ -313,6 +314,12 @@ protected:
         const data_slice&) const NOEXCEPT override
     {
         return schnorr_result;
+    }
+
+    bool verify_shrincs_signature(const data_slice&, const hash_digest&,
+        const data_slice&) const NOEXCEPT override
+    {
+        return shrincs_result;
     }
 };
 

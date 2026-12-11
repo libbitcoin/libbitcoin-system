@@ -58,12 +58,11 @@ verify_stateful(const public_t& key, const data_slice& signature,
     const data_slice& message, const data_slice& context) NOEXCEPT
 {
     constexpr auto size = P::hash_size;
-    constexpr auto fixed = one + size + P::counter_size + P::chains_size;
     const auto height = signature.front();
     const size_t depth = P::spine - height;
     const auto index_size = to_ceilinged_bytes(lesser(depth, P::index_bits));
 
-    if (signature.size() != fixed + index_size + depth * size)
+    if (signature.size() != signature_size(height))
         return false;
 
     auto it = std::next(signature.data());

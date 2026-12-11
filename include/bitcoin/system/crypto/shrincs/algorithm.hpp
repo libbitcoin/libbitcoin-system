@@ -56,6 +56,9 @@ public:
         bytes<P::index_bits> + P::counter_size + P::chains_size +
         P::hash_size * P::spine;
 
+    /// Signature size of given indicator (first byte).
+    static constexpr size_t signature_size(uint8_t indicator) NOEXCEPT;
+
     /// Verification.
     /// -----------------------------------------------------------------------
 

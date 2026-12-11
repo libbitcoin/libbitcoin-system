@@ -44,6 +44,9 @@ public:
 
     /// Determine if the flag is enabled in the active flags set.
     static constexpr bool is_enabled(uint32_t active_flags, flags flag) NOEXCEPT;
+
+    /// Determine if each of the rules is enabled in the active flags set.
+    static constexpr bool are_enabled(uint32_t active_flags, uint32_t rules) NOEXCEPT;
     static constexpr bool is_push_only_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_relaxed_push_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_nominal_push_pattern(const operations& ops) NOEXCEPT;

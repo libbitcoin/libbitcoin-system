@@ -73,6 +73,15 @@ static data_chunk resized(const data_chunk& data, size_t size) NOEXCEPT
 
 // sizes
 
+BC_AUTO_TEST_CASE(shrincs__signature_size__indicators__expected)
+{
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(255), 5777u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(254), 548u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(191), 1563u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(190), 1579u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(0), 4619u);
+}
+
 BC_AUTO_TEST_CASE(shrincs__sizes__p128__expected)
 {
     BC_REQUIRE_EQUAL(shrincs128::stateless_size, 5777u);

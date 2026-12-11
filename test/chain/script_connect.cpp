@@ -1189,6 +1189,98 @@ BC_AUTO_TEST_CASE(script__verify__taproot_schnorr_flag_invalid_signature__op_che
     BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex4);
 }
 
+// Shrincs scheme flag.
+// ----------------------------------------------------------------------------
+
+constexpr auto panic_rules = csmux_rules | flags::bip_panic_rule;
+constexpr auto shrincs_flag = to_value(key_version::shrincs);
+
+// push(flag, key) op_checksig
+static data_chunk shrincs_leaf(const data_chunk& key) NOEXCEPT
+{
+    return build_chunk({ data_chunk{ narrow_cast<uint8_t>(add1(key.size())), shrincs_flag }, key, data_chunk{ 0xac_u8 } });
+}
+
+static const data_chunk shrincs_null_key(array_count<shrincs128::public_t>, 0x42_u8);
+
+// Flag is reserved unless csmux and panic are active.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_panic_off__success)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_csmux_off__success)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules | flags::bip_panic_rule }, 0), error::script_success);
+}
+
+// Flag is not scheme flag under tapscript.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_tapscript_leaf__success)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), tapscript_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_empty_signature__stack_false)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::stack_false);
+}
+
+// Sighash byte is required and is not default.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_default_sighash__op_check_sig_multiplex1)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x00_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex1);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_undefined_sighash__op_check_sig_multiplex1)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x04_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex1);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_invalid_signature__op_check_sig_multiplex4)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Key of scheme flag and any other size is invalid.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_short_key__op_check_sig_multiplex4)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf(data_chunk(ec_xonly_size, 0x42_u8)), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_only__op_check_sig_multiplex4)
+{
+    const auto tx = merkle_root_tx(shrincs_leaf({}), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Scheme is valid in leaf of either output type.
+BC_AUTO_TEST_CASE(script__verify__taproot_shrincs_flag_invalid_signature__op_check_sig_multiplex4)
+{
+    const auto tx = taproot_leaf_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_shrincs_flag_bip360_off__op_check_sig_multiplex4)
+{
+    const auto tx = taproot_leaf_tx(shrincs_leaf(shrincs_null_key), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules | flags::bip_csmux_rule | flags::bip_panic_rule }, 0), error::op_check_sig_multiplex4);
+}
+
+// Any other flag remains reserved.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_panic_active_reserved_flag__success)
+{
+    const auto tx = merkle_root_tx(csmux_check_sig, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
+}
+
 // Signature batching.
 // ----------------------------------------------------------------------------
 // Batching fabricates sigop success and defers adjudication

@@ -45,6 +45,12 @@ constexpr bool script::is_enabled(uint32_t active_flags, flags flag) NOEXCEPT
     return to_bool(flag & active_flags);
 }
 
+constexpr bool script::are_enabled(uint32_t active_flags,
+    uint32_t rules) NOEXCEPT
+{
+    return bit_and(active_flags, rules) == rules;
+}
+
 constexpr bool script::is_push_only_pattern(const operations& ops) NOEXCEPT
 {
     const auto push = [](const operation& op) NOEXCEPT

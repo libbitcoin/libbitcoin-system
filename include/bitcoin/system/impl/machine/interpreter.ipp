@@ -1040,9 +1040,11 @@ op_check_sig_multiplex(const data_chunk& key,
     BC_ASSERT(!key.empty() && !endorsement.empty());
     const auto version = static_cast<chain::key_version>(key.front());
     const auto schnorr = version == chain::key_version::schnorr;
+    const auto shrincs = version == chain::key_version::shrincs &&
+        this->is_enabled(flags::bip_panic_rule);
 
     // Reserved scheme flag is unknown type, succeeds without sigops debit.
-    if (!schnorr)
+    if (!schnorr && !shrincs)
         return error::op_success;
 
     // Split endorsement into signature and signature hash flags.
@@ -1057,10 +1059,17 @@ op_check_sig_multiplex(const data_chunk& key,
         return error::op_check_sig_multiplex2;
 
     // Verify signature against public key data and signature hash.
-    const auto verified = this->verify_schnorr_signature(key, hash, sig);
+    const auto verified = schnorr ?
+        this->verify_schnorr_signature(key, hash, sig) :
+        this->verify_shrincs_signature({ std::next(key.begin()), key.end() },
+            hash, sig);
 
     // Scheme cost is counted toward sigops budget after verification.
-    if (!this->sigops_increment())
+    const auto stateless = shrincs128::signature_size(endorsement.front()) ==
+        shrincs128::stateless_size;
+    const auto cost = schnorr ? chain::signature_cost : (stateless ?
+        chain::shrincs_stateless_cost : chain::shrincs_stateful_cost);
+    if (!this->sigops_increment(cost))
         return error::op_check_sig_multiplex3;
 
     return verified ? error::op_success : error::op_check_sig_multiplex4;

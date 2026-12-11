@@ -615,15 +615,16 @@ INLINE constexpr bool operation_count_exceeded(size_t count) NOEXCEPT
 
 TEMPLATE
 INLINE bool CLASS::
-sigops_increment() NOEXCEPT
+sigops_increment(size_t cost) NOEXCEPT
 {
     BC_ASSERT(is_enabled(flags::bip342_rule));
 
     // Executing signature op with non-empty signature decrements budget by 50.
     // If budget falls below zero script fails immediately [bip342].
+    // Multiplexed signature decrements budget by scheme cost [csmux].
 
     // Budget initialized add1(50) to make it zero-based, avoiding signed type.
-    budget_ = floored_subtract(budget_, chain::signature_cost);
+    budget_ = floored_subtract(budget_, cost);
     return !is_zero(budget_);
 }
 

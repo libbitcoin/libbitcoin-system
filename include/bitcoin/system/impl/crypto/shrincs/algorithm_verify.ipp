@@ -28,6 +28,20 @@ namespace system {
 namespace shrincs {
 
 TEMPLATE
+constexpr size_t CLASS::
+signature_size(uint8_t indicator) NOEXCEPT
+{
+    if (indicator == P::spine)
+        return P::stateless_size;
+
+    constexpr auto fixed = one + P::hash_size + P::counter_size +
+        P::chains_size;
+    const size_t depth = P::spine - indicator;
+    const auto index_size = to_ceilinged_bytes(lesser(depth, P::index_bits));
+    return fixed + index_size + depth * P::hash_size;
+}
+
+TEMPLATE
 bool CLASS::
 verify(const public_t& key, const data_slice& signature,
     const data_slice& message, const data_slice& context) NOEXCEPT
