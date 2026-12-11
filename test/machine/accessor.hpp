@@ -118,6 +118,7 @@ public:
     using base::op_check_locktime_verify;
     using base::op_check_sequence_verify;
     using base::op_check_sig_add;
+    using base::op_check_sig_multiplex;
 
     // Connect handlers.
     using base::connect_embedded;
@@ -256,6 +257,13 @@ protected:
         return hash_result;
     }
 
+    bool signature_hash(hash_digest& out, uint8_t,
+        chain::key_version) const NOEXCEPT override
+    {
+        out = one_hash;
+        return hash_result;
+    }
+
     bool set_hash(uint8_t) const NOEXCEPT override
     {
         return hash_result;
@@ -297,6 +305,12 @@ protected:
 
     bool verify_schnorr_signature(const data_chunk&, const hash_digest&,
         const ec_signature&) const NOEXCEPT override
+    {
+        return schnorr_result;
+    }
+
+    bool verify_schnorr_signature(const data_chunk&, const hash_digest&,
+        const data_slice&) const NOEXCEPT override
     {
         return schnorr_result;
     }

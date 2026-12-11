@@ -71,7 +71,8 @@ initialize() const NOEXCEPT
         return error::invalid_stack_size;
 
     // Apply stack element limit (520) to initial witness [bip342|bip141].
-    if ((bip342 || bip141) && witness_ && !chain::witness::is_push_size(*witness_))
+    if ((bip342 || bip141) && witness_ &&
+        !chain::witness::is_push_size(*witness_, push_limit()))
         return error::invalid_witness_stack;
 
     // Script size limit (10,000) [0.3.7+], removed [bip342].
@@ -478,6 +479,15 @@ is_stack_overflow() const NOEXCEPT
     // Addition is safe due to stack size constraint.
     // Limit of 1000 elements in stack and altstack remains [bip342]. 
     return (stack_size() + alternate_.size()) > chain::max_unified_stack_size;
+}
+
+// Stack element limit is 6,000 under multiplexed leaf version [csmux].
+TEMPLATE
+INLINE size_t CLASS::
+push_limit() const NOEXCEPT
+{
+    return is_enabled(flags::bip_csmux_rule) ? chain::max_csmux_push_size :
+        chain::max_push_data_size;
 }
 
 // private

@@ -942,7 +942,11 @@ op_check_sig() NOEXCEPT
         ec == error::op_check_sig_schnorr1 ||
         ec == error::op_check_sig_schnorr2 ||
         ec == error::op_check_sig_schnorr3 ||
-        ec == error::op_check_sig_budget))
+        ec == error::op_check_sig_budget ||
+        ec == error::op_check_sig_multiplex1 ||
+        ec == error::op_check_sig_multiplex2 ||
+        ec == error::op_check_sig_multiplex3 ||
+        ec == error::op_check_sig_multiplex4))
         return ec;
 
     this->push_bool(ec == error::op_success);
@@ -967,6 +971,10 @@ op_check_sig_verify() NOEXCEPT
 
         if (endorsement->empty())
             return error::op_check_sig_verify1;
+
+        // Public key is scheme flag and data [csmux].
+        if (this->is_enabled(flags::bip_csmux_rule))
+            return op_check_sig_multiplex(*key, *endorsement);
 
         // If public key is 32 bytes it is bip340 schnorr key.
         // If signature is not empty, it is validated against public key.
@@ -1022,6 +1030,40 @@ op_check_sig_verify() NOEXCEPT
 
     // TODO: use sighash and key to generate signature in sign mode.
     return error::op_success;
+}
+
+TEMPLATE
+error::op_error_t CLASS::
+op_check_sig_multiplex(const data_chunk& key,
+    const data_chunk& endorsement) NOEXCEPT
+{
+    BC_ASSERT(!key.empty() && !endorsement.empty());
+    const auto version = static_cast<chain::key_version>(key.front());
+    const auto schnorr = version == chain::key_version::schnorr;
+
+    // Reserved scheme flag is unknown type, succeeds without sigops debit.
+    if (!schnorr)
+        return error::op_success;
+
+    // Split endorsement into signature and signature hash flags.
+    uint8_t sighash_flags;
+    const auto sig = this->multiplex_split(sighash_flags, endorsement);
+    if (sighash_flags == chain::coverage::invalid)
+        return error::op_check_sig_multiplex1;
+
+    // Generate signature hash, key version is scheme flag.
+    hash_digest hash{};
+    if (!this->signature_hash(hash, sighash_flags, version))
+        return error::op_check_sig_multiplex2;
+
+    // Verify signature against public key data and signature hash.
+    const auto verified = this->verify_schnorr_signature(key, hash, sig);
+
+    // Scheme cost is counted toward sigops budget after verification.
+    if (!this->sigops_increment())
+        return error::op_check_sig_multiplex3;
+
+    return verified ? error::op_success : error::op_check_sig_multiplex4;
 }
 
 TEMPLATE
@@ -1252,6 +1294,16 @@ op_check_sig_add() NOEXCEPT
     if (endorsement->empty())
     {
         this->push_signed64(number);
+        return error::op_success;
+    }
+
+    // Public key is scheme flag and data [csmux].
+    if (this->is_enabled(flags::bip_csmux_rule))
+    {
+        if (const auto ec = op_check_sig_multiplex(*key, *endorsement))
+            return ec;
+
+        this->push_signed64(add1<int64_t>(number));
         return error::op_success;
     }
 

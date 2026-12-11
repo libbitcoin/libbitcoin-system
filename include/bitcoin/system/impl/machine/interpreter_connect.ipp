@@ -142,6 +142,16 @@ code CLASS::connect_embedded(const chain::context& state,
 
 // static/protected
 TEMPLATE
+constexpr uint32_t CLASS::leaf_flags(uint32_t active_flags,
+    bool csmux) NOEXCEPT
+{
+    // Csmux flag retained only by its leaf version.
+    return bit_and(active_flags, bit_not<uint32_t>(
+        csmux ? flags::no_rules : flags::bip_csmux_rule));
+}
+
+// static/protected
+TEMPLATE
 code CLASS::connect_witness(const chain::context& state,
     const transaction& tx, const input_iterator& it,
     const chain::script& prevout, bool embedded,
@@ -152,6 +162,10 @@ code CLASS::connect_witness(const chain::context& state,
     const auto flags = state.flags;
     const auto version = prevout.version();
     code ec;
+
+    const auto csmux =
+        script::is_enabled(flags, flags::bip342_rule) &&
+        script::is_enabled(flags, flags::bip_csmux_rule);
 
     switch (version)
     {
@@ -194,11 +208,14 @@ code CLASS::connect_witness(const chain::context& state,
             script::cptr script;
             chunk_cptrs_ptr stack;
             if ((ec = input.witness().extract_taproot(tapleaf, script, stack,
-                prevout, bip342)))
+                prevout, bip342, csmux)))
                 return ec;
 
-            interpreter program(tx, it, script, flags, version, stack, tapleaf,
-                capture);
+            const auto multiplex = csmux &&
+                input.witness().leaf_version() == csmux_leaf_version;
+
+            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+                version, stack, tapleaf, capture);
 
             if ((ec = program.run()))
             {
@@ -232,11 +249,14 @@ code CLASS::connect_witness(const chain::context& state,
             script::cptr script;
             chunk_cptrs_ptr stack;
             if ((ec = input.witness().extract_merkle_root(tapleaf, script,
-                stack, prevout)))
+                stack, prevout, csmux)))
                 return ec;
 
-            interpreter program(tx, it, script, flags, version, stack, tapleaf,
-                capture);
+            const auto multiplex = csmux &&
+                input.witness().leaf_version() == csmux_leaf_version;
+
+            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+                version, stack, tapleaf, capture);
 
             if ((ec = program.run()))
             {

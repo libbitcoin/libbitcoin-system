@@ -576,7 +576,8 @@ bool transaction::output_overflow(size_t input) const NOEXCEPT
 // (v2) bip360/merkle root, hashed as v1.
 bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
     const script& subscript, uint64_t value, const hash_cptr& tapleaf,
-    script_version version, uint8_t sighash_flags, uint32_t flags) const NOEXCEPT
+    script_version version, uint8_t sighash_flags, uint32_t flags,
+    key_version key) const NOEXCEPT
 {
     // There is no rational interpretation of a signature hash for a coinbase.
     BC_ASSERT(!is_coinbase());
@@ -600,7 +601,7 @@ bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
         (bip360 && version == script_version::merkle_root))
     {
         return version1_sighash(out, input, subscript, value, tapleaf,
-            sighash_flags);
+            sighash_flags, key);
     }
 
     // Given bip141 and bip143 are documented to activate together, this

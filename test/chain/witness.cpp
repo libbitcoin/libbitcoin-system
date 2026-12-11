@@ -288,6 +288,78 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__key_path__success_with_checksig)
     BC_REQUIRE_EQUAL(*stack->back(), c0_program);
 }
 
+BC_AUTO_TEST_CASE(witness__extract_taproot__csmux_leaf_version_committed__success_with_tapleaf)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const auto prevout = taproot_prevout(c2_program);
+    const auto instance = script_path(c2_control);
+
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true, true), error::script_success);
+    BC_REQUIRE(leaf);
+    BC_REQUIRE(*out == script(tapleaf_script, false));
+    BC_REQUIRE(stack->empty());
+}
+
+BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_csmux__success_with_tapleaf)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const auto prevout = taproot_prevout(c0_program);
+    const auto instance = script_path(c0_control);
+
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true, true), error::script_success);
+    BC_REQUIRE_EQUAL(*leaf, c0_tapleaf);
+}
+
+// leaf_version
+
+BC_AUTO_TEST_CASE(witness__leaf_version__tapscript_path__tapscript_version)
+{
+    BC_REQUIRE_EQUAL(script_path(c0_control).leaf_version(), tapscript_version);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__csmux_path__csmux_leaf_version)
+{
+    BC_REQUIRE_EQUAL(script_path(c2_control).leaf_version(), csmux_leaf_version);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__odd_parity_control__csmux_leaf_version)
+{
+    BC_REQUIRE_EQUAL(script_path(c2m_control).leaf_version(), csmux_leaf_version);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__path_with_annex__control_version)
+{
+    const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>(tapleaf_script), to_shared<data_chunk>(c2_control), to_shared<data_chunk>(data_chunk{ taproot_annex_prefix }) } };
+    BC_REQUIRE_EQUAL(instance.leaf_version(), csmux_leaf_version);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__one_element__zero)
+{
+    const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>(c2_control) } };
+    BC_REQUIRE_EQUAL(instance.leaf_version(), 0u);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__one_element_with_annex__zero)
+{
+    const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>(c2_control), to_shared<data_chunk>(data_chunk{ taproot_annex_prefix }) } };
+    BC_REQUIRE_EQUAL(instance.leaf_version(), 0u);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__empty_control__zero)
+{
+    const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>(tapleaf_script), to_shared<data_chunk>() } };
+    BC_REQUIRE_EQUAL(instance.leaf_version(), 0u);
+}
+
+BC_AUTO_TEST_CASE(witness__leaf_version__empty__zero)
+{
+    BC_REQUIRE_EQUAL(chain::witness{}.leaf_version(), 0u);
+}
+
 // extract_merkle_root
 
 // bip360 construction vectors (p2mr_two_leaf_same_version, first leaf).
@@ -357,6 +429,40 @@ BC_AUTO_TEST_CASE(witness__extract_merkle_root__undefined_leaf_version_committed
     BC_REQUIRE(!leaf);
     BC_REQUIRE(*out == script{ { { opcode::reserved_80 } } });
     BC_REQUIRE(stack->empty());
+}
+
+BC_AUTO_TEST_CASE(witness__extract_merkle_root__csmux_leaf_version_committed__success_with_tapleaf)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const hashes path{ null_hash };
+    const script tapleaf{ p2mr_script, false };
+    const auto expected = taproot::leaf_hash(csmux_leaf_version, tapleaf);
+    const auto root = taproot::merkle_root(expected, path);
+    const script prevout{ script::to_pay_witness_merkle_root_pattern(root) };
+    const auto instance = merkle_root_path(p2mr_script, taproot::control_block(csmux_leaf_version, path));
+
+    BC_REQUIRE_EQUAL(instance.extract_merkle_root(leaf, out, stack, prevout, true), error::script_success);
+    BC_REQUIRE(leaf);
+    BC_REQUIRE_EQUAL(*leaf, expected);
+    BC_REQUIRE(*out == tapleaf);
+}
+
+BC_AUTO_TEST_CASE(witness__extract_merkle_root__csmux_leaf_version_csmux_off__success_unencumbered)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const hashes path{ null_hash };
+    const script tapleaf{ p2mr_script, false };
+    const auto root = taproot::merkle_root(taproot::leaf_hash(csmux_leaf_version, tapleaf), path);
+    const script prevout{ script::to_pay_witness_merkle_root_pattern(root) };
+    const auto instance = merkle_root_path(p2mr_script, taproot::control_block(csmux_leaf_version, path));
+
+    BC_REQUIRE_EQUAL(instance.extract_merkle_root(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE(!leaf);
+    BC_REQUIRE(out->is_prevalid());
 }
 
 BC_AUTO_TEST_CASE(witness__extract_merkle_root__leaf_at_root_committed__success_expected)

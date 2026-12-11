@@ -19,6 +19,7 @@
 #ifndef LIBBITCOIN_SYSTEM_CHAIN_OPERATION_HPP
 #define LIBBITCOIN_SYSTEM_CHAIN_OPERATION_HPP
 
+#include <bitcoin/system/chain/enums/magic_numbers.hpp>
 #include <bitcoin/system/chain/enums/opcode.hpp>
 #include <bitcoin/system/chain/enums/script_pattern.hpp>
 #include <bitcoin/system/data/data.hpp>
@@ -90,7 +91,8 @@ public:
     inline bool is_minimal_push() const NOEXCEPT;
     inline bool is_nominal_push() const NOEXCEPT;
     inline bool is_underclaimed() const NOEXCEPT;
-    inline bool is_oversized() const NOEXCEPT;
+    inline bool is_oversized(
+        size_t limit=max_push_data_size) const NOEXCEPT;
     inline bool is_underflow() const NOEXCEPT;
 
     /// Constructors.

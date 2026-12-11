@@ -174,6 +174,7 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
+    virtual INLINE size_t push_limit() const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------
@@ -203,6 +204,10 @@ protected:
     virtual INLINE const ec_signature& schnorr_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
+    /// Parse multiplexed endorsement into signature and signature hash flags.
+    virtual INLINE data_slice multiplex_split(uint8_t& sighash_flags,
+        const data_chunk& endorsement) const NOEXCEPT;
+
     /// Parse ecdsa endorsement into der signature and signature hash flags.
     virtual INLINE data_slice ecdsa_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
@@ -229,6 +234,8 @@ protected:
         uint8_t sighash_flags) const NOEXCEPT;
     virtual INLINE bool signature_hash(hash_digest& out,
         const script& subscript, uint8_t sighash_flags) const NOEXCEPT;
+    virtual INLINE bool signature_hash(hash_digest& out,
+        uint8_t sighash_flags, chain::key_version key) const NOEXCEPT;
 
     /// Multisig signature hash caching.
     /// -----------------------------------------------------------------------
@@ -249,10 +256,13 @@ protected:
         const chunk_xptrs& endorsements) const NOEXCEPT;
     virtual inline bool verify_schnorr_signature(const data_chunk& point,
         const hash_digest& hash, const ec_signature& signature) const NOEXCEPT;
+    virtual inline bool verify_schnorr_signature(const data_chunk& key,
+        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
 
 private:
     static constexpr auto relaxed = std::memory_order_relaxed;
-    static constexpr auto bip342_mask = bit_not<uint32_t>(flags::bip342_rule);
+    static constexpr auto leaf_mask = bit_not<uint32_t>(
+        flags::bip342_rule | flags::bip_csmux_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

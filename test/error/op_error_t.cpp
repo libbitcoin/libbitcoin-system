@@ -948,4 +948,40 @@ BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_add7__true_expected_message)
     BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_add7");
 }
 
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_multiplex1__true_expected_message)
+{
+    constexpr auto value = error::op_check_sig_multiplex1;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_multiplex1");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_multiplex2__true_expected_message)
+{
+    constexpr auto value = error::op_check_sig_multiplex2;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_multiplex2");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_multiplex3__true_expected_message)
+{
+    constexpr auto value = error::op_check_sig_multiplex3;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_multiplex3");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_multiplex4__true_expected_message)
+{
+    constexpr auto value = error::op_check_sig_multiplex4;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_multiplex4");
+}
+
 BC_AUTO_TEST_SUITE_END()

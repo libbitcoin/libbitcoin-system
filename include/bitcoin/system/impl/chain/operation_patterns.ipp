@@ -511,10 +511,10 @@ bool operation::is_underclaimed() const NOEXCEPT
     return data_size() > operation::opcode_to_maximum_size(code_);
 }
 
-bool operation::is_oversized() const NOEXCEPT
+bool operation::is_oversized(size_t limit) const NOEXCEPT
 {
     // Rule max_push_data_size imposed by [0.3.6] soft fork.
-    return data_size() > max_push_data_size;
+    return data_size() > limit;
 }
 
 // ****************************************************************************

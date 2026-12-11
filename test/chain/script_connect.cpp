@@ -612,15 +612,19 @@ BC_AUTO_TEST_CASE(script__verify__p2sh_wrapped_taproot__success)
 
 constexpr auto merkle_root_rules = taproot_rules | flags::bip360_rule;
 
-// Single op leaf with one null sibling, as version two spend.
-static transaction_accessor merkle_root_tx(uint8_t leaf_op) NOEXCEPT
+// Leaf with one null sibling, as version two spend.
+static transaction_accessor merkle_root_tx(const data_chunk& leaf_script,
+    uint8_t leaf_version=tapscript_version,
+    const chunk_cptrs& arguments={}) NOEXCEPT
 {
     const hashes path{ hash_digest{} };
-    const script leaf{ data_chunk{ leaf_op }, false };
-    const auto leaf_hash = taproot::leaf_hash(tapscript_version, leaf);
+    const script leaf{ leaf_script, false };
+    const auto leaf_hash = taproot::leaf_hash(leaf_version, leaf);
     const auto root = taproot::merkle_root(leaf_hash, path);
-    const auto control = taproot::control_block(tapscript_version, path);
-    const chunk_cptrs stack{ to_shared<data_chunk>(data_chunk{ leaf_op }), to_shared<data_chunk>(control) };
+    const auto control = taproot::control_block(leaf_version, path);
+    auto stack = arguments;
+    stack.push_back(to_shared<data_chunk>(leaf_script));
+    stack.push_back(to_shared<data_chunk>(control));
     const inputs ins{ input{ point{ one_hash, 0 }, script{}, chain::witness{ stack }, max_input_sequence } };
     const outputs outs{ output{ 42, script{} } };
     const transaction_accessor tx{ 1, ins, outs, 0 };
@@ -632,26 +636,26 @@ static transaction_accessor merkle_root_tx(uint8_t leaf_op) NOEXCEPT
 // Version two is unencumbered until bip360 activates.
 BC_AUTO_TEST_CASE(script__verify__merkle_root_program_bip360_off__success)
 {
-    const auto tx = merkle_root_tx(0x00_u8);
+    const auto tx = merkle_root_tx({ 0x00_u8 });
     BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::script_success);
 }
 
 // Version two is unencumbered without tapscript.
 BC_AUTO_TEST_CASE(script__verify__merkle_root_program_bip342_off__success)
 {
-    const auto tx = merkle_root_tx(0x00_u8);
+    const auto tx = merkle_root_tx({ 0x00_u8 });
     BC_REQUIRE_EQUAL(tx.connect({ segwit_rules | flags::bip341_rule | flags::bip360_rule }, 0), error::script_success);
 }
 
 BC_AUTO_TEST_CASE(script__verify__merkle_root_true_leaf__success)
 {
-    const auto tx = merkle_root_tx(0x51_u8);
+    const auto tx = merkle_root_tx({ 0x51_u8 });
     BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::script_success);
 }
 
 BC_AUTO_TEST_CASE(script__verify__merkle_root_false_leaf__stack_false)
 {
-    const auto tx = merkle_root_tx(0x00_u8);
+    const auto tx = merkle_root_tx({ 0x00_u8 });
     BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::stack_false);
 }
 
@@ -888,6 +892,301 @@ BC_AUTO_TEST_CASE(script__verify__taproot_script_path_signed_other_secret__failu
 {
     const auto tx = taproot_tx(script_path_witness(signing_internal_secret));
     BC_REQUIRE(tx.connect({ taproot_rules }, 0) != error::script_success);
+}
+
+// Leaf version 0xc2.
+// ----------------------------------------------------------------------------
+
+constexpr auto csmux_rules = merkle_root_rules | flags::bip_csmux_rule;
+
+// Lone leaf of internal key, as version one script path spend.
+static transaction_accessor taproot_leaf_tx(const data_chunk& leaf_script,
+    uint8_t leaf_version, const chunk_cptrs& arguments={}) NOEXCEPT
+{
+    bool parity{};
+    ec_xonly key{};
+    const script leaf{ leaf_script, false };
+    const auto internal = signing_xonly(signing_internal_secret);
+    taproot::tweak_key(key, parity, internal, taproot::leaf_hash(leaf_version, leaf));
+    const auto control = taproot::control_block(leaf_version, parity, internal, {});
+    auto stack = arguments;
+    stack.push_back(to_shared<data_chunk>(leaf_script));
+    stack.push_back(to_shared<data_chunk>(control));
+    const inputs ins{ input{ point{ one_hash, 0 }, script{}, chain::witness{ stack }, max_input_sequence } };
+    const outputs outs{ output{ taproot_value, script{} } };
+    const transaction_accessor tx{ 2, ins, outs, 0 };
+    const script prevout{ script::to_pay_witness_pattern(1, to_chunk(key)) };
+    (*tx.inputs_ptr())[0]->prevout = to_shared(output{ taproot_value, prevout });
+    return tx;
+}
+
+static chunk_cptrs csmux_arguments(const data_chunk& argument) NOEXCEPT
+{
+    return { to_shared<data_chunk>(argument) };
+}
+
+// push(0x42) op_checksig
+static const data_chunk csmux_check_sig{ 0x01_u8, 0x42_u8, 0xac_u8 };
+
+// push(0x42) op_checksigverify op_1
+static const data_chunk csmux_check_sig_verify{ 0x01_u8, 0x42_u8, 0xad_u8, 0x51_u8 };
+
+// op_0 push(0x42) op_checksigadd
+static const data_chunk csmux_check_sig_add{ 0x00_u8, 0x01_u8, 0x42_u8, 0xba_u8 };
+
+// op_0 op_checksig
+static const data_chunk csmux_empty_key{ 0x00_u8, 0xac_u8 };
+
+// push(32 bytes) op_checksig
+static const data_chunk csmux_xonly_key = build_chunk({ data_chunk{ 0x20_u8 }, data_chunk(ec_xonly_size, 0x42_u8), data_chunk{ 0xac_u8 } });
+
+// op_drop op_1
+static const data_chunk csmux_drop{ 0x75_u8, 0x51_u8 };
+
+// Leaf version is unencumbered until csmux activates.
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_csmux_off__success)
+{
+    const auto tx = taproot_leaf_tx({ 0x00_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_false__stack_false)
+{
+    const auto tx = taproot_leaf_tx({ 0x00_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_true__success)
+{
+    const auto tx = taproot_leaf_tx({ 0x51_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+// Reserved flag is satisfied by any non-empty signature.
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_reserved_flag__success)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_reserved_flag_empty_signature__stack_false)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig, csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_empty_key__op_check_sig_empty_key)
+{
+    const auto tx = taproot_leaf_tx(csmux_empty_key, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_empty_key);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_verify_reserved_flag__success)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig_verify, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_verify_empty_signature__op_check_sig_verify1)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig_verify, csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_verify1);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_add_reserved_flag__success)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig_add, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_add_empty_signature__stack_false)
+{
+    const auto tx = taproot_leaf_tx(csmux_check_sig_add, csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+// 32 byte key is schnorr key under tapscript and flagged key under csmux.
+BC_AUTO_TEST_CASE(script__verify__taproot_tapscript_leaf_xonly_key__op_check_sig_schnorr1)
+{
+    const auto tx = taproot_leaf_tx(csmux_xonly_key, tapscript_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_schnorr1);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_xonly_key__success)
+{
+    const auto tx = taproot_leaf_tx(csmux_xonly_key, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+// Stack element limit is 520 under tapscript and 6,000 under csmux.
+BC_AUTO_TEST_CASE(script__verify__taproot_tapscript_leaf_element_above_520__invalid_witness_stack)
+{
+    const auto tx = taproot_leaf_tx(csmux_drop, tapscript_version, csmux_arguments(data_chunk(add1(max_push_data_size), 0x42_u8)));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::invalid_witness_stack);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_element_of_6000__success)
+{
+    const auto tx = taproot_leaf_tx(csmux_drop, csmux_leaf_version, csmux_arguments(data_chunk(max_csmux_push_size, 0x42_u8)));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_element_above_6000__invalid_witness_stack)
+{
+    const auto tx = taproot_leaf_tx(csmux_drop, csmux_leaf_version, csmux_arguments(data_chunk(add1(max_csmux_push_size), 0x42_u8)));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::invalid_witness_stack);
+}
+
+// push(521 bytes) op_drop op_1
+BC_AUTO_TEST_CASE(script__verify__taproot_tapscript_leaf_push_above_520__invalid_push_data_size)
+{
+    const auto leaf = build_chunk({ data_chunk{ 0x4d_u8, 0x09_u8, 0x02_u8 }, data_chunk(add1(max_push_data_size), 0x42_u8), csmux_drop });
+    const auto tx = taproot_leaf_tx(leaf, tapscript_version);
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::invalid_push_data_size);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_csmux_leaf_push_above_520__success)
+{
+    const auto leaf = build_chunk({ data_chunk{ 0x4d_u8, 0x09_u8, 0x02_u8 }, data_chunk(add1(max_push_data_size), 0x42_u8), csmux_drop });
+    const auto tx = taproot_leaf_tx(leaf, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+// Leaf version is unencumbered under version two until csmux activates.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_csmux_off__success)
+{
+    const auto tx = merkle_root_tx({ 0x00_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_false__stack_false)
+{
+    const auto tx = merkle_root_tx({ 0x00_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_reserved_flag__success)
+{
+    const auto tx = merkle_root_tx(csmux_check_sig, csmux_leaf_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_reserved_flag_empty_signature__stack_false)
+{
+    const auto tx = merkle_root_tx(csmux_check_sig, csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_element_of_6000__success)
+{
+    const auto tx = merkle_root_tx(csmux_drop, csmux_leaf_version, csmux_arguments(data_chunk(max_csmux_push_size, 0x42_u8)));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+// Version two is unencumbered without bip360, with or without csmux.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_csmux_leaf_bip360_off__success)
+{
+    const auto tx = merkle_root_tx({ 0x00_u8 }, csmux_leaf_version);
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules | flags::bip_csmux_rule }, 0), error::script_success);
+}
+
+// Schnorr scheme flag.
+// ----------------------------------------------------------------------------
+
+constexpr auto schnorr_flag = to_value(key_version::schnorr);
+
+// push(flag, key) op_checksig
+static data_chunk schnorr_leaf(const data_chunk& key) NOEXCEPT
+{
+    return build_chunk({ data_chunk{ narrow_cast<uint8_t>(add1(key.size())), schnorr_flag }, key, data_chunk{ 0xac_u8 } });
+}
+
+static data_chunk schnorr_signed_leaf() NOEXCEPT
+{
+    return schnorr_leaf(to_chunk(signing_xonly(signing_leaf_secret)));
+}
+
+// Signature of version two leaf spend, with sighash byte.
+static chunk_cptrs schnorr_endorse(const data_chunk& leaf_script,
+    uint8_t sighash_flags, key_version version=key_version::schnorr) NOEXCEPT
+{
+    const script leaf{ leaf_script, false };
+    const auto leaf_hash = taproot::leaf_hash(csmux_leaf_version, leaf);
+    const auto tx = merkle_root_tx(leaf_script, csmux_leaf_version);
+
+    hash_digest hash{};
+    ec_signature signature{};
+    tx.signature_hash(hash, tx.inputs_ptr()->begin(), leaf, 42,
+        to_shared<hash_digest>(leaf_hash), script_version::merkle_root,
+        sighash_flags, csmux_rules, version);
+    schnorr::sign(signature, signing_leaf_secret, hash, null_hash);
+    return csmux_arguments(build_chunk({ signature, data_chunk{ sighash_flags } }));
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_signed__success)
+{
+    const auto leaf = schnorr_signed_leaf();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, schnorr_endorse(leaf, coverage::hash_all));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_signed_default_sighash__op_check_sig_multiplex1)
+{
+    const auto leaf = schnorr_signed_leaf();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, schnorr_endorse(leaf, coverage::hash_default));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex1);
+}
+
+// Sighash byte is required, so 64 byte signature is not valid.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_signed_no_sighash_byte__failure)
+{
+    const auto leaf = schnorr_signed_leaf();
+    const auto signature = schnorr_endorse(leaf, coverage::hash_all).front();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments({ signature->begin(), std::prev(signature->end()) }));
+    BC_REQUIRE(tx.connect({ csmux_rules }, 0) != error::script_success);
+}
+
+// Signature commits to scheme flag as key version.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_signed_tapscript_key_version__op_check_sig_multiplex4)
+{
+    const auto leaf = schnorr_signed_leaf();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, schnorr_endorse(leaf, coverage::hash_all, key_version::tapscript));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Signature commits to leaf, so invalid for another.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_signed_other_leaf__op_check_sig_multiplex4)
+{
+    const auto leaf = schnorr_signed_leaf();
+    const auto other = build_chunk({ leaf, data_chunk{ 0x61 } });
+    const auto tx = merkle_root_tx(other, csmux_leaf_version, schnorr_endorse(leaf, coverage::hash_all));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Key of scheme flag and any other size is invalid.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_compressed_key__op_check_sig_multiplex4)
+{
+    const auto tx = merkle_root_tx(schnorr_leaf(data_chunk(ec_compressed_size, 0x02_u8)), csmux_leaf_version, csmux_arguments({ 0x42_u8, 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_empty_signature__stack_false)
+{
+    const auto tx = merkle_root_tx(schnorr_signed_leaf(), csmux_leaf_version, csmux_arguments({}));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::stack_false);
+}
+
+// Flag is not scheme flag under tapscript.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_schnorr_flag_tapscript_leaf__success)
+{
+    const auto tx = merkle_root_tx(schnorr_signed_leaf(), tapscript_version, csmux_arguments({ 0x01_u8 }));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__taproot_schnorr_flag_invalid_signature__op_check_sig_multiplex4)
+{
+    const auto tx = taproot_leaf_tx(schnorr_signed_leaf(), csmux_leaf_version, csmux_arguments(build_chunk({ data_chunk(ec_signature_size, 0x42_u8), data_chunk{ 0x01_u8 } })));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules }, 0), error::op_check_sig_multiplex4);
 }
 
 // Signature batching.

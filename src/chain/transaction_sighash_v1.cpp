@@ -67,7 +67,8 @@ uint8_t transaction::spend_type_v1(bool annex, bool tapscript) NOEXCEPT
 // TODO: may be more optimal to not cache single output hash as use is rare.
 bool transaction::version1_sighash(hash_digest& out,
     const input_iterator& input, const script& script, uint64_t value,
-    const hash_cptr& tapleaf, uint8_t sighash_flags) const NOEXCEPT
+    const hash_cptr& tapleaf, uint8_t sighash_flags,
+    key_version key) const NOEXCEPT
 {
     constexpr uint8_t epoch{};
     const auto& in = **input;
@@ -144,7 +145,7 @@ bool transaction::version1_sighash(hash_digest& out,
     if (tapleaf)
     {
         sink.write_bytes(*tapleaf);
-        sink.write_byte(to_value(key_version::tapscript));
+        sink.write_byte(to_value(key));
         sink.write_4_bytes_little_endian(subscript_v1(script));
     }
 

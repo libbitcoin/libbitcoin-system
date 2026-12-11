@@ -172,7 +172,7 @@ code witness::extract_segwit(script::cptr& out_script,
 // Extract script, initial execution stack, and optional tapleaf hash.
 code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
     chunk_cptrs_ptr& out_stack, const script& program_script,
-    bool bip342) const NOEXCEPT
+    bool bip342, bool csmux) const NOEXCEPT
 {
     BC_ASSERT(program_script.version() == script_version::taproot);
     const auto& program = program_script.witness_program();
@@ -214,7 +214,9 @@ code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
                 return error::invalid_commitment;
 
             // The tapscript leaf version is undefined until [bip342].
-            if (bip342 && control.is_tapscript())
+            // Multiplexed leaf version is tapscript [csmux].
+            if ((bip342 && control.is_tapscript()) ||
+                (csmux && control.version() == csmux_leaf_version))
             {
                 out_script = tapleaf;
                 out_leaf = to_shared(leaf);
@@ -270,7 +272,7 @@ code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
 // Extract script, initial execution stack, and tapleaf hash.
 code witness::extract_merkle_root(hash_cptr& out_leaf,
     script::cptr& out_script, chunk_cptrs_ptr& out_stack,
-    const script& program_script) const NOEXCEPT
+    const script& program_script, bool csmux) const NOEXCEPT
 {
     BC_ASSERT(program_script.version() == script_version::merkle_root);
     const auto& program = program_script.witness_program();
@@ -310,7 +312,11 @@ code witness::extract_merkle_root(hash_cptr& out_leaf,
         // Execute tapleaf script.
         // out stack  : [stack-elements]
         // out script : (popped-from-stack)
-        if (version == tapscript_version)
+        // Multiplexed leaf version is tapscript [csmux].
+        const auto tapscript = version == tapscript_version ||
+            (csmux && version == csmux_leaf_version);
+
+        if (tapscript)
         {
             out_script = tapleaf;
             out_leaf = to_shared(leaf);
@@ -324,6 +330,17 @@ code witness::extract_merkle_root(hash_cptr& out_leaf,
     out_script = success_script_ptr();
     out_stack->clear();
     return error::script_success;
+}
+
+// Control block is last element, excluding any annex [bip341].
+uint8_t witness::leaf_version() const NOEXCEPT
+{
+    auto stack = stack_;
+    taproot::drop_annex(stack);
+    if (stack.size() < two || stack.back()->empty())
+        return {};
+
+    return bit_and(stack.back()->front(), tapscript_mask);
 }
 
 BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)

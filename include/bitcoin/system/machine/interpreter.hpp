@@ -76,6 +76,10 @@ protected:
         const chain::script& prevout, bool embedded,
         const chain::signatures& capture) NOEXCEPT;
 
+    /// Flags of script tree leaf program.
+    static constexpr uint32_t leaf_flags(uint32_t active_flags,
+        bool csmux) NOEXCEPT;
+
     /// Operation disatch.
     virtual op_error_t run_op(const op_iterator& op) NOEXCEPT;
 
@@ -167,6 +171,8 @@ protected:
     virtual op_error_t op_check_locktime_verify() const NOEXCEPT;
     virtual op_error_t op_check_sequence_verify() const NOEXCEPT;
     virtual op_error_t op_check_sig_add() NOEXCEPT;
+    virtual op_error_t op_check_sig_multiplex(const data_chunk& key,
+        const data_chunk& endorsement) NOEXCEPT;
 };
 
 } // namespace machine
