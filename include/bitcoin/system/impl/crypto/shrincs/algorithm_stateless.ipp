@@ -65,17 +65,40 @@ forest_key(const seed_t& seed, const forest_t& signature,
 
     hashes_t<P::trees> roots{};
     auto& to = array_cast<hash_t, P::trees>(roots);
+    std_array<data_array<step_size>, P::trees> leaves;
+    std_array<data_array<node_size>, P::trees> nodes;
+    std_array<uint32_t, P::trees> positions;
 
     for (uint32_t at{}; at < P::trees; ++at)
     {
-        const auto& part = from[at];
         const auto position = shift_left(at, height) + digits[at];
-        const auto& secret = array_cast<uint8_t, P::hash_size>(part);
-        const auto& path = array_cast<uint8_t, path_size, P::hash_size>(part);
+        const auto& secret = array_cast<uint8_t, P::hash_size>(from[at]);
         const auto address = to_address({}, tree, type, leaf, {}, position);
-        const auto start = step(seed, address, secret);
-        to[at] = tree_root<height>(seed, start, path, position, {}, tree, type,
-            leaf);
+        leaves[at] = splice(address, secret);
+        positions[at] = position;
+    }
+
+    hashes(to, seed, leaves, P::trees);
+
+    // Trees ascend together, one level at a time.
+    for (uint32_t level{}; level < height; ++level)
+    {
+        for (uint32_t at{}; at < P::trees; ++at)
+        {
+            const auto& part = from[at];
+            const auto& path = array_cast<uint8_t, path_size, P::hash_size>(
+                part);
+            const auto& sibling = array_cast<hash_t, height>(path)[level];
+            const auto above = add1(level);
+            const auto child = shift_right(positions[at], level);
+            const auto up = shift_right(child);
+            const auto parent = to_address({}, tree, type, leaf, above, up);
+            nodes[at] = is_odd(child) ?
+                splice(parent, sibling, to[at]) :
+                splice(parent, to[at], sibling);
+        }
+
+        hashes(to, seed, nodes, P::trees);
     }
 
     const auto address = to_address({}, tree, kind::forest_roots, leaf);

@@ -102,23 +102,33 @@ chains_key(const seed_t& seed, const hashes_t<Count>& signature,
     const digits_t<Count>& digits, uint8_t height, uint64_t index, kind chain,
     kind chains, uint32_t keypair) NOEXCEPT
 {
-    hashes_t<Count> ends{};
-    auto& to = array_cast<hash_t, Count>(ends);
-    const auto& from = array_cast<hash_t, Count>(signature);
+    auto ends = signature;
+    auto& values = array_cast<hash_t, Count>(ends);
+    std_array<data_array<step_size>, Count> in;
+    std_array<hash_t, Count> out;
+    std_array<size_t, Count> lanes;
 
-    for (uint32_t at{}; at < Count; ++at)
+    // Chains at or past their digit advance together, one hop at a time.
+    for (uint32_t hop{}; hop < P::steps; ++hop)
     {
-        auto value = from[at];
-        for (uint32_t hop{ digits[at] }; hop < P::steps; ++hop)
-            value = step(seed, to_address(height, index, chain, keypair, at,
-                hop), value);
+        size_t count{};
+        for (uint32_t at{}; at < Count; ++at)
+        {
+            if (digits[at] > hop)
+                continue;
 
-        to[at] = value;
+            const auto link = to_address(height, index, chain, keypair, at, hop);
+            in[count] = splice(link, values[at]);
+            lanes[count++] = at;
+        }
+
+        hashes(out, seed, in, count);
+        for (size_t lane{}; lane < count; ++lane)
+            values[lanes[lane]] = out[lane];
     }
 
     const auto address = to_address(height, index, chains, keypair);
     return fold<Count>(seed, address, ends);
-
 }
 
 } // namespace shrincs

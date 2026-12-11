@@ -106,6 +106,8 @@ protected:
     /// Hashing.
     /// -----------------------------------------------------------------------
 
+    static constexpr auto step_size = array_count<address_t> + P::hash_size;
+    static constexpr auto node_size = step_size + P::hash_size;
     static constexpr auto seed_size = P::hash_size;
     static constexpr auto stateless_offset = seed_size;
     static constexpr auto stateful_offset = stateless_offset + P::hash_size;
@@ -122,6 +124,11 @@ protected:
     /// H of address || left || right.
     static hash_t node(const seed_t& seed, const address_t& address,
         const hash_t& left, const hash_t& right) NOEXCEPT;
+
+    /// F or H of each of count inputs (address || value[s]).
+    template <size_t Size, size_t Count>
+    static void hashes(std_array<hash_t, Count>& out, const seed_t& seed,
+        const std_array<data_array<Size>, Count>& in, size_t count) NOEXCEPT;
 
     /// T of address || values.
     template <size_t Count>

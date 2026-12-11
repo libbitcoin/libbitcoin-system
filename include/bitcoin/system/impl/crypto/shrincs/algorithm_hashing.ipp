@@ -73,6 +73,21 @@ node(const seed_t& seed, const address_t& address, const hash_t& left,
 }
 
 TEMPLATE
+template <size_t Size, size_t Count>
+void CLASS::
+hashes(std_array<hash_t, Count>& out, const seed_t& seed,
+    const std_array<data_array<Size>, Count>& in, size_t count) NOEXCEPT
+{
+    std_array<digest_t, Count> digests;
+    const std::span<const data_array<Size>> inputs{ in };
+    const std::span<digest_t> outputs{ digests };
+    sha256::hash<Size>(outputs.first(count), seed, inputs.first(count));
+
+    for (size_t at{}; at < count; ++at)
+        out[at] = array_cast<uint8_t, P::hash_size>(digests[at]);
+}
+
+TEMPLATE
 template <size_t Count>
 typename CLASS::hash_t CLASS::
 fold(const seed_t& seed, const address_t& address,
