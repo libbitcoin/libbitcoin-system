@@ -848,15 +848,25 @@ inline void algorithm::project(std::vector<link_t>& out,
 // Estimate (projected blocks).
 // ----------------------------------------------------------------------------
 
+constexpr void algorithm::accumulate(takes_t& takes) NOEXCEPT
+{
+    std::ranges::sort(takes, std::ranges::greater{}, &take_t::rate);
+
+    uint64_t size{};
+    for (auto& take: takes)
+    {
+        size = ceilinged_add(size, take.weight);
+        take.weight = size;
+    }
+}
+
 constexpr uint64_t algorithm::above(const std::span<const take_t>& takes,
     uint64_t rate) NOEXCEPT
 {
-    uint64_t size{};
-    for (const auto& take: takes)
-        if (take.rate >= rate)
-            size = ceilinged_add(size, take.weight);
+    const auto end = std::ranges::partition_point(takes,
+        [rate](const take_t& take) NOEXCEPT { return take.rate >= rate; });
 
-    return size;
+    return end == takes.begin() ? 0_u64 : std::prev(end)->weight;
 }
 
 template <typename Arrivals>

@@ -446,7 +446,10 @@ public:
     /// Estimate (projected blocks).
     /// -----------------------------------------------------------------------
 
-    /// Chargeable weight of the takes at or above the rate.
+    /// Sort takes by descending rate, each weight the total to its own.
+    static constexpr void accumulate(takes_t& takes) NOEXCEPT;
+
+    /// Chargeable weight of accumulated takes at or above the rate.
     static constexpr uint64_t above(const std::span<const take_t>& takes,
         uint64_t rate) NOEXCEPT;
 

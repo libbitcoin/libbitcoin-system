@@ -46,6 +46,7 @@ using graph_t = accessor::graph_t;
 using component_t = accessor::component_t;
 using mark = accessor::mark;
 using take_t = accessor::take_t;
+using takes_t = accessor::takes_t;
 using projection_t = accessor::projection_t;
 constexpr auto none = accessor::none;
 constexpr auto absent = accessor::absent;
@@ -2521,12 +2522,51 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__unfit_row__exhausted)
 // estimate
 // ----------------------------------------------------------------------------
 
-BC_AUTO_TEST_CASE(pool_algorithm__above__rates__sizes_at_or_above)
+BC_AUTO_TEST_CASE(pool_algorithm__accumulate__empty__empty)
 {
-    const std_array<take_t, 3> takes{ { { 300, 10 }, { 200, 20 }, { 100, 30 } } };
+    takes_t takes{};
+    accessor::accumulate(takes);
+    BC_REQUIRE(takes.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__accumulate__unsorted__descending_rates_accumulated_weights)
+{
+    takes_t takes{ { 200, 20 }, { 100, 30 }, { 300, 10 } };
+    accessor::accumulate(takes);
+    BC_REQUIRE_EQUAL(takes.size(), 3u);
+    BC_REQUIRE_EQUAL(takes.at(0).rate, 300u);
+    BC_REQUIRE_EQUAL(takes.at(0).weight, 10u);
+    BC_REQUIRE_EQUAL(takes.at(1).rate, 200u);
+    BC_REQUIRE_EQUAL(takes.at(1).weight, 30u);
+    BC_REQUIRE_EQUAL(takes.at(2).rate, 100u);
+    BC_REQUIRE_EQUAL(takes.at(2).weight, 60u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__above__empty__zero)
+{
+    const takes_t takes{};
+    BC_REQUIRE_EQUAL(accessor::above(takes, 0), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__above__accumulated_rates__sizes_at_or_above)
+{
+    takes_t takes{ { 100, 30 }, { 300, 10 }, { 200, 20 } };
+    accessor::accumulate(takes);
     BC_REQUIRE_EQUAL(accessor::above(takes, 0), 60u);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 100), 60u);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 101), 30u);
     BC_REQUIRE_EQUAL(accessor::above(takes, 200), 30u);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 300), 10u);
     BC_REQUIRE_EQUAL(accessor::above(takes, 301), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__above__accumulated_equal_rates__all_at_rate)
+{
+    takes_t takes{ { 200, 5 }, { 100, 1 }, { 200, 7 } };
+    accessor::accumulate(takes);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 200), 12u);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 201), 0u);
+    BC_REQUIRE_EQUAL(accessor::above(takes, 100), 13u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__estimate__empty_pool__zero)
