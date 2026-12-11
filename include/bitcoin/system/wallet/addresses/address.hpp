@@ -23,6 +23,7 @@
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
+#include <bitcoin/system/wallet/addresses/silent_address.hpp>
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/context.hpp>
 
@@ -60,17 +61,11 @@ public:
     /// The output script under the context, empty if silent or not matched.
     chain::script output_script(const context& context) const NOEXCEPT;
 
-    /// The scan and spend keys of a silent payment address.
-    bool silent_keys(ec_compressed& scan_key,
-        ec_compressed& spend_key) const NOEXCEPT;
+    /// The silent payment address, invalid if not silent.
+    silent_address silent() const NOEXCEPT;
 
 private:
-    payment_address payment_{};
-    witness_address witness_{};
-    std::string silent_{};
-    std::string prefix_{};
-    ec_compressed scan_{};
-    ec_compressed spend_{};
+    std::variant<payment_address, witness_address, silent_address> value_{};
 };
 
 } // namespace wallet

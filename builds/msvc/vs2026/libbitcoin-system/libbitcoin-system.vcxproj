@@ -413,6 +413,7 @@
     <ClCompile Include="..\..\..\..\src\wallet\addresses\qr_code.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\qr_encoder.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\qr_matrix.cpp" />
+    <ClCompile Include="..\..\..\..\src\wallet\addresses\silent_address.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\silent_payment.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\tiff.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\uri.cpp" />
@@ -436,6 +437,7 @@
     <ClCompile Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_private.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_public.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\parse_encrypted_keys\parse_encrypted_token.cpp" />
+    <ClCompile Include="..\..\..\..\src\wallet\keys\silent_key.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\message.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\mnemonics\electrum.cpp">
       <ObjectFileName>$(IntDir)src_wallet_mnemonics_electrum.obj</ObjectFileName>
@@ -859,6 +861,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\qr_code.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\qr_encoder.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\qr_matrix.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\silent_address.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\silent_payment.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\tiff.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\addresses\uri.hpp" />
@@ -878,6 +881,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_private.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\hd_public.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\mini_keys.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\keys\silent_key.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\message.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\mnemonics\electrum.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\wallet\mnemonics\electrum_v1.hpp" />

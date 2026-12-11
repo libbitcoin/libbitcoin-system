@@ -1074,6 +1074,9 @@
     <ClCompile Include="..\..\..\..\test\wallet\addresses\qr_matrix.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\addresses\silent_address.cpp">
+      <Filter>src\wallet\addresses</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\addresses\silent_payment.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
@@ -1120,6 +1123,9 @@
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\keys\mini_keys.cpp">
+      <Filter>src\wallet\keys</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\wallet\keys\silent_key.cpp">
       <Filter>src\wallet\keys</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\test\wallet\message.cpp">

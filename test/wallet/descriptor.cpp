@@ -97,6 +97,12 @@ BC_AUTO_TEST_CASE(descriptor__encoded__round_trip__appends_checksum)
     BC_REQUIRE_EQUAL(instance.encoded(), "raw(deadbeef)#" + descriptor::to_checksum("raw(deadbeef)"));
 }
 
+BC_AUTO_TEST_CASE(descriptor__encoded__without_checksum__body)
+{
+    const descriptor instance("raw(deadbeef)#89f8spxm", btc_mainnet, false);
+    BC_REQUIRE_EQUAL(instance.encoded(), "raw(deadbeef)");
+}
+
 // pk/pkh (genesis key)
 
 BC_AUTO_TEST_CASE(descriptor__scripts__pkh_genesis__expected_script)

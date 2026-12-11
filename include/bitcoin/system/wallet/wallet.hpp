@@ -28,6 +28,7 @@
 #include <bitcoin/system/wallet/addresses/qr_code.hpp>
 #include <bitcoin/system/wallet/addresses/qr_encoder.hpp>
 #include <bitcoin/system/wallet/addresses/qr_matrix.hpp>
+#include <bitcoin/system/wallet/addresses/silent_address.hpp>
 #include <bitcoin/system/wallet/addresses/silent_payment.hpp>
 #include <bitcoin/system/wallet/addresses/tiff.hpp>
 #include <bitcoin/system/wallet/addresses/uri.hpp>
@@ -47,6 +48,7 @@
 #include <bitcoin/system/wallet/keys/hd_private.hpp>
 #include <bitcoin/system/wallet/keys/hd_public.hpp>
 #include <bitcoin/system/wallet/keys/mini_keys.hpp>
+#include <bitcoin/system/wallet/keys/silent_key.hpp>
 #include <bitcoin/system/wallet/message.hpp>
 #include <bitcoin/system/wallet/mnemonics/electrum.hpp>
 #include <bitcoin/system/wallet/mnemonics/electrum_v1.hpp>

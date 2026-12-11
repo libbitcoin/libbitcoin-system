@@ -22,7 +22,7 @@
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/wallet/addresses/payment_address.hpp>
-#include <bitcoin/system/wallet/addresses/silent_payment.hpp>
+#include <bitcoin/system/wallet/addresses/silent_address.hpp>
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 #include <bitcoin/system/wallet/context.hpp>
 
@@ -35,25 +35,21 @@ address::address() NOEXCEPT
 }
 
 address::address(const std::string& text) NOEXCEPT
-  : payment_(text)
 {
-    if (payment_)
-        return;
-
-    witness_ = witness_address{ text };
-    if (witness_)
-        return;
-
-    const auto separator = text.rfind('1');
-    if (separator == std::string::npos)
-        return;
-
-    const auto prefix = text.substr(zero, separator);
-    if (silent_payment::from_address(scan_, spend_, text, prefix))
+    if (const payment_address payment{ text })
     {
-        silent_ = text;
-        prefix_ = prefix;
+        value_ = payment;
+        return;
     }
+
+    if (const witness_address witness{ text })
+    {
+        value_ = witness;
+        return;
+    }
+
+    if (const silent_address silent{ text })
+        value_ = silent;
 }
 
 // Operators.
@@ -87,7 +83,10 @@ std::ostream& operator<<(std::ostream& out, const address& of) NOEXCEPT
 
 address::operator bool() const NOEXCEPT
 {
-    return payment_ || witness_ || is_silent();
+    return std::visit([](const auto& value) NOEXCEPT
+    {
+        return static_cast<bool>(value);
+    }, value_);
 }
 
 // Serializer.
@@ -95,13 +94,13 @@ address::operator bool() const NOEXCEPT
 
 std::string address::encoded() const NOEXCEPT
 {
-    if (payment_)
-        return payment_.encoded();
+    if (!*this)
+        return {};
 
-    if (witness_)
-        return witness_.encoded();
-
-    return silent_;
+    return std::visit([](const auto& value) NOEXCEPT
+    {
+        return value.encoded();
+    }, value_);
 }
 
 // Properties.
@@ -109,19 +108,22 @@ std::string address::encoded() const NOEXCEPT
 
 bool address::is_silent() const NOEXCEPT
 {
-    return !silent_.empty();
+    return std::holds_alternative<silent_address>(value_);
 }
 
 bool address::matches(const context& context) const NOEXCEPT
 {
-    if (payment_)
-        return payment_.prefix() == context.p2kh ||
-            payment_.prefix() == context.p2sh;
+    if (!*this)
+        return false;
 
-    if (witness_)
-        return witness_.prefix() == context.p2w;
+    if (const auto payment = std::get_if<payment_address>(&value_))
+        return payment->prefix() == context.p2kh ||
+            payment->prefix() == context.p2sh;
 
-    return is_silent() && prefix_ == context.sp;
+    if (const auto witness = std::get_if<witness_address>(&value_))
+        return witness->prefix() == context.p2w;
+
+    return silent().prefix() == context.sp;
 }
 
 chain::script address::output_script(const context& context) const NOEXCEPT
@@ -129,24 +131,21 @@ chain::script address::output_script(const context& context) const NOEXCEPT
     if (!matches(context))
         return {};
 
-    if (payment_)
-        return payment_.output_script(context.p2kh, context.p2sh);
+    if (const auto payment = std::get_if<payment_address>(&value_))
+        return payment->output_script(context.p2kh, context.p2sh);
 
-    if (witness_)
-        return witness_.script();
+    if (const auto witness = std::get_if<witness_address>(&value_))
+        return witness->script();
 
     return {};
 }
 
-bool address::silent_keys(ec_compressed& scan_key,
-    ec_compressed& spend_key) const NOEXCEPT
+silent_address address::silent() const NOEXCEPT
 {
-    if (!is_silent())
-        return false;
+    if (const auto silent = std::get_if<silent_address>(&value_))
+        return *silent;
 
-    scan_key = scan_;
-    spend_key = spend_;
-    return true;
+    return {};
 }
 
 } // namespace wallet

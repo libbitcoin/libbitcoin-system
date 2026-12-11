@@ -65,7 +65,7 @@ public:
     /// Constructors.
     descriptor() NOEXCEPT;
     descriptor(const std::string& expression,
-        const context& context=btc_mainnet) NOEXCEPT;
+        const context& context=btc_mainnet, bool checksum=true) NOEXCEPT;
 
     /// Operators.
     bool operator==(const descriptor& other) const NOEXCEPT;
@@ -74,7 +74,8 @@ public:
     /// Cast operators.
     operator bool() const NOEXCEPT;
 
-    /// Serializer (the normalized expression with its checksum).
+    /// Serializer (the normalized expression, with its checksum if so
+    /// constructed).
     std::string encoded() const NOEXCEPT;
 
     /// Accessors.
@@ -191,11 +192,13 @@ private:
         const Predicate& predicate) NOEXCEPT;
 
     static descriptor from_string(const std::string& expression,
-        const context& context) NOEXCEPT;
+        const context& context, bool checksum) NOEXCEPT;
 
-    descriptor(bool valid, std::string&& body, node&& tree) NOEXCEPT;
+    descriptor(bool valid, std::string&& body, node&& tree,
+        bool checksum) NOEXCEPT;
 
     bool valid_{};
+    bool checksum_{ true };
     std::string body_{};
     node tree_{};
 };
