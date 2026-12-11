@@ -211,6 +211,45 @@ static double sign_timing(const typename Curve::secret_t& fixed,
     return (mean[0] - mean[1]) / std::sqrt(error0 + error1);
 }
 
+// One block messages, following a shared midstate.
+constexpr size_t lane_bytes = 38;
+constexpr size_t lane_maximum = 64;
+
+template <typename Algorithm>
+static void report_lanes(const std::string& name, size_t count)
+{
+    std_array<data_array<lane_bytes>, lane_maximum> bytes{};
+    std_array<typename Algorithm::digest_t, lane_maximum> digests{};
+    const auto midstate = Algorithm::midstate({ 42 }, {});
+    const std::span<const data_array<lane_bytes>> in{ bytes };
+    const std::span<typename Algorithm::digest_t> out{ digests };
+
+    const auto label = name + "_" + std::to_string(count);
+    report(label, nanoseconds(operations, [&]() noexcept
+    {
+        Algorithm::template hash<lane_bytes>(out.first(count), midstate,
+            in.first(count));
+
+        for (size_t lane{}; lane < count; ++lane)
+            array_cast<uint8_t, hash_size>(bytes[lane]) = digests[lane];
+    }) / count, "hash");
+}
+
+template <typename Algorithm>
+static void report_lanes(const std::string& name)
+{
+    for (const auto count: { 1, 2, 3, 4, 6, 8, 10, 12, 16, 24, 32, 35, 64 })
+        report_lanes<Algorithm>(name, count);
+}
+
+BC_AUTO_TEST_CASE(performance__sha256_midstate_lanes__variants)
+{
+    report_lanes<sha256_both>("sha256_lanes_both");
+    report_lanes<sha256_native>("sha256_lanes_native");
+    report_lanes<sha256_vector>("sha256_lanes_vector");
+    report_lanes<sha256_scalar>("sha256_lanes_scalar");
+}
+
 BC_AUTO_TEST_CASE(performance__ecdsa__secp256r1_sign__constant_time)
 {
     secp256r1::secret_t fixed{};
