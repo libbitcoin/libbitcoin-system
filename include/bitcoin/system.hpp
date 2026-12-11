@@ -160,6 +160,8 @@
 #include <bitcoin/system/crypto/shamir/algorithm.hpp>
 #include <bitcoin/system/crypto/shamir/rs1024.hpp>
 #include <bitcoin/system/crypto/shamir/shamir.hpp>
+#include <bitcoin/system/crypto/shrincs/algorithm.hpp>
+#include <bitcoin/system/crypto/shrincs/shrincs.hpp>
 #include <bitcoin/system/data/array_cast.hpp>
 #include <bitcoin/system/data/byte_cast.hpp>
 #include <bitcoin/system/data/collection.hpp>

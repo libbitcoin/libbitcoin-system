@@ -489,6 +489,9 @@
     <ClCompile Include="..\..\..\..\test\crypto\shamir.cpp">
       <Filter>src\crypto</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\crypto\shrincs.cpp">
+      <Filter>src\crypto</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\crypto\x25519.cpp">
       <Filter>src\crypto</Filter>
     </ClCompile>
@@ -1209,6 +1212,9 @@
       <Filter>src\crypto</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\test\crypto\mlkem.hpp">
+      <Filter>src\crypto</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\test\crypto\shrincs.hpp">
       <Filter>src\crypto</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\test\hash\hash.hpp">

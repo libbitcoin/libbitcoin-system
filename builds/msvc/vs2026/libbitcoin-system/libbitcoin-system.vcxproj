@@ -622,6 +622,8 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\shamir\algorithm.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\shamir\rs1024.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\shamir\shamir.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\shrincs\algorithm.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\shrincs\shrincs.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\x25519.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\xsalsa20_poly1305.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\data\array_cast.hpp" />
@@ -981,6 +983,11 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shamir\algorithm_cipher.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shamir\algorithm_field.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shamir\algorithm_shares.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_hashing.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_stateful.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_stateless.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_verify.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_winternitz.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\data\array_cast.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\data\byte_cast.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\data\collection.ipp" />
