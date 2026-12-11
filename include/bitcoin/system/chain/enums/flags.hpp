@@ -110,6 +110,15 @@ enum flags : uint32_t
     /// Coinbase locktime is the parent height and sequence is not final (soft fork, deflation).
     bip54_coinbase_rule = bit_right<uint32_t>(21),
 
+    /// Pay to merkle root: witness version 2 spending rules (soft fork, feature).
+    bip360_rule = bit_right<uint32_t>(22),
+
+    /// Signature scheme multiplexing: leaf version 0xc2 rules (soft fork, feature).
+    bip_csmux_rule = bit_right<uint32_t>(23),
+
+    /// Shrincs as bip_csmux signature scheme (soft fork, feature).
+    bip_panic_rule = bit_right<uint32_t>(24),
+
     // bitcoind consensus changes, not specified before release.
     // ------------------------------------------------------------------------
 
@@ -211,6 +220,11 @@ enum flags : uint32_t
         flags::bip341_rule |
         flags::bip342_rule,
 
+    /// Rules required by shrincs as bip_csmux signature scheme.
+    panic_rules =
+        flags::bip_csmux_rule |
+        flags::bip_panic_rule,
+
     /// Soft fork rules evaluated by header acceptance.
     header_rules =
         flags::bip54_timewarp_rule |
@@ -239,7 +253,10 @@ enum flags : uint32_t
         flags::bip143_rule |
         flags::bip147_rule |
         flags::bip341_rule |
-        flags::bip342_rule,
+        flags::bip342_rule |
+        flags::bip360_rule |
+        flags::bip_csmux_rule |
+        flags::bip_panic_rule,
 
     /// Soft fork rules evaluated by block confirmation.
     confirm_rules =

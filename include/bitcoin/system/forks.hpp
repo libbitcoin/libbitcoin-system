@@ -66,6 +66,11 @@ struct forks
     bool bip54_txsize;
     bool bip54_coinbase;
 
+    /// panic deployment.
+    bool bip360;
+    bool bip_csmux;
+    bool bip_panic;
+
     /// Regtest does not retarget.
     bool retarget;
 

@@ -393,6 +393,15 @@ static chain_state::data::signal::boundary started_boundary(
     return { deployment.start, count };
 }
 
+static settings panic_settings(selection network)
+{
+    settings settings(network);
+    settings.forks.bip360 = true;
+    settings.forks.bip_csmux = true;
+    settings.forks.bip_panic = true;
+    return settings;
+}
+
 // Construction above genesis requires the previous block bits.
 static chain_state::data signaled_values(size_t height)
 {
@@ -511,6 +520,78 @@ BC_AUTO_TEST_CASE(chain_state__activation__mainnet__no_bip54_rules)
     const chain_state state{ chain_state::data{}, settings };
     BC_REQUIRE(!to_bool(state.flags() & flags::bip54_timewarp_rule));
     BC_REQUIRE_EQUAL(chain_state::get_map(1000, settings).signals[3].high, chain_state::map::unrequested);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest__no_bit4_rules)
+{
+    const settings settings(selection::regtest);
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_csmux_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_panic_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bit4_forks__bit4_rules)
+{
+    const auto settings = panic_settings(selection::regtest);
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_csmux_rule));
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_panic_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip360_disabled__no_bip360_rule)
+{
+    auto settings = panic_settings(selection::regtest);
+    settings.forks.bip360 = false;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_csmux_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip_csmux_disabled__no_bip_csmux_rule)
+{
+    auto settings = panic_settings(selection::regtest);
+    settings.forks.bip_csmux = false;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_csmux_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip_panic_disabled__no_bip_panic_rule)
+{
+    auto settings = panic_settings(selection::regtest);
+    settings.forks.bip_panic = false;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_csmux_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_panic_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__mainnet__bit4_unrequested)
+{
+    const settings settings(selection::mainnet);
+    BC_REQUIRE_EQUAL(chain_state::get_map(2016, settings).signals[4].high, chain_state::map::unrequested);
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__mainnet_bit4_forks__no_bit4_rules)
+{
+    const auto settings = panic_settings(selection::mainnet);
+    const chain_state state{ chain_state::data{}, settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_csmux_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_panic_rule));
+    BC_REQUIRE(chain_state::get_map(2016, settings).signals[4].high != chain_state::map::unrequested);
+}
+
+// Panic deployment is signaled on testnet5, so not active at genesis.
+BC_AUTO_TEST_CASE(chain_state__activation__testnet5_bit4_forks__no_bit4_rules)
+{
+    const auto settings = panic_settings(selection::testnet5);
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip360_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_panic_rule));
+    BC_REQUIRE(chain_state::get_map(2016, settings).signals[4].high != chain_state::map::unrequested);
 }
 
 BC_AUTO_TEST_CASE(chain_state__activation__testnet5__bip54_rules)
@@ -949,6 +1030,18 @@ BC_AUTO_TEST_CASE(chain_state__signal_version__bip54_started__bit3)
     chain_state::data values{};
     values.signals[3].state = state_t::started;
     const auto expected = settings.bip9_version_base | settings.bip9_version_bit3;
+    BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
+}
+
+BC_AUTO_TEST_CASE(chain_state__signal_version__bit4_started__bit4)
+{
+    auto settings = panic_settings(selection::mainnet);
+    settings.bip9_bit4_deployment.start = 1;
+    settings.bip9_bit4_deployment.timeout = max_uint32;
+    settings.bip9_bit4_deployment.threshold = 1;
+    chain_state::data values{};
+    values.signals[4].state = state_t::started;
+    const auto expected = settings.bip9_version_base | settings.bip9_version_bit4;
     BC_REQUIRE_EQUAL(test_chain_state::signal_version(values, settings), expected);
 }
 
@@ -1723,7 +1816,7 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
 
 BC_AUTO_TEST_CASE(chain_state__fork_categories__soft_forks__covered)
 {
-    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule;
+    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule | flags::bip360_rule | flags::bip_csmux_rule | flags::bip_panic_rule;
     constexpr uint32_t categories = flags::header_rules | flags::block_rules | flags::input_rules | flags::script_rules | flags::confirm_rules | flags::flag_rules;
     BC_REQUIRE_EQUAL(categories, soft_forks);
 }

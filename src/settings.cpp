@@ -44,6 +44,7 @@ settings::settings() NOEXCEPT
     bip9_version_bit1(1 << 1),
     bip9_version_bit2(1 << 2),
     bip9_version_bit3(1 << 3),
+    bip9_version_bit4(1 << 4),
     bip9_version_base(0x20000000)
 {
     bip9_bit0_deployment.flags =
@@ -64,6 +65,11 @@ settings::settings() NOEXCEPT
         chain::flags::bip54_txsize_rule |
         chain::flags::bip54_coinbase_rule;
     bip9_bit3_deployment.speedy = true;
+    bip9_bit4_deployment.flags =
+        chain::flags::bip360_rule |
+        chain::flags::bip_csmux_rule |
+        chain::flags::bip_panic_rule;
+    bip9_bit4_deployment.speedy = true;
 
     forks.bip16 = true;
     forks.bip30 = true;
@@ -85,6 +91,9 @@ settings::settings() NOEXCEPT
     forks.bip54_sigops = true;
     forks.bip54_txsize = true;
     forks.bip54_coinbase = true;
+    forks.bip360 = false;
+    forks.bip_csmux = false;
+    forks.bip_panic = false;
     forks.retarget = true;                     // !regtest
     forks.difficult = true;                    // !testnet
     forks.time_warp_patch = false;             // testnet4
@@ -167,6 +176,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -195,6 +207,10 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit2_deployment.threshold = 1815;
             bip9_bit2_deployment.activation_height = 709632;
             bip9_bit2_deployment.speedy = true;
+            bip9_bit4_deployment.start = 1814400000;
+            bip9_bit4_deployment.timeout = 1822348800;
+            bip9_bit4_deployment.threshold = 1815;
+            bip9_bit4_deployment.activation_height = 1032192;
             checkpoints =
             {
                 { "00000000000000004d9b4ef50f0f9d686fd69db2e03af35a100370c64632a983", 295000 },
@@ -282,6 +298,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -381,6 +400,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
             forks.time_warp_patch = true;              // testnet4
@@ -478,6 +500,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = false;                    // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -498,6 +523,7 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit1_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit2_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit3_deployment.start = chain::chain_state::deployment::always_active;
+            bip9_bit4_deployment.start = chain::chain_state::deployment::always_active;
             checkpoints = {};
             milestone = { "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", 0 };
             minimum_work = base16_hash("0000000000000000000000000000000000000000000000000000000000000000");
@@ -571,6 +597,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -663,6 +692,9 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip54_sigops = true;
             forks.bip54_txsize = true;
             forks.bip54_coinbase = true;
+            forks.bip360 = false;
+            forks.bip_csmux = false;
+            forks.bip_panic = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -683,6 +715,10 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit1_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit2_deployment.start = chain::chain_state::deployment::always_active;
             bip9_bit3_deployment.start = chain::chain_state::deployment::always_active;
+            bip9_activation_period = 2016;
+            bip9_bit4_deployment.start = 1803859200;
+            bip9_bit4_deployment.timeout = 1811808000;
+            bip9_bit4_deployment.threshold = 1512;
 
             checkpoints =
             {
