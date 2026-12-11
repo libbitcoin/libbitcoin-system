@@ -65,6 +65,10 @@ enum class script_pattern
     /// Pubkey script: OP_1 <32-byte output key>
     pay_witness_v1_taproot,
 
+    /// Pay to Merkle Root [BIP360]
+    /// Pubkey script: OP_2 <32-byte script tree merkle root>
+    pay_witness_v2_merkle_root,
+
     /// Pay to Anchor (policy)
     /// Pubkey script: OP_1 <0x4e73>
     pay_anchor,

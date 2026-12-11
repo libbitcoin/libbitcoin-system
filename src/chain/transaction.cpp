@@ -572,7 +572,8 @@ bool transaction::output_overflow(size_t input) const NOEXCEPT
 }
 
 // Three versions of signature hashing and verification.
-// Version: (unversioned) original, (v0) bip143/segwit, (v1) bip341/taproot.
+// Version: (unversioned) original, (v0) bip143/segwit, (v1) bip341/taproot,
+// (v2) bip360/merkle root, hashed as v1.
 bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
     const script& subscript, uint64_t value, const hash_cptr& tapleaf,
     script_version version, uint8_t sighash_flags, uint32_t flags) const NOEXCEPT
@@ -584,6 +585,7 @@ bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
     // bip341: the method of signature hashing is changed for v1 scripts.
     const auto bip143 = script::is_enabled(flags, flags::bip143_rule);
     const auto bip341 = script::is_enabled(flags, flags::bip341_rule);
+    const auto bip360 = script::is_enabled(flags, flags::bip360_rule);
 
     // Connection between bip141 and bip143 is made here. If a versioned 1
     // program (segwit) extracted by bip141 but bip143 (segwit hashing) not
@@ -594,7 +596,8 @@ bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
         return true;
     }
 
-    if (bip341 && version == script_version::taproot)
+    if ((bip341 && version == script_version::taproot) ||
+        (bip360 && version == script_version::merkle_root))
     {
         return version1_sighash(out, input, subscript, value, tapleaf,
             sighash_flags);

@@ -91,6 +91,8 @@ static std::string to_type(const script& output_script) NOEXCEPT
             return "witness_v0_scripthash";
         case script_pattern::pay_witness_v1_taproot:
             return "witness_v1_taproot";
+        case script_pattern::pay_witness_v2_merkle_root:
+            return "witness_v2_p2mr";
         case script_pattern::pay_witness_unknown:
             return "witness_unknown";
         default:

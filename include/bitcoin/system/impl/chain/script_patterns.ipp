@@ -121,6 +121,7 @@ constexpr bool script::is_pay_witness_unknown_pattern(
     return is_pay_witness_pattern(ops)
         && ops[0].code() != opcode::push_size_0
         && !is_pay_witness_taproot_pattern(ops)
+        && !is_pay_witness_merkle_root_pattern(ops)
         && !is_pay_anchor_pattern(ops);
 }
 
@@ -192,6 +193,14 @@ constexpr bool script::is_pay_witness_taproot_pattern(
 {
     return ops.size() == 2u
         && ops[0].code() == operation::opcode_from_nonnegative(1)
+        && ops[1].code() == opcode::push_size_32;
+}
+
+constexpr bool script::is_pay_witness_merkle_root_pattern(
+    const operations& ops) NOEXCEPT
+{
+    return ops.size() == 2u
+        && ops[0].code() == operation::opcode_from_nonnegative(2)
         && ops[1].code() == opcode::push_size_32;
 }
 
@@ -524,6 +533,12 @@ inline operations script::to_pay_witness_taproot_pattern(
     const hash_digest& hash) NOEXCEPT
 {
     return to_pay_witness_pattern(1, hash);
+}
+
+inline operations script::to_pay_witness_merkle_root_pattern(
+    const hash_digest& hash) NOEXCEPT
+{
+    return to_pay_witness_pattern(2, hash);
 }
 
 // private

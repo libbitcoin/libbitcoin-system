@@ -95,6 +95,11 @@ bool witness::extract_sigop_script(script& out_script,
         case script_version::taproot:
             return true;
 
+        // If bip360 not activated, behaves as script_version::reserved.
+        // Sigops in tapscripts do not count towards block limit [bip342].
+        case script_version::merkle_root:
+            return true;
+
         // These versions are reserved for future extensions [bip141].
         case script_version::reserved:
             return true;
@@ -254,6 +259,66 @@ code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
     // input script  : (empty)
     // output script : <1> <2..40 byte program>
     // ...remain unencumbered (success).
+    // out stack  : (empty)
+    // out script : <op_success>
+    out_script = success_script_ptr();
+    out_stack->clear();
+    return error::script_success;
+}
+
+// All [bip360] comments.
+// Extract script, initial execution stack, and tapleaf hash.
+code witness::extract_merkle_root(hash_cptr& out_leaf,
+    script::cptr& out_script, chunk_cptrs_ptr& out_stack,
+    const script& program_script) const NOEXCEPT
+{
+    BC_ASSERT(program_script.version() == script_version::merkle_root);
+    const auto& program = program_script.witness_program();
+
+    // Copy stack of shared const pointers for mutable witness stack.
+    out_stack = std::make_shared<chunk_cptrs>(stack_);
+
+    // p2mr (tapscript, script path spend)
+    // witness stack : <control> <script> [stack-elements] [annex]
+    // input script  : (empty)
+    // output script : <2> <32-byte-script-tree-merkle-root>
+    if (program->size() == hash_size)
+    {
+        // If at least two elements, discard annex if present.
+        taproot::drop_annex(*out_stack);
+
+        // No key path, so script and control block are required.
+        if (out_stack->size() < two)
+            return error::invalid_witness;
+
+        // The last stack element is the control block.
+        const auto control = pop(*out_stack);
+        if (!taproot::is_root_control(*control))
+            return error::invalid_witness;
+
+        const auto& root = unsafe_array_cast<uint8_t, hash_size>(
+            program->data());
+
+        // The second-to-last stack element is the script.
+        const auto tapleaf = to_shared<script>(*pop(*out_stack), false);
+        const auto version = bit_and(control->front(), tapscript_mask);
+        const auto leaf = taproot::leaf_hash(version, *tapleaf);
+
+        if (!taproot::verify_root(*control, root, leaf))
+            return error::invalid_commitment;
+
+        // Execute tapleaf script.
+        // out stack  : [stack-elements]
+        // out script : (popped-from-stack)
+        if (version == tapscript_version)
+        {
+            out_script = tapleaf;
+            out_leaf = to_shared(leaf);
+            return error::script_success;
+        }
+    }
+
+    // Other leaf versions and non-32 byte version 2 remain unencumbered.
     // out stack  : (empty)
     // out script : <op_success>
     out_script = success_script_ptr();

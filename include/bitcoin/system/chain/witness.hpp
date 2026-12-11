@@ -117,6 +117,8 @@ public:
     code extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
         chunk_cptrs_ptr& out_stack, const script& program_script,
         bool bip342) const NOEXCEPT;
+    code extract_merkle_root(hash_cptr& out_leaf, script::cptr& out_script,
+        chunk_cptrs_ptr& out_stack, const script& program_script) const NOEXCEPT;
 
 protected:
     witness(stream::in::fast&& stream, bool prefix) NOEXCEPT;

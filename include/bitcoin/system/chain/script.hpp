@@ -58,6 +58,7 @@ public:
     static constexpr bool is_pay_witness_key_hash_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_pay_witness_script_hash_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_pay_witness_taproot_pattern(const operations& ops) NOEXCEPT;
+    static constexpr bool is_pay_witness_merkle_root_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_pay_witness_unknown_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_pay_taproot_key_path_pattern(const operations& ops) NOEXCEPT;
     static constexpr bool is_pay_tapscript_single_pattern(const operations& ops) NOEXCEPT;
@@ -95,6 +96,8 @@ public:
     static inline operations to_pay_witness_script_hash_pattern(
         const hash_digest& hash) NOEXCEPT;
     static inline operations to_pay_witness_taproot_pattern(
+        const hash_digest& hash) NOEXCEPT;
+    static inline operations to_pay_witness_merkle_root_pattern(
         const hash_digest& hash) NOEXCEPT;
 
     /// Pattern optimizations.

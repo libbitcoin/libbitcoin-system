@@ -68,6 +68,7 @@ bool transaction::signature_hash(hash_digest& out,
 
     const auto bip143 = script::is_enabled(flags, flags::bip143_rule);
     const auto bip341 = script::is_enabled(flags, flags::bip341_rule);
+    const auto bip360 = script::is_enabled(flags, flags::bip360_rule);
 
     if (bip143 && version == script_version::segwit)
     {
@@ -75,7 +76,8 @@ bool transaction::signature_hash(hash_digest& out,
         return true;
     }
 
-    if (bip341 && version == script_version::taproot)
+    if ((bip341 && version == script_version::taproot) ||
+        (bip360 && version == script_version::merkle_root))
     {
         return version1_sighash(out, input, subscript, value, tapleaf,
             sighash_flags);

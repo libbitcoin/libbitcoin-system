@@ -491,7 +491,8 @@ bool silent_payment::prepare(ec_compressed& sum, ec_secret& hash,
             return false;
 
         const auto version = input.prevout->script().version();
-        if (version == script_version::reserved)
+        if (version == script_version::reserved ||
+            version == script_version::merkle_root)
             return false;
 
         ec_compressed key{};

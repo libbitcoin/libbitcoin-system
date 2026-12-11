@@ -216,6 +216,44 @@ code CLASS::connect_witness(const chain::context& state,
             }
         }
 
+        case script_version::merkle_root:
+        {
+            const auto bip360 =
+                script::is_enabled(flags, flags::bip342_rule) &&
+                script::is_enabled(flags, flags::bip360_rule);
+
+            // Behaves as script_version::reserved if bip360 not active.
+            // Requires tapscript, as leaf scripts are tapscript [bip360].
+            // P2SH-wrapped version 2 outputs remain unencumbered.
+            if (!bip360 || embedded)
+                return error::script_success;
+
+            hash_cptr tapleaf{};
+            script::cptr script;
+            chunk_cptrs_ptr stack;
+            if ((ec = input.witness().extract_merkle_root(tapleaf, script,
+                stack, prevout)))
+                return ec;
+
+            interpreter program(tx, it, script, flags, version, stack, tapleaf,
+                capture);
+
+            if ((ec = program.run()))
+            {
+                const auto prevalid = ec == error::prevalid_script;
+                return prevalid ? error::script_success : ec;
+            }
+            else if (!program.is_true(true))
+            {
+                // A v2 script must succeed with a clean true stack [bip342].
+                return error::stack_false;
+            }
+            else
+            {
+                return error::script_success;
+            }
+        }
+
         // These versions are reserved for future extensions [bip141].
         case script_version::reserved:
             return error::script_success;

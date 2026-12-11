@@ -134,7 +134,7 @@ BC_AUTO_TEST_CASE(interpreter__connect_witness__unversioned__unversioned_script)
 BC_AUTO_TEST_CASE(interpreter__connect_witness__reserved_version__script_success)
 {
     const data_chunk program(hash_size, 0x00_u8);
-    const script prevout{ script::to_pay_witness_pattern(2, program) };
+    const script prevout{ script::to_pay_witness_pattern(3, program) };
     const auto tx = connect_tx(script{}, prevout);
     const auto it = tx.inputs_ptr()->cbegin();
     const signatures capture{};

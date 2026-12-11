@@ -568,6 +568,16 @@ BC_AUTO_TEST_CASE(script__output_pattern__witness_v1_taproot__pay_witness_v1_tap
     BC_REQUIRE(instance.output_pattern() == chain::script_pattern::pay_witness_v1_taproot);
 }
 
+static const auto witness_v2_merkle_root = base16_chunk("5220c525714a7f49c28aedbbba78c005931a81c234b2f6c99a73e4d06082adc8bf2b");
+
+BC_AUTO_TEST_CASE(script__output_pattern__witness_v2_merkle_root__pay_witness_v2_merkle_root)
+{
+    const script instance(witness_v2_merkle_root, false);
+    BC_REQUIRE(instance.is_valid());
+    BC_REQUIRE(instance.version() == script_version::merkle_root);
+    BC_REQUIRE(instance.output_pattern() == chain::script_pattern::pay_witness_v2_merkle_root);
+}
+
 static const auto witness_v1_anchor = base16_chunk("51024e73");
 static const auto witness_v2_anchor = base16_chunk("52024e73");
 static const auto witness_v1_key_hash = base16_chunk("5114a85b2107f791b26a84e7586c28cec7cb61202ed3");
@@ -635,6 +645,14 @@ BC_AUTO_TEST_CASE(script__to_pay_witness_taproot_pattern__round_trip__taproot)
     BC_REQUIRE(script::is_pay_witness_taproot_pattern(instance.ops()));
     BC_REQUIRE(instance.version() == script_version::taproot);
     BC_REQUIRE(instance.output_pattern() == chain::script_pattern::pay_witness_v1_taproot);
+}
+
+BC_AUTO_TEST_CASE(script__to_pay_witness_merkle_root_pattern__round_trip__merkle_root)
+{
+    const script instance(script::to_pay_witness_merkle_root_pattern(hash_digest{}));
+    BC_REQUIRE(script::is_pay_witness_merkle_root_pattern(instance.ops()));
+    BC_REQUIRE(instance.version() == script_version::merkle_root);
+    BC_REQUIRE(instance.output_pattern() == chain::script_pattern::pay_witness_v2_merkle_root);
 }
 
 BC_AUTO_TEST_CASE(script__to_pay_witness_key_hash_pattern__round_trip__segwit)
@@ -724,10 +742,10 @@ BC_AUTO_TEST_CASE(script__version_value__taproot_program__one)
 }
 
 // The reserved versions are distinguished by value but not by version.
-BC_AUTO_TEST_CASE(script__version_value__reserved_program__two)
+BC_AUTO_TEST_CASE(script__version_value__reserved_program__three)
 {
-    const script instance{ script::to_pay_witness_pattern(2, null_hash) };
-    BC_REQUIRE_EQUAL(instance.version_value(), 2u);
+    const script instance{ script::to_pay_witness_pattern(3, null_hash) };
+    BC_REQUIRE_EQUAL(instance.version_value(), 3u);
     BC_REQUIRE(instance.version() == script_version::reserved);
 }
 
@@ -988,12 +1006,20 @@ BC_AUTO_TEST_CASE(script__version__version_one_program__taproot)
     BC_REQUIRE_EQUAL(instance.version_value(), 1_u8);
 }
 
-BC_AUTO_TEST_CASE(script__version__version_two_program__reserved)
+BC_AUTO_TEST_CASE(script__version__version_two_program__merkle_root)
 {
     const auto program = data_chunk(32, 0x42);
     const script instance{ script::to_pay_witness_pattern(2_u8, program) };
-    BC_REQUIRE(instance.version() == script_version::reserved);
+    BC_REQUIRE(instance.version() == script_version::merkle_root);
     BC_REQUIRE_EQUAL(instance.version_value(), 2_u8);
+}
+
+BC_AUTO_TEST_CASE(script__version__version_three_program__reserved)
+{
+    const auto program = data_chunk(32, 0x42);
+    const script instance{ script::to_pay_witness_pattern(3_u8, program) };
+    BC_REQUIRE(instance.version() == script_version::reserved);
+    BC_REQUIRE_EQUAL(instance.version_value(), 3_u8);
 }
 
 BC_AUTO_TEST_CASE(script__version__version_sixteen_program__reserved)
@@ -1073,9 +1099,9 @@ BC_AUTO_TEST_CASE(script__is_pay_op_return_pattern__trailing_return__false)
 
 // is_pay_witness_unknown_pattern
 
-BC_AUTO_TEST_CASE(script__is_pay_witness_unknown_pattern__version_two__true)
+BC_AUTO_TEST_CASE(script__is_pay_witness_unknown_pattern__version_three__true)
 {
-    const auto version = operation::opcode_from_nonnegative(2_u8);
+    const auto version = operation::opcode_from_nonnegative(3_u8);
     const operations ops{ { version }, { pattern_hash32, true } };
     BC_REQUIRE(script::is_pay_witness_unknown_pattern(ops));
 }
@@ -1092,6 +1118,14 @@ BC_AUTO_TEST_CASE(script__is_pay_witness_unknown_pattern__taproot__false)
     const auto version = operation::opcode_from_nonnegative(1_u8);
     const operations ops{ { version }, { pattern_hash32, true } };
     BC_REQUIRE(script::is_pay_witness_taproot_pattern(ops));
+    BC_REQUIRE(!script::is_pay_witness_unknown_pattern(ops));
+}
+
+BC_AUTO_TEST_CASE(script__is_pay_witness_unknown_pattern__merkle_root__false)
+{
+    const auto version = operation::opcode_from_nonnegative(2_u8);
+    const operations ops{ { version }, { pattern_hash32, true } };
+    BC_REQUIRE(script::is_pay_witness_merkle_root_pattern(ops));
     BC_REQUIRE(!script::is_pay_witness_unknown_pattern(ops));
 }
 

@@ -610,6 +610,76 @@ BC_AUTO_TEST_CASE(script__verify__p2sh_wrapped_taproot__success)
     BC_REQUIRE_EQUAL(tx.connect({ rules }, 0), error::script_success);
 }
 
+constexpr auto merkle_root_rules = taproot_rules | flags::bip360_rule;
+
+// Single op leaf with one null sibling, as version two spend.
+static transaction_accessor merkle_root_tx(uint8_t leaf_op) NOEXCEPT
+{
+    const hashes path{ hash_digest{} };
+    const script leaf{ data_chunk{ leaf_op }, false };
+    const auto leaf_hash = taproot::leaf_hash(tapscript_version, leaf);
+    const auto root = taproot::merkle_root(leaf_hash, path);
+    const auto control = taproot::control_block(tapscript_version, path);
+    const chunk_cptrs stack{ to_shared<data_chunk>(data_chunk{ leaf_op }), to_shared<data_chunk>(control) };
+    const inputs ins{ input{ point{ one_hash, 0 }, script{}, chain::witness{ stack }, max_input_sequence } };
+    const outputs outs{ output{ 42, script{} } };
+    const transaction_accessor tx{ 1, ins, outs, 0 };
+    const script prevout{ script::to_pay_witness_merkle_root_pattern(root) };
+    (*tx.inputs_ptr())[0]->prevout = to_shared(output{ 42, prevout });
+    return tx;
+}
+
+// Version two is unencumbered until bip360 activates.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_program_bip360_off__success)
+{
+    const auto tx = merkle_root_tx(0x00_u8);
+    BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::script_success);
+}
+
+// Version two is unencumbered without tapscript.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_program_bip342_off__success)
+{
+    const auto tx = merkle_root_tx(0x00_u8);
+    BC_REQUIRE_EQUAL(tx.connect({ segwit_rules | flags::bip341_rule | flags::bip360_rule }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_true_leaf__success)
+{
+    const auto tx = merkle_root_tx(0x51_u8);
+    BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_false_leaf__stack_false)
+{
+    const auto tx = merkle_root_tx(0x00_u8);
+    BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::stack_false);
+}
+
+// No key path, so lone witness element is invalid [bip360].
+BC_AUTO_TEST_CASE(script__verify__merkle_root_one_element__invalid_witness)
+{
+    const auto program = data_chunk(hash_size, 0x42);
+    const auto tx = witness_tx(2, program);
+    BC_REQUIRE_EQUAL(tx.connect({ merkle_root_rules }, 0), error::invalid_witness);
+}
+
+// P2SH-wrapped version two outputs remain unencumbered.
+BC_AUTO_TEST_CASE(script__verify__p2sh_wrapped_merkle_root__success)
+{
+    const auto program = data_chunk(hash_size, 0x42);
+    const script redeem{ script::to_pay_witness_pattern(2, program) };
+    const auto redeem_data = redeem.to_data(false);
+    const script input_script{ operations{ operation{ redeem_data, false } } };
+    const chain::witness spender{ chunk_cptrs{ to_shared<data_chunk>(data_chunk{ 0x01 }) } };
+    const inputs ins{ input{ point{ one_hash, 0 }, input_script, spender, max_input_sequence } };
+    const outputs outs{ output{ 42, script{} } };
+    const transaction_accessor tx{ 1, ins, outs, 0 };
+    const script prevout{ script::to_pay_script_hash_pattern(bitcoin_short_hash(redeem_data)) };
+    (*tx.inputs_ptr())[0]->prevout = to_shared(output{ 42, prevout });
+    const auto rules = merkle_root_rules | flags::bip16_rule;
+    BC_REQUIRE_EQUAL(tx.connect({ rules }, 0), error::script_success);
+}
+
 // The input script must be empty for a native witness program [bip141].
 BC_AUTO_TEST_CASE(script__verify__witness_program_dirty_input_script__dirty_witness)
 {

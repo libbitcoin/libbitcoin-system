@@ -55,6 +55,8 @@ script_version script::version() const NOEXCEPT
             return script_version::segwit;
         case 1:
             return script_version::taproot;
+        case 2:
+            return script_version::merkle_root;
         case to_value(script_version::unversioned):
             return script_version::unversioned;
         default:
@@ -137,6 +139,9 @@ script_pattern script::output_pattern() const NOEXCEPT
 
     if (is_pay_witness_taproot_pattern(ops()))
         return script_pattern::pay_witness_v1_taproot;
+
+    if (is_pay_witness_merkle_root_pattern(ops()))
+        return script_pattern::pay_witness_v2_merkle_root;
 
     if (is_pay_anchor_pattern(ops()))
         return script_pattern::pay_anchor;

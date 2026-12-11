@@ -35,7 +35,10 @@ enum class script_version : uint8_t
     /// Taproot output is native segwit output with version number 1 [bip341].
     taproot = 1,
 
-    /// All reserved script versions [2..16].
+    /// Pay to merkle root is native segwit output with version number 2 [bip360].
+    merkle_root = 2,
+
+    /// All reserved script versions [3..16].
     reserved = 17,
 
     /// All unversioned scripts.
