@@ -34,7 +34,7 @@ namespace libbitcoin {
 namespace system {
 namespace shrincs {
 
-/// SHRINCS signature verification, stateful and stateless.
+/// SHRINCS signature verification, stateful and stateless, stateless signing.
 template <typename Parameters,
     if_same<typename Parameters::T, shrincs::shrincsp_t> = true>
 class algorithm
@@ -47,6 +47,8 @@ public:
     using hash_t   = data_array<P::hash_size>;
     using digest_t = data_array<P::digest_size>;
     using public_t = data_array<P::public_size>;
+    using secret_t = data_array<P::secret_size>;
+    using stateless_t = data_array<P::stateless_size>;
 
     /// Signature sizes, stateful varying with leaf depth.
     static constexpr auto stateless_size = P::stateless_size;
@@ -65,6 +67,18 @@ public:
     /// True if signature is valid for the message and context under the key.
     static bool verify(const public_t& key, const data_slice& signature,
         const data_slice& message, const data_slice& context={}) NOEXCEPT;
+
+    /// Signing.
+    /// -----------------------------------------------------------------------
+
+    /// Public key of secret, zero stateful root disables stateful path.
+    static public_t to_public(const secret_t& secret,
+        const hash_t& stateful_root={}) NOEXCEPT;
+
+    /// Stateless signature, false if context oversized or key not of secret.
+    static bool sign(stateless_t& out, const secret_t& secret,
+        const public_t& key, const data_slice& message,
+        const data_slice& context={}) NOEXCEPT;
 
 protected:
     /// Types.
@@ -87,6 +101,8 @@ protected:
     using hashes_t = data_array<Count * P::hash_size>;
 
     /// Stateless signature parts.
+    using chains_t      = hashes_t<P::chains>;
+    using path_t        = hashes_t<P::height>;
     using forest_tree_t = data_array<P::forest_tree_size>;
     using forest_t      = data_array<P::forest_size>;
     using layer_t       = data_array<P::layer_size>;
@@ -100,6 +116,8 @@ protected:
         tree = 2,
         forest_tree = 3,
         forest_roots = 4,
+        chain_secret = 5,
+        forest_secret = 6,
         stateful_chain = 16,
         stateful_chains = 17,
         stateful_tree = 18,
@@ -114,6 +132,8 @@ protected:
     static constexpr auto seed_size = P::hash_size;
     static constexpr auto stateless_offset = seed_size;
     static constexpr auto stateful_offset = stateless_offset + P::hash_size;
+    static constexpr auto randomizer_offset = P::hash_size;
+    static constexpr auto public_offset = randomizer_offset + P::hash_size;
 
     static seed_t to_seed(const hash_t& public_seed) NOEXCEPT;
     static constexpr address_t to_address(uint8_t height, uint64_t index,
@@ -212,6 +232,37 @@ protected:
         const data_slice& signature, const data_slice& message,
         const data_slice& context) NOEXCEPT;
 
+    /// Signing.
+    /// -----------------------------------------------------------------------
+
+    /// Secret start of each chain of keypair.
+    static chains_t chain_secrets(const seed_t& seed, const hash_t& secret,
+        uint8_t layer, uint64_t tree, uint32_t keypair) NOEXCEPT;
+
+    /// Public key of chains of keypair.
+    static hash_t chains_leaf(const seed_t& seed, const hash_t& secret,
+        uint8_t layer, uint64_t tree, uint32_t keypair) NOEXCEPT;
+
+    /// Chains of keypair advanced to digits of message.
+    static chains_t chains_sign(const seed_t& seed, const hash_t& secret,
+        const hash_t& message, uint8_t layer, uint64_t tree,
+        uint32_t keypair) NOEXCEPT;
+
+    /// Root of Height tree from its leaves, with path of position.
+    template <size_t Height>
+    static hash_t tree_path(hashes_t<Height>& path, std_vector<hash_t>& nodes,
+        const seed_t& seed, uint32_t position, uint8_t layer, uint64_t tree,
+        kind type, uint32_t keypair) NOEXCEPT;
+
+    /// Root of hypertree tree, with path of leaf.
+    static hash_t layer_root(path_t& path, const seed_t& seed,
+        const hash_t& secret, uint8_t layer, uint64_t tree,
+        uint32_t leaf) NOEXCEPT;
+
+    /// Forest signature over digest.
+    static forest_t forest_sign(const seed_t& seed, const hash_t& secret,
+        const digest_t& digest, uint64_t tree, uint32_t leaf) NOEXCEPT;
+
 private:
     static_assert(P::layers <= maximum<uint8_t>);
     static_assert(P::tree_bits <= bits<uint64_t>);
@@ -236,6 +287,7 @@ BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 BC_PUSH_WARNING(NO_POINTER_ARITHMETIC)
 
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_hashing.ipp>
+#include <bitcoin/system/impl/crypto/shrincs/algorithm_sign.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_stateful.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_stateless.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_verify.ipp>

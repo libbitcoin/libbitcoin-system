@@ -1281,6 +1281,95 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_panic_active_reserved_flag__succes
     BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
 }
 
+constexpr shrincs128::secret_t shrincs_secret{ 0x42 };
+
+static data_chunk shrincs_signed_leaf() NOEXCEPT
+{
+    return shrincs_leaf(to_chunk(shrincs128::to_public(shrincs_secret)));
+}
+
+// Stateless signature of version two leaf spend, with sighash byte.
+static chunk_cptrs shrincs_endorse(const data_chunk& leaf_script,
+    uint8_t sighash_flags) NOEXCEPT
+{
+    const script leaf{ leaf_script, false };
+    const auto leaf_hash = taproot::leaf_hash(csmux_leaf_version, leaf);
+    const auto tx = merkle_root_tx(leaf_script, csmux_leaf_version);
+    const auto key = shrincs128::to_public(shrincs_secret);
+
+    hash_digest hash{};
+    shrincs128::stateless_t signature{};
+    tx.signature_hash(hash, tx.inputs_ptr()->begin(), leaf, 42,
+        to_shared<hash_digest>(leaf_hash), script_version::merkle_root,
+        sighash_flags, panic_rules, key_version::shrincs);
+    shrincs128::sign(signature, shrincs_secret, key, hash, shrincs_tapscript_context);
+    return csmux_arguments(build_chunk({ signature, data_chunk{ sighash_flags } }));
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_signed__success)
+{
+    const auto leaf = shrincs_signed_leaf();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, shrincs_endorse(leaf, coverage::hash_all));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_signed_default_sighash__op_check_sig_multiplex1)
+{
+    const auto leaf = shrincs_signed_leaf();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, shrincs_endorse(leaf, coverage::hash_default));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex1);
+}
+
+// Signature commits to leaf, so invalid for another.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_signed_other_leaf__op_check_sig_multiplex4)
+{
+    const auto leaf = shrincs_signed_leaf();
+    const auto other = build_chunk({ leaf, data_chunk{ 0x61 } });
+    const auto tx = merkle_root_tx(other, csmux_leaf_version, shrincs_endorse(leaf, coverage::hash_all));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Signature commits to scheme flag as key version.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_signed_tapscript_key_version__op_check_sig_multiplex4)
+{
+    const auto leaf_script = shrincs_signed_leaf();
+    const script leaf{ leaf_script, false };
+    const auto leaf_hash = taproot::leaf_hash(csmux_leaf_version, leaf);
+    const auto unsigned_tx = merkle_root_tx(leaf_script, csmux_leaf_version);
+    hash_digest hash{};
+    shrincs128::stateless_t signature{};
+    unsigned_tx.signature_hash(hash, unsigned_tx.inputs_ptr()->begin(), leaf, 42, to_shared<hash_digest>(leaf_hash), script_version::merkle_root, coverage::hash_all, panic_rules);
+    shrincs128::sign(signature, shrincs_secret, shrincs128::to_public(shrincs_secret), hash, shrincs_tapscript_context);
+    const auto tx = merkle_root_tx(leaf_script, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Scheme is valid in leaf of either output type.
+BC_AUTO_TEST_CASE(script__verify__taproot_shrincs_flag_signed__success)
+{
+    const auto leaf_script = shrincs_signed_leaf();
+    const script leaf{ leaf_script, false };
+    const auto leaf_hash = taproot::leaf_hash(csmux_leaf_version, leaf);
+    const auto unsigned_tx = taproot_leaf_tx(leaf_script, csmux_leaf_version);
+    hash_digest hash{};
+    shrincs128::stateless_t signature{};
+    unsigned_tx.signature_hash(hash, unsigned_tx.inputs_ptr()->begin(), leaf, taproot_value, to_shared<hash_digest>(leaf_hash), script_version::taproot, coverage::hash_all, panic_rules, key_version::shrincs);
+    shrincs128::sign(signature, shrincs_secret, shrincs128::to_public(shrincs_secret), hash, shrincs_tapscript_context);
+    const auto tx = taproot_leaf_tx(leaf_script, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })));
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
+}
+
+// Stateless signature is 4,036 bytes and each debits budget once.
+// push(flag, key) op_checksigverify (twice) op_1
+BC_AUTO_TEST_CASE(script__verify__merkle_root_shrincs_flag_signed_twice__success)
+{
+    const auto key = build_chunk({ data_chunk{ 0x31_u8, shrincs_flag }, shrincs128::to_public(shrincs_secret), data_chunk{ 0xad_u8 } });
+    const auto leaf = build_chunk({ key, key, data_chunk{ 0x51_u8 } });
+    const auto endorsement = shrincs_endorse(leaf, coverage::hash_all).front();
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, { endorsement, endorsement });
+    BC_REQUIRE_EQUAL(tx.connect({ panic_rules }, 0), error::script_success);
+}
+
 // Signature batching.
 // ----------------------------------------------------------------------------
 // Batching fabricates sigop success and defers adjudication

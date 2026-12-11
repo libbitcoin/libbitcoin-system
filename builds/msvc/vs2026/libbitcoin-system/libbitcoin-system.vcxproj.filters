@@ -2616,6 +2616,9 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_hashing.ipp">
       <Filter>include\bitcoin\system\impl\crypto\shrincs</Filter>
     </None>
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_sign.ipp">
+      <Filter>include\bitcoin\system\impl\crypto\shrincs</Filter>
+    </None>
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_stateful.ipp">
       <Filter>include\bitcoin\system\impl\crypto\shrincs</Filter>
     </None>

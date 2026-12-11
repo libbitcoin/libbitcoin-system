@@ -49,6 +49,7 @@ struct p
     static constexpr auto hash_size = 16_size;
     static constexpr auto digest_size = 32_size;
     static constexpr auto public_size = 3_size * hash_size;
+    static constexpr auto secret_size = 3_size * hash_size;
 
     /// Winternitz chains of one digit each, checksummed (stateless) or of
     /// constant digit sum (stateful).
