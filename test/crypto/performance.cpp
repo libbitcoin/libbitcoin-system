@@ -18,6 +18,7 @@
  */
 #include "../test.hpp"
 #include "../hash/performance/performance.hpp"
+#include "shrincs.hpp"
 
 #include <cmath>
 #include <random>
@@ -211,7 +212,7 @@ static double sign_timing(const typename Curve::secret_t& fixed,
     return (mean[0] - mean[1]) / std::sqrt(error0 + error1);
 }
 
-// One block messages, following a shared midstate.
+// One block messages of the shrincs F size, following a shared midstate.
 constexpr size_t lane_bytes = 38;
 constexpr size_t lane_maximum = 64;
 
@@ -242,12 +243,30 @@ static void report_lanes(const std::string& name)
         report_lanes<Algorithm>(name, count);
 }
 
+static void report_shrincs()
+{
+    for (const auto& vector: shrincs128_vectors)
+    {
+        const auto size = std::to_string(vector.signature.size());
+        report_operations("shrincs128_verify_" + size, [&]() noexcept
+        {
+            return shrincs128::verify(vector.key, vector.signature,
+                vector.message, vector.context);
+        });
+    }
+}
+
 BC_AUTO_TEST_CASE(performance__sha256_midstate_lanes__variants)
 {
     report_lanes<sha256_both>("sha256_lanes_both");
     report_lanes<sha256_native>("sha256_lanes_native");
     report_lanes<sha256_vector>("sha256_lanes_vector");
     report_lanes<sha256_scalar>("sha256_lanes_scalar");
+}
+
+BC_AUTO_TEST_CASE(performance__shrincs128__verify)
+{
+    report_shrincs();
 }
 
 BC_AUTO_TEST_CASE(performance__ecdsa__secp256r1_sign__constant_time)
