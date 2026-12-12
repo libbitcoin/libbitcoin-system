@@ -2968,7 +2968,7 @@ BC_AUTO_TEST_CASE(transaction__check_signature__taproot_single_overflow__false)
     const auto instance = spends_transaction();
     const ec_signature signature{ 0x01_u8 };
     const data_chunk key(ec_compressed_size, 0x02_u8);
-    BC_REQUIRE(!instance.check_signature(signature, key, {}, 1, 0, coverage::hash_single, script_version::taproot, flags::bip342_rule));
+    BC_REQUIRE(!instance.check_signature(signature, key, {}, 1, 0, coverage::hash_single, script_version::taproot, flags::bip341_rule));
 }
 
 BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_single_overflow__false)
@@ -2976,7 +2976,7 @@ BC_AUTO_TEST_CASE(transaction__create_endorsement__taproot_single_overflow__fals
     const auto instance = spends_transaction();
     endorsement out{};
     const ec_secret secret{ 0x01_u8 };
-    BC_REQUIRE(!instance.create_endorsement(out, secret, {}, 1, 0, coverage::hash_single, script_version::taproot, flags::bip342_rule));
+    BC_REQUIRE(!instance.create_endorsement(out, secret, {}, 1, 0, coverage::hash_single, script_version::taproot, flags::bip341_rule));
 }
 
 BC_AUTO_TEST_CASE(transaction__create_endorsement__invalid_secret__false)
@@ -3231,7 +3231,7 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__taproot_annex__expected)
     const auto instance = taproot_tx(annexed);
 
     hash_digest sighash{};
-    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip342_rule));
+    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip341_rule));
     BC_REQUIRE_EQUAL(sighash, base16_array("43f5e669234797e57bbcd5d3dbce8dabba005c1e282e3ec06875311d9961900e"));
 }
 
@@ -3241,7 +3241,7 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__taproot_annex_single__expected)
     const auto instance = taproot_tx(annexed);
 
     hash_digest sighash{};
-    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_single, flags::bip342_rule));
+    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_single, flags::bip341_rule));
     BC_REQUIRE_EQUAL(sighash, base16_array("27849d2ce26971ac0058fd81468d5998d0ed3cc4109d32b2625b06eccd0acdec"));
 }
 
@@ -3251,7 +3251,7 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__taproot_annex_all_anyone_can_pay_
     const auto instance = taproot_tx(annexed);
 
     hash_digest sighash{};
-    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::all_anyone_can_pay, flags::bip342_rule));
+    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::all_anyone_can_pay, flags::bip341_rule));
     BC_REQUIRE_EQUAL(sighash, base16_array("e8ce62f56bab0627d317648011197c55c5d84fe931cfb1be7c13915a4fb2259c"));
 }
 
@@ -3263,7 +3263,7 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__tapscript_annex__expected)
     const auto tapleaf = to_shared<hash_digest>(one_hash);
 
     hash_digest sighash{};
-    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip342_rule));
+    BC_REQUIRE(instance.signature_hash(sighash, instance.inputs_ptr()->cbegin(), {}, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip341_rule));
     BC_REQUIRE_EQUAL(sighash, base16_array("04b4b4559279d6696b2dbaca5dee86a2e36d0bde098f66d40336e205923a49a4"));
 }
 
@@ -3278,8 +3278,8 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__taproot_annex__differs)
     BC_REQUIRE(with.inputs_ptr()->front()->witness().annex());
 
     hash_digest out1{}, out2{};
-    BC_REQUIRE(without.signature_hash(out1, without.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip342_rule));
-    BC_REQUIRE(with.signature_hash(out2, with.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip342_rule));
+    BC_REQUIRE(without.signature_hash(out1, without.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip341_rule));
+    BC_REQUIRE(with.signature_hash(out2, with.inputs_ptr()->cbegin(), {}, 0, {}, script_version::taproot, coverage::hash_all, flags::bip341_rule));
     BC_REQUIRE_NE(out1, out2);
 }
 
@@ -3292,8 +3292,8 @@ BC_AUTO_TEST_CASE(transaction__signature_hash__tapscript_subscript__separator_on
     const script ops{ operations{ { opcode::pick }, { opcode::roll } } };
 
     hash_digest out1{}, out2{};
-    BC_REQUIRE(instance.signature_hash(out1, instance.inputs_ptr()->cbegin(), {}, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip342_rule));
-    BC_REQUIRE(instance.signature_hash(out2, instance.inputs_ptr()->cbegin(), ops, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip342_rule));
+    BC_REQUIRE(instance.signature_hash(out1, instance.inputs_ptr()->cbegin(), {}, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip341_rule));
+    BC_REQUIRE(instance.signature_hash(out2, instance.inputs_ptr()->cbegin(), ops, 0, tapleaf, script_version::taproot, coverage::hash_all, flags::bip341_rule));
     BC_REQUIRE_EQUAL(out1, out2);
 }
 

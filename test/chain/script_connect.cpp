@@ -717,6 +717,21 @@ BC_AUTO_TEST_CASE(script__verify__bip341_key_path_vector_altered_signature__op_c
     BC_REQUIRE_EQUAL(tx.connect({ taproot_rules }, 0), error::op_check_sig_schnorr3);
 }
 
+// The key path does not require tapscript [bip341].
+BC_AUTO_TEST_CASE(script__verify__bip341_key_path_vector_bip342_off__success)
+{
+    const auto tx = bip341_signed_tx(bip341_signature());
+    BC_REQUIRE_EQUAL(tx.connect({ segwit_rules | flags::bip341_rule }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__bip341_key_path_vector_altered_signature_bip342_off__op_check_sig_schnorr3)
+{
+    auto signature = bip341_signature();
+    signature.front() ^= 0x01_u8;
+    const auto tx = bip341_signed_tx(signature);
+    BC_REQUIRE_EQUAL(tx.connect({ segwit_rules | flags::bip341_rule }, 0), error::op_check_sig_schnorr3);
+}
+
 // BIP341 signing round trips.
 // ----------------------------------------------------------------------------
 // Key path and script path spends signed by create_endorsement and verified

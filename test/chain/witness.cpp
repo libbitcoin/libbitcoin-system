@@ -154,12 +154,38 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_committed__success_with_ta
     const auto prevout = taproot_prevout(c0_program);
     const auto instance = script_path(c0_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::script_success);
     BC_REQUIRE(leaf);
     BC_REQUIRE_EQUAL(*leaf, c0_tapleaf);
     BC_REQUIRE(*out == script(tapleaf_script, false));
     BC_REQUIRE(!out->is_prevalid());
     BC_REQUIRE(stack->empty());
+}
+
+// The tapscript leaf version is undefined until tapscript [bip342].
+BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_committed_bip342_off__success_unencumbered)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const auto prevout = taproot_prevout(c0_program);
+    const auto instance = script_path(c0_control);
+
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, false), error::script_success);
+    BC_REQUIRE(!leaf);
+    BC_REQUIRE(out->is_prevalid());
+    BC_REQUIRE(stack->empty());
+}
+
+BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_uncommitted_bip342_off__invalid_commitment)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const auto prevout = taproot_prevout(c2_program);
+    const auto instance = script_path(c0_control);
+
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, false), error::invalid_commitment);
 }
 
 BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_uncommitted__invalid_commitment)
@@ -170,7 +196,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__tapscript_uncommitted__invalid_commi
     const auto prevout = taproot_prevout(c2_program);
     const auto instance = script_path(c0_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_commitment);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_commitment);
 }
 
 // Commitment binds all leaf versions, so undefined version is not
@@ -183,7 +209,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_leaf_version_committed__su
     const auto prevout = taproot_prevout(c2_program);
     const auto instance = script_path(c2_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::script_success);
     BC_REQUIRE(!leaf);
     BC_REQUIRE(out->is_prevalid());
     BC_REQUIRE(stack->empty());
@@ -197,7 +223,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_leaf_version_uncommitted__
     const auto prevout = taproot_prevout(c0_program);
     const auto instance = script_path(c2_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_commitment);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_commitment);
 }
 
 BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_leaf_version_merkle_path_committed__success_unencumbered)
@@ -208,7 +234,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_leaf_version_merkle_path_c
     const auto prevout = taproot_prevout(c2m_program);
     const auto instance = script_path(c2m_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::script_success);
     BC_REQUIRE(!leaf);
     BC_REQUIRE(out->is_prevalid());
     BC_REQUIRE(stack->empty());
@@ -222,7 +248,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_leaf_version_merkle_path_u
     const auto prevout = taproot_prevout(c2_program);
     const auto instance = script_path(c2m_control);
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_commitment);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_commitment);
 }
 
 BC_AUTO_TEST_CASE(witness__extract_taproot__control_size_underflow__invalid_witness)
@@ -233,7 +259,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__control_size_underflow__invalid_witn
     const auto prevout = taproot_prevout(c2_program);
     const auto instance = script_path(data_chunk(ec_xonly_size, 0xc2_u8));
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_witness);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_witness);
 }
 
 BC_AUTO_TEST_CASE(witness__extract_taproot__control_size_not_multiple__invalid_witness)
@@ -244,7 +270,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__control_size_not_multiple__invalid_w
     const auto prevout = taproot_prevout(c2_program);
     const auto instance = script_path(data_chunk(ec_xonly_size + 2_size, 0xc2_u8));
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_witness);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_witness);
 }
 
 BC_AUTO_TEST_CASE(witness__extract_taproot__key_path__success_with_checksig)
@@ -255,7 +281,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__key_path__success_with_checksig)
     const auto prevout = taproot_prevout(c0_program);
     const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>({ 0x24_u8 }) } };
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::script_success);
     BC_REQUIRE(!leaf);
     BC_REQUIRE(*out == script{ { { opcode::checksig } } });
     BC_REQUIRE_EQUAL(stack->size(), two);
@@ -617,7 +643,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__annexed_tapscript__annex_dropped)
     const auto prevout = taproot_prevout(c0_program);
     const auto instance = annexed_script_path(c0_control);
 
-    const auto ec = instance.extract_taproot(leaf, out, stack, prevout);
+    const auto ec = instance.extract_taproot(leaf, out, stack, prevout, true);
     BC_REQUIRE_EQUAL(ec, error::script_success);
     BC_REQUIRE(leaf);
     BC_REQUIRE_EQUAL(*leaf, c0_tapleaf);
@@ -635,7 +661,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__undefined_program_size__unencumbered
     BC_REQUIRE(prevout.version() == script_version::taproot);
 
     const auto instance = script_path(c0_control);
-    const auto ec = instance.extract_taproot(leaf, out, stack, prevout);
+    const auto ec = instance.extract_taproot(leaf, out, stack, prevout, true);
     BC_REQUIRE_EQUAL(ec, error::script_success);
     BC_REQUIRE(out->is_prevalid());
     BC_REQUIRE(stack->empty());
@@ -650,7 +676,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__empty_stack__invalid_witness)
     const auto prevout = taproot_prevout(c0_program);
     const chain::witness instance{ chunk_cptrs{} };
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::invalid_witness);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::invalid_witness);
 }
 
 // The annex is discarded before the spend type is determined [bip341].
@@ -662,7 +688,7 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__annexed_key_path__success_with_check
     const auto prevout = taproot_prevout(c0_program);
     const chain::witness instance{ chunk_cptrs{ to_shared<data_chunk>({ 0x24_u8 }), to_shared<data_chunk>(data_chunk{ 0x50_u8, 0x42_u8 }) } };
 
-    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE_EQUAL(instance.extract_taproot(leaf, out, stack, prevout, true), error::script_success);
     BC_REQUIRE(!leaf);
     BC_REQUIRE(*out == script{ { { opcode::checksig } } });
     BC_REQUIRE_EQUAL(stack->size(), two);

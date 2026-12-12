@@ -166,7 +166,8 @@ code witness::extract_segwit(script::cptr& out_script,
 // All [bip341] comments.
 // Extract script, initial execution stack, and optional tapleaf hash.
 code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
-    chunk_cptrs_ptr& out_stack, const script& program_script) const NOEXCEPT
+    chunk_cptrs_ptr& out_stack, const script& program_script,
+    bool bip342) const NOEXCEPT
 {
     BC_ASSERT(program_script.version() == script_version::taproot);
     const auto& program = program_script.witness_program();
@@ -207,7 +208,8 @@ code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
             if (!taproot::verify_commit(control, key, leaf))
                 return error::invalid_commitment;
 
-            if (control.is_tapscript())
+            // The tapscript leaf version is undefined until [bip342].
+            if (bip342 && control.is_tapscript())
             {
                 out_script = tapleaf;
                 out_leaf = to_shared(leaf);

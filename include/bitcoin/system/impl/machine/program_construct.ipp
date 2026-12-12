@@ -107,7 +107,7 @@ CLASS::program(const transaction& tx, const input_iterator& input,
 }
 
 // Taproot script run (witness-initialized stack).
-// Same as segwit but with tapleaf, budget, and unstripped bip342 flag.
+// Same as segwit but with tapleaf, budget, and set bip342 flag.
 // Sigop budget is 50 plus size of prefixed serialized witness [bip342].
 // Budget initialized add1(50) to make it zero-based, avoiding signed type.
 // Program never used to construct another, so masked flags_ never mix.
@@ -119,7 +119,7 @@ CLASS::program(const transaction& tx, const input_iterator& input,
   : transaction_(tx),
     input_(input),
     script_(script),
-    flags_(active_flags),
+    flags_(bit_or<uint32_t>(active_flags, flags::bip342_rule)),
     value_(traits::at(input).prevout->value()),
     version_(version),
     capture_(capture),

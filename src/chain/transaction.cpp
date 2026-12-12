@@ -581,9 +581,9 @@ bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
     BC_ASSERT(!is_coinbase());
 
     // bip143: the method of signature hashing is changed for v0 scripts.
-    // bip342: the method of signature hashing is changed for v1 scripts.
+    // bip341: the method of signature hashing is changed for v1 scripts.
     const auto bip143 = script::is_enabled(flags, flags::bip143_rule);
-    const auto bip342 = script::is_enabled(flags, flags::bip342_rule);
+    const auto bip341 = script::is_enabled(flags, flags::bip341_rule);
 
     // Connection between bip141 and bip143 is made here. If a versioned 1
     // program (segwit) extracted by bip141 but bip143 (segwit hashing) not
@@ -594,18 +594,15 @@ bool transaction::signature_hash(hash_digest& out, const input_iterator& input,
         return true;
     }
 
-    // Connection between bip341 and bip342 is made here. If a version 2 program
-    // (taproot) extracted by bip341 but bip342 (tapscript) not active, drop
-    // down to unversioned signature hashing.
-    if (bip342 && version == script_version::taproot)
+    if (bip341 && version == script_version::taproot)
     {
         return version1_sighash(out, input, subscript, value, tapleaf,
             sighash_flags);
     }
 
-    // Given above forks are documented to activate together, this distinction
-    // is moot, however these are distinct BIPs and must be differentiated as
-    // such in code, or BIP distinction would be ignored.
+    // Given bip141 and bip143 are documented to activate together, this
+    // distinction is moot, however these are distinct BIPs and must be
+    // differentiated as such in code, or BIP distinction would be ignored.
     unversioned_sighash(out, input, subscript, sighash_flags);
     return true;
 }

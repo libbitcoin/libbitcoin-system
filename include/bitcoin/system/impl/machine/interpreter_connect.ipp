@@ -188,11 +188,13 @@ code CLASS::connect_witness(const chain::context& state,
             if (!bip341 || embedded)
                 return error::script_success;
 
+            const auto bip342 = script::is_enabled(flags, flags::bip342_rule);
+
             hash_cptr tapleaf{};
             script::cptr script;
             chunk_cptrs_ptr stack;
             if ((ec = input.witness().extract_taproot(tapleaf, script, stack,
-                prevout)))
+                prevout, bip342)))
                 return ec;
 
             interpreter program(tx, it, script, flags, version, stack, tapleaf,
