@@ -194,7 +194,7 @@ xinput(xplanes_t<Word>& q, const xblocks_t<Lanes>& in) NOEXCEPT
     }
     else
     {
-        std_array<std_array<uint64_t, words>, planes> scalar{};
+        std::array<std::array<uint64_t, words>, planes> scalar{};
         for (size_t lane{}; lane < words; ++lane)
         {
             for (size_t block{}; block < slice_blocks; ++block)
@@ -238,7 +238,7 @@ xoutput(xblocks_t<Lanes>& out, const xplanes_t<Word>& q) NOEXCEPT
     }
     else
     {
-        std_array<std_array<uint64_t, words>, planes> scalar{};
+        std::array<std::array<uint64_t, words>, planes> scalar{};
         for (size_t plane{}; plane < planes; ++plane)
         {
             auto& xwords = array_cast<Word>(scalar[plane]).front();

@@ -43,8 +43,8 @@ struct k
     static constexpr auto word_bits = 64_size;
     static constexpr auto lanes = width / word_bits;
     using word_t = uint64_t;
-    using constants_t = std_array<word_t, rounds>;
-    using offsets_t = std_array<size_t, lanes>;
+    using constants_t = std::array<word_t, rounds>;
+    using offsets_t = std::array<size_t, lanes>;
 
     // round constants (RC)
     static constexpr constants_t get
@@ -93,7 +93,7 @@ struct h
     static constexpr auto block_words  = rate / word_bits;
     static constexpr auto state_words  = K::lanes;
     using word_t = typename K::word_t;
-    using state_t = std_array<word_t, state_words>;
+    using state_t = std::array<word_t, state_words>;
 
     // initial value (H), the sponge state is initially zero
     static constexpr state_t get{};

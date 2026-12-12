@@ -50,7 +50,7 @@ static constexpr uint32_t bch_remainder(uint32_t value, uint32_t generator,
     return result;
 }
 
-static std_vector<size_t> alignments(uint8_t version, size_t width) NOEXCEPT
+static std::vector<size_t> alignments(uint8_t version, size_t width) NOEXCEPT
 {
     if (version < 2u)
         return {};
@@ -60,7 +60,7 @@ static std_vector<size_t> alignments(uint8_t version, size_t width) NOEXCEPT
     const auto step = value == 32u ? 26u :
         (value * 4u + count * 2u + 1u) / (count * 2u - 2u) * 2u;
 
-    std_vector<size_t> positions(count, 6u);
+    std::vector<size_t> positions(count, 6u);
     for (size_t index{ one }; index < count; ++index)
         positions[index] = width - 7u - (count - add1(index)) * step;
 
@@ -367,7 +367,7 @@ size_t qr_matrix::penalty(const data_chunk& modules, size_t width) NOEXCEPT
     }
 
     // Runs alternate from light, so a leading dark run follows an empty run.
-    std_vector<size_t> runs{};
+    std::vector<size_t> runs{};
     runs.reserve(add1(width));
     const auto scan = [&](bool rows) NOEXCEPT
     {
@@ -398,7 +398,7 @@ size_t qr_matrix::penalty(const data_chunk& modules, size_t width) NOEXCEPT
     return total;
 }
 
-size_t qr_matrix::penalty_runs(const std_vector<size_t>& runs) NOEXCEPT
+size_t qr_matrix::penalty_runs(const std::vector<size_t>& runs) NOEXCEPT
 {
     const auto count = runs.size();
 

@@ -287,7 +287,7 @@ using if_tuple = bool_if<
 template <typename Type>
 using if_byte_insertable = bool_if<
     std::is_base_of<std::string, Type>::value ||
-    std::is_base_of<std_vector<uint8_t>, Type>::value ||
+    std::is_base_of<std::vector<uint8_t>, Type>::value ||
     std::is_base_of<std::vector<uint8_t>, Type>::value>;
 
 /// define: DEFINE_HAS_METHOD(flush)

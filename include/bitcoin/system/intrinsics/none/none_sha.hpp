@@ -106,7 +106,7 @@ namespace system {
 namespace sha {
 
 /// Four 64 bit words.
-using xquad_t = std_array<uint8_t, bytes<256>>;
+using xquad_t = std::array<uint8_t, bytes<256>>;
 
 INLINE xquad_t set_512(uint64_t, uint64_t, uint64_t, uint64_t) NOEXCEPT
 {

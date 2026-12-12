@@ -80,7 +80,7 @@ key(data_array<Size>& out, const data_slice& password,
     constexpr auto words = to_big_endians(sequence<uint32_t, add1(l)>);
 
     // Cast precomputed array of block indexes as an array of 4 byte BE arrays.
-    const auto& index = array_cast<std_array<uint8_t, sizeof(uint32_t)>>(words);
+    const auto& index = array_cast<data_array<sizeof(uint32_t)>>(words);
 
     // rfc8018
     // Output the derived key DK.

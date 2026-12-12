@@ -257,9 +257,9 @@ constexpr bool algorithm::propagate_(size_t index, link_t& row,
         {
             constexpr auto lanes = link_lanes<Word>;
             const auto cells = table.cells.data();
-            std_array<link_t, lanes> owners{};
-            std_array<link_t, lanes> owns{};
-            std_array<link_t, lanes> live{};
+            std::array<link_t, lanes> owners{};
+            std::array<link_t, lanes> owns{};
+            std::array<link_t, lanes> live{};
 
             for (; index + lanes <= count; index += lanes)
             {

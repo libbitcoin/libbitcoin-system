@@ -65,9 +65,9 @@ forest_key(const seed_t& seed, const forest_t& signature,
 
     hashes_t<P::trees> roots{};
     auto& to = array_cast<hash_t, P::trees>(roots);
-    std_array<data_array<step_size>, P::trees> leaves;
-    std_array<data_array<node_size>, P::trees> nodes;
-    std_array<uint32_t, P::trees> positions;
+    std::array<data_array<step_size>, P::trees> leaves;
+    std::array<data_array<node_size>, P::trees> nodes;
+    std::array<uint32_t, P::trees> positions;
 
     for (uint32_t at{}; at < P::trees; ++at)
     {

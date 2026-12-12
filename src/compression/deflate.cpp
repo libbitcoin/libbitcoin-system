@@ -64,8 +64,8 @@ struct length_token
     uint16_t extra;
 };
 
-using lz_symbols = std_vector<uint32_t>;
-using length_tokens = std_vector<length_token>;
+using lz_symbols = std::vector<uint32_t>;
+using length_tokens = std::vector<length_token>;
 
 // A literal (zero distance), or a match length and distance.
 constexpr uint32_t to_symbol(size_t value, size_t distance) NOEXCEPT
@@ -87,12 +87,12 @@ constexpr size_t distance_of(uint32_t symbol) NOEXCEPT
 template <size_t Size>
 struct code_tree
 {
-    std_array<uint8_t, Size> lengths{};
-    std_array<uint16_t, Size> codes{};
+    std::array<uint8_t, Size> lengths{};
+    std::array<uint16_t, Size> codes{};
 };
 
 template <size_t Size>
-using frequencies = std_array<uint32_t, Size>;
+using frequencies = std::array<uint32_t, Size>;
 
 using literal_tree = code_tree<literal_codes>;
 using distance_tree = code_tree<distance_codes>;
@@ -140,7 +140,7 @@ private:
 // ----------------------------------------------------------------------------
 
 template <size_t Size>
-static size_t index_of(const std_array<uint16_t, Size>& bases,
+static size_t index_of(const std::array<uint16_t, Size>& bases,
     size_t value) NOEXCEPT
 {
     const auto it = std::upper_bound(bases.begin(), bases.end(), value);
@@ -164,13 +164,13 @@ static uint16_t reverse_code(uint16_t code, size_t length) NOEXCEPT
 template <size_t Size>
 static void assign_codes(code_tree<Size>& out) NOEXCEPT
 {
-    std_array<size_t, add1(maximum_bits)> count{};
+    std::array<size_t, add1(maximum_bits)> count{};
     for (const auto length: out.lengths)
         ++count[length];
 
     size_t code{};
     count[zero] = zero;
-    std_array<size_t, add1(maximum_bits)> next{};
+    std::array<size_t, add1(maximum_bits)> next{};
     for (size_t length = one; length <= maximum_bits; ++length)
     {
         code = shift_left(code + count[sub1(length)]);
@@ -199,7 +199,7 @@ static void build_tree(code_tree<Size>& out, const frequencies<Size>& counts,
         size_t parent;
     };
 
-    std_vector<item> leaves{};
+    std::vector<item> leaves{};
     for (size_t symbol{}; symbol < Size; ++symbol)
         if (is_nonzero(counts[symbol]))
             leaves.emplace_back(counts[symbol], symbol);
@@ -208,8 +208,8 @@ static void build_tree(code_tree<Size>& out, const frequencies<Size>& counts,
         if (is_zero(counts[symbol]))
             leaves.emplace_back(one, symbol);
 
-    std_vector<node> nodes{};
-    std::priority_queue<item, std_vector<item>, std::greater<item>> queue{};
+    std::vector<node> nodes{};
+    std::priority_queue<item, std::vector<item>, std::greater<item>> queue{};
     for (const auto& leaf: leaves)
     {
         queue.emplace(leaf.first, nodes.size());
@@ -232,14 +232,14 @@ static void build_tree(code_tree<Size>& out, const frequencies<Size>& counts,
     }
 
     // Each parent follows its children, the root is last.
-    std_vector<size_t> depths(nodes.size(), zero);
+    std::vector<size_t> depths(nodes.size(), zero);
     for (auto index = sub1(nodes.size()); !is_zero(index);)
     {
         --index;
         depths[index] = add1(depths[nodes[index].parent]);
     }
 
-    std_array<size_t, add1(maximum_bits)> count{};
+    std::array<size_t, add1(maximum_bits)> count{};
     for (size_t leaf{}; leaf < leaves.size(); ++leaf)
         ++count[std::min(depths[leaf], limit)];
 

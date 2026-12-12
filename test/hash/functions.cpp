@@ -62,7 +62,7 @@ BC_AUTO_TEST_CASE(functions__rmd128__null_one__expected)
 
 BC_AUTO_TEST_CASE(functions__rmd128__null_two__expected)
 {
-    constexpr auto pair = std_array<uint8_t, array_count<rmd128::block_t> * two>{};
+    constexpr auto pair = std::array<uint8_t, array_count<rmd128::block_t> * two>{};
     constexpr auto expected = base16_array("1b94bc163383151a53fe49dadb7a4f0e");
     BC_CHECK_EQUAL(accumulated<rmd128>(rmd128::block_t{}, rmd128::block_t{}), expected);
     BC_CHECK_EQUAL(rmd128_hash(pair), expected);
@@ -108,7 +108,7 @@ BC_AUTO_TEST_CASE(functions__rmd160__null_one__expected)
 
 BC_AUTO_TEST_CASE(functions__rmd160__null_two__expected)
 {
-    constexpr auto pair = std_array<uint8_t, array_count<rmd160::block_t> * two>{};
+    constexpr auto pair = std::array<uint8_t, array_count<rmd160::block_t> * two>{};
     constexpr auto expected = base16_array("4300a157335cb7c9fc9423e011d7dd51090d093f");
     BC_CHECK_EQUAL(accumulated<rmd160>(rmd160::block_t{}, rmd160::block_t{}), expected);
     BC_CHECK_EQUAL(rmd160_hash(pair), expected);
@@ -154,7 +154,7 @@ BC_AUTO_TEST_CASE(functions__sha1__null_one__expected)
 
 BC_AUTO_TEST_CASE(functions__sha1__null_two__expected)
 {
-    constexpr auto pair = std_array<uint8_t, array_count<sha160::block_t> * two>{};
+    constexpr auto pair = std::array<uint8_t, array_count<sha160::block_t> * two>{};
     constexpr auto expected = base16_array("0ae4f711ef5d6e9d26c611fd2c8c8ac45ecbf9e7");
     BC_CHECK_EQUAL(accumulated<sha160>(sha160::block_t{}, sha160::block_t{}), expected);
     BC_CHECK_EQUAL(sha1_hash(pair), expected);
@@ -206,7 +206,7 @@ BC_AUTO_TEST_CASE(functions__sha256__null_one__expected)
 
 BC_AUTO_TEST_CASE(functions__sha256__null_two__expected)
 {
-    constexpr auto pair = std_array<uint8_t, array_count<sha256::block_t> * two>{};
+    constexpr auto pair = std::array<uint8_t, array_count<sha256::block_t> * two>{};
     constexpr auto expected = base16_array("38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca");
     BC_CHECK_EQUAL(accumulated<sha256>(sha256::block_t{}, sha256::block_t{}), expected);
     BC_CHECK_EQUAL(sha256_hash(pair), expected);
@@ -266,7 +266,7 @@ BC_AUTO_TEST_CASE(functions__sha512__null_one__expected)
 
 BC_AUTO_TEST_CASE(functions__sha512__null_two__expected)
 {
-    constexpr auto pair = std_array<uint8_t, array_count<sha512::block_t> * two>{};
+    constexpr auto pair = std::array<uint8_t, array_count<sha512::block_t> * two>{};
     constexpr auto expected = base16_array("693f95d58383a6162d2aab49eb60395dcc4bb22295120caf3f21e3039003230b287c566a03c7a0ca5accaed2133c700b1cb3f82edf8adcbddc92b4f9fb9910c6");
     BC_CHECK_EQUAL(accumulated<sha512>(sha512::block_t{}, sha512::block_t{}), expected);
     BC_CHECK_EQUAL(sha512_hash(pair), expected);

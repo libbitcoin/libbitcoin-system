@@ -411,7 +411,7 @@ op_pick() NOEXCEPT
 // 1 {999 times}, 998 OP_ROLL{ 200 times }"
 // bitslog.com/2017/04/17/new-quadratic-delays-in-bitcoin-scripts
 // Shifting larger chunks does not change time, as vector stores references.
-// This remains in satoshi implementation (std_vector).
+// This remains in satoshi implementation (std::vector).
 // ****************************************************************************
 TEMPLATE
 error::op_error_t CLASS::

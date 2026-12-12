@@ -513,7 +513,7 @@ native_hash(const half_t& left, const half_t& right) NOEXCEPT
 
     if constexpr (have_arm32)
     {
-        std_array<word_t, SHA::chunk_words> words{};
+        std::array<word_t, SHA::chunk_words> words{};
         std::copy(left.cbegin(), left.cend(),
             array_cast<byte_t>(words).begin());
         inject_left_half(block, words);
@@ -540,7 +540,7 @@ native_hash(const quart_t& left, const quart_t& right) NOEXCEPT
 
     if constexpr (have_arm32)
     {
-        std_array<word_t, to_half(SHA::chunk_words)> words{};
+        std::array<word_t, to_half(SHA::chunk_words)> words{};
         std::copy(left.cbegin(), left.cend(),
             array_cast<byte_t>(words).begin());
         inject_left_quarter(block, words);

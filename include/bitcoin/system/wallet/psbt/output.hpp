@@ -33,7 +33,7 @@ namespace psbt {
 /// A per-output map, as defined by BIP174/BIP370.
 struct BC_API output
 {
-    typedef std_vector<output> list;
+    typedef std::vector<output> list;
 
     /// Parse the map, false on malformed field or duplicate key.
     bool from_data(reader& source, uint32_t version) NOEXCEPT;

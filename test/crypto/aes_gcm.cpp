@@ -91,7 +91,7 @@ BC_AUTO_TEST_CASE(aes128_gcm__encrypt_decrypt__gcm_spec_4__expected)
 // Segments, rekey, tamper.
 
 // Split points of a 300 byte plain text, at and around block boundaries.
-constexpr std_array<size_t, 7> splits{ 0, 1, 15, 16, 17, 299, 300 };
+constexpr std::array<size_t, 7> splits{ 0, 1, 15, 16, 17, 299, 300 };
 
 BC_AUTO_TEST_CASE(aes128_gcm__encrypt__segments__same_as_whole)
 {
@@ -152,7 +152,7 @@ BC_AUTO_TEST_CASE(aes128_gcm__decrypt__tampered_aad__false_cleared)
 
 BC_AUTO_TEST_CASE(aes128_gcm__encrypt_decrypt__unaligned__same_as_aligned)
 {
-    constexpr std_array<size_t, 5> offsets{ 1, 5, 16, 32, 48 };
+    constexpr std::array<size_t, 5> offsets{ 1, 5, 16, 32, 48 };
     const aes128_gcm::secret key{ 0x01, 0x02, 0x03 };
     const aes128_gcm::nonce nonce{ 0x04, 0x05, 0x06 };
     const data_chunk aad{ 0x17, 0x03, 0x03, 0x04, 0x5c };
@@ -227,7 +227,7 @@ using ghash_sliced = aes::ghash<false>;
 constexpr auto hash_key = base16_array("66e94bd4ef8a2c3b884cfa59ca342b2e");
 
 // Aggregate (4 block) boundaries, with remainders.
-constexpr std_array<size_t, 16> sizes
+constexpr std::array<size_t, 16> sizes
 {
     0, 1, 15, 16, 17, 47, 48, 63, 64, 65, 79, 80, 127, 128, 129, 300
 };

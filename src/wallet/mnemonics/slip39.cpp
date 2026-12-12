@@ -299,7 +299,7 @@ bool slip39::combine(data_chunk& out, const list& shares,
     const auto exponent = first.exponent();
     const auto group_threshold = first.group_threshold();
     const auto group_count = first.group_count();
-    std_vector<member_group> groups{};
+    std::vector<member_group> groups{};
 
     for (const auto& share: shares)
     {

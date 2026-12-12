@@ -193,7 +193,7 @@ static double sign_timing(const typename Curve::secret_t& fixed,
     const auto cut = std::next(sorted.begin(), rank);
     std::nth_element(sorted.begin(), cut, sorted.end());
 
-    std_array<double, 2> count{}, mean{}, square{};
+    std::array<double, 2> count{}, mean{}, square{};
     for (size_t index{}; index < samples; ++index)
     {
         if (times[index] > *cut)
@@ -219,8 +219,8 @@ constexpr size_t lane_maximum = 64;
 template <typename Algorithm>
 static void report_lanes(const std::string& name, size_t count)
 {
-    std_array<data_array<lane_bytes>, lane_maximum> bytes{};
-    std_array<typename Algorithm::digest_t, lane_maximum> digests{};
+    std::array<data_array<lane_bytes>, lane_maximum> bytes{};
+    std::array<typename Algorithm::digest_t, lane_maximum> digests{};
     const auto midstate = Algorithm::midstate({ 42 }, {});
     const std::span<const data_array<lane_bytes>> in{ bytes };
     const std::span<typename Algorithm::digest_t> out{ digests };

@@ -49,7 +49,7 @@ constexpr data_array<sub1(Size)> to_array(const char(&string)[Size]) NOEXCEPT
 // TODO: test.
 template <size_t Size>
 const data_stack to_stack(
-    const std_vector<data_array<Size>>& values) NOEXCEPT
+    const std::vector<data_array<Size>>& values) NOEXCEPT
 {
     data_stack chunks(values.size());
     std::ranges::transform(values, chunks.begin(),

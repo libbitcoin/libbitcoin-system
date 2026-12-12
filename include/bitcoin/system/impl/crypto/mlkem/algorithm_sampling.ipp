@@ -96,7 +96,7 @@ cbd(const noise_t<Eta>& bytes) NOEXCEPT
     size_t bit{};
     for (auto& value: out)
     {
-        std_array<uint32_t, two> sums{};
+        std::array<uint32_t, two> sums{};
         for (auto& sum: sums)
         {
             for (size_t count{}; count < Eta; ++count, ++bit)

@@ -54,11 +54,11 @@ BC_AUTO_TEST_CASE(siphash__columns__rows__expected_by_row)
     const auto key = to_siphash_key(hash);
 
     constexpr size_t rows = 29;
-    constexpr std_array<size_t, 4> column_indexes{ 0, 1, 2, 3 };
-    std_array<size_t, rows> row_indexes{};
+    constexpr std::array<size_t, 4> column_indexes{ 0, 1, 2, 3 };
+    std::array<size_t, rows> row_indexes{};
     std::iota(row_indexes.begin(), row_indexes.end(), zero);
 
-    std_array<std_array<uint64_t, rows>, 4> words{}, little{};
+    std::array<std::array<uint64_t, rows>, 4> words{}, little{};
     std::for_each(row_indexes.cbegin(), row_indexes.cend(), [&](size_t row)
     {
         std::for_each(column_indexes.cbegin(), column_indexes.cend(), [&](size_t column)
@@ -68,7 +68,7 @@ BC_AUTO_TEST_CASE(siphash__columns__rows__expected_by_row)
         });
     });
 
-    std_array<uint64_t, rows> out{};
+    std::array<uint64_t, rows> out{};
     const siphash_columns columns{ little[0], little[1], little[2], little[3] };
     siphash(out, key, columns);
 

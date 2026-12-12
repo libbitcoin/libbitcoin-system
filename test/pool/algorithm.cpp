@@ -88,25 +88,25 @@ struct state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, rows> cells{ { 0, 0, 0, 0, 0 } };
-    std_array<link_t, rows> children{ { 5, 4, none, none, none } };
-    std_array<edges_t, rows> edges
+    std::array<link_t, rows> cells{ { 0, 0, 0, 0, 0 } };
+    std::array<link_t, rows> children{ { 5, 4, none, none, none } };
+    std::array<edges_t, rows> edges
     {
         { { 0, 1 }, { 1, 2 }, { 3, 1 }, { 4, 1 }, { 5, 1 } }
     };
-    std_array<totals_t, rows> totals
+    std::array<totals_t, rows> totals
     {
         {
             { 100, 100, 1 }, { 300, 100, 1 }, { 150, 100, 1 },
             { 200, 100, 1 }, { 400, 100, 1 }
         }
     };
-    std_array<link_t, inputs> parents{ { none, none, none, none, 1, 0 } };
-    std_array<link_t, inputs> siblings
+    std::array<link_t, inputs> parents{ { none, none, none, none, 1, 0 } };
+    std::array<link_t, inputs> siblings
     {
         { none, none, none, none, none, none }
     };
-    std_array<link_t, inputs> rivals{ { 1, 0, 3, 2, none, none } };
+    std::array<link_t, inputs> rivals{ { 1, 0, 3, 2, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -128,16 +128,16 @@ struct chain_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 3> cells{ { 0, 0, 0 } };
-    std_array<link_t, 3> children{ { 0, none, none } };
-    std_array<edges_t, 3> edges{ { { 0, 0 }, { 0, 2 }, { 2, 1 } } };
-    std_array<totals_t, 3> totals
+    std::array<link_t, 3> cells{ { 0, 0, 0 } };
+    std::array<link_t, 3> children{ { 0, none, none } };
+    std::array<edges_t, 3> edges{ { { 0, 0 }, { 0, 2 }, { 2, 1 } } };
+    std::array<totals_t, 3> totals
     {
         { { 10, 100, 1 }, { 20, 100, 1 }, { 30, 100, 1 } }
     };
-    std_array<link_t, 3> parents{ { 0, none, none } };
-    std_array<link_t, 3> siblings{ { none, none, none } };
-    std_array<link_t, 3> rivals{ { none, 2, 1 } };
+    std::array<link_t, 3> parents{ { 0, none, none } };
+    std::array<link_t, 3> siblings{ { none, none, none } };
+    std::array<link_t, 3> rivals{ { none, 2, 1 } };
 
     columns_t columns() NOEXCEPT
     {
@@ -159,16 +159,16 @@ struct line_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 3> cells{ { unlabeled, unlabeled, unlabeled } };
-    std_array<link_t, 3> children{ { 1, 2, none } };
-    std_array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
-    std_array<totals_t, 3> totals
+    std::array<link_t, 3> cells{ { unlabeled, unlabeled, unlabeled } };
+    std::array<link_t, 3> children{ { 1, 2, none } };
+    std::array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
+    std::array<totals_t, 3> totals
     {
         { { 10, 100, 1 }, { 10, 100, 1 }, { 400, 100, 1 } }
     };
-    std_array<link_t, 3> parents{ { none, 0, 1 } };
-    std_array<link_t, 3> siblings{ { none, none, none } };
-    std_array<link_t, 3> rivals{ { none, none, none } };
+    std::array<link_t, 3> parents{ { none, 0, 1 } };
+    std::array<link_t, 3> siblings{ { none, none, none } };
+    std::array<link_t, 3> rivals{ { none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -191,19 +191,19 @@ struct fork_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 4> cells
+    std::array<link_t, 4> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 4> children{ { 1, none, none, none } };
-    std_array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
-    std_array<totals_t, 4> totals
+    std::array<link_t, 4> children{ { 1, none, none, none } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
+    std::array<totals_t, 4> totals
     {
         { { 0, 100, 0 }, { 60, 100, 0 }, { 60, 100, 0 }, { 35, 100, 0 } }
     };
-    std_array<link_t, 4> parents{ { none, 0, 0, none } };
-    std_array<link_t, 4> siblings{ { none, 2, none, none } };
-    std_array<link_t, 4> rivals{ { none, none, none, none } };
+    std::array<link_t, 4> parents{ { none, 0, 0, none } };
+    std::array<link_t, 4> siblings{ { none, 2, none, none } };
+    std::array<link_t, 4> rivals{ { none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -226,25 +226,25 @@ struct tail_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 5> cells
+    std::array<link_t, 5> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 5> children{ { 1, none, none, none, none } };
-    std_array<edges_t, 5> edges
+    std::array<link_t, 5> children{ { 1, none, none, none, none } };
+    std::array<edges_t, 5> edges
     {
         { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
     };
-    std_array<totals_t, 5> totals
+    std::array<totals_t, 5> totals
     {
         {
             { 0, 100, 0 }, { 300, 50, 0 }, { 300, 50, 0 }, { 300, 50, 0 },
             { 200, 80, 0 }
         }
     };
-    std_array<link_t, 5> parents{ { none, 0, 0, 0, none } };
-    std_array<link_t, 5> siblings{ { none, 2, 3, none, none } };
-    std_array<link_t, 5> rivals{ { none, none, none, none, none } };
+    std::array<link_t, 5> parents{ { none, 0, 0, 0, none } };
+    std::array<link_t, 5> siblings{ { none, 2, 3, none, none } };
+    std::array<link_t, 5> rivals{ { none, none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -267,16 +267,16 @@ struct deferred_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 3> cells{ { unlabeled, unlabeled, unlabeled } };
-    std_array<link_t, 3> children{ { 1, none, none } };
-    std_array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
-    std_array<totals_t, 3> totals
+    std::array<link_t, 3> cells{ { unlabeled, unlabeled, unlabeled } };
+    std::array<link_t, 3> children{ { 1, none, none } };
+    std::array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
+    std::array<totals_t, 3> totals
     {
         { { 70, 100, 0 }, { 60, 100, 0 }, { 50, 100, 0 } }
     };
-    std_array<link_t, 3> parents{ { none, 0, none } };
-    std_array<link_t, 3> siblings{ { none, none, none } };
-    std_array<link_t, 3> rivals{ { none, none, none } };
+    std::array<link_t, 3> parents{ { none, 0, none } };
+    std::array<link_t, 3> siblings{ { none, none, none } };
+    std::array<link_t, 3> rivals{ { none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -300,25 +300,25 @@ struct partial_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 6> cells
+    std::array<link_t, 6> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 6> children{ { 4, 2, none, none, none, none } };
-    std_array<edges_t, 6> edges
+    std::array<link_t, 6> children{ { 4, 2, none, none, none, none } };
+    std::array<edges_t, 6> edges
     {
         { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 2 }, { 6, 1 } }
     };
-    std_array<totals_t, 6> totals
+    std::array<totals_t, 6> totals
     {
         {
             { 0, 100, 0 }, { 0, 100, 0 }, { 100, 100, 0 }, { 70, 100, 0 },
             { 10, 100, 0 }, { 40, 100, 0 }
         }
     };
-    std_array<link_t, 7> parents{ { none, none, 1, 1, 0, 1, none } };
-    std_array<link_t, 7> siblings{ { none, none, 3, 5, none, none, none } };
-    std_array<link_t, 7> rivals{ { none, none, none, none, none, none, none } };
+    std::array<link_t, 7> parents{ { none, none, 1, 1, 0, 1, none } };
+    std::array<link_t, 7> siblings{ { none, none, 3, 5, none, none, none } };
+    std::array<link_t, 7> rivals{ { none, none, none, none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -342,25 +342,25 @@ struct charged_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 5> cells
+    std::array<link_t, 5> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 5> children{ { 4, 2, none, none, none } };
-    std_array<edges_t, 5> edges
+    std::array<link_t, 5> children{ { 4, 2, none, none, none } };
+    std::array<edges_t, 5> edges
     {
         { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 2 }, { 5, 1 } }
     };
-    std_array<totals_t, 5> totals
+    std::array<totals_t, 5> totals
     {
         {
             { 0, 100, 0 }, { 1'000, 1'000, 0 }, { 500, 10, 200 },
             { 1, 100, 0 }, { 1'200, 1'000, 0 }
         }
     };
-    std_array<link_t, 6> parents{ { none, none, 1, 1, 0, none } };
-    std_array<link_t, 6> siblings{ { none, none, 3, none, none, none } };
-    std_array<link_t, 6> rivals{ { none, none, none, none, none, none } };
+    std::array<link_t, 6> parents{ { none, none, 1, 1, 0, none } };
+    std::array<link_t, 6> siblings{ { none, none, 3, none, none, none } };
+    std::array<link_t, 6> rivals{ { none, none, none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -383,19 +383,19 @@ struct apart_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 4> cells
+    std::array<link_t, 4> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 4> children{ { none, 2, 3, none } };
-    std_array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
-    std_array<totals_t, 4> totals
+    std::array<link_t, 4> children{ { none, 2, 3, none } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
+    std::array<totals_t, 4> totals
     {
         { { 500, 100, 0 }, { 10, 100, 0 }, { 10, 100, 0 }, { 400, 100, 0 } }
     };
-    std_array<link_t, 4> parents{ { none, none, 1, 2 } };
-    std_array<link_t, 4> siblings{ { none, none, none, none } };
-    std_array<link_t, 4> rivals{ { none, none, none, none } };
+    std::array<link_t, 4> parents{ { none, none, 1, 2 } };
+    std::array<link_t, 4> siblings{ { none, none, none, none } };
+    std::array<link_t, 4> rivals{ { none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -419,25 +419,25 @@ struct gap_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 5> cells
+    std::array<link_t, 5> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 5> children{ { none, 2, 3, none, none } };
-    std_array<edges_t, 5> edges
+    std::array<link_t, 5> children{ { none, 2, 3, none, none } };
+    std::array<edges_t, 5> edges
     {
         { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
     };
-    std_array<totals_t, 5> totals
+    std::array<totals_t, 5> totals
     {
         {
             { 500, 100, 0 }, { 10, 100, 0 }, { 10, 100, 0 }, { 400, 100, 0 },
             { 1, 20, 0 }
         }
     };
-    std_array<link_t, 5> parents{ { none, none, 1, 2, none } };
-    std_array<link_t, 5> siblings{ { none, none, none, none, none } };
-    std_array<link_t, 5> rivals{ { none, none, none, none, none } };
+    std::array<link_t, 5> parents{ { none, none, 1, 2, none } };
+    std::array<link_t, 5> siblings{ { none, none, none, none, none } };
+    std::array<link_t, 5> rivals{ { none, none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -461,19 +461,19 @@ struct descent_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 4> cells
+    std::array<link_t, 4> cells
     {
         { unlabeled, unlabeled, unlabeled, unlabeled }
     };
-    std_array<link_t, 4> children{ { none, 2, none, none } };
-    std_array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 2 }, { 4, 1 } } };
-    std_array<totals_t, 4> totals
+    std::array<link_t, 4> children{ { none, 2, none, none } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 2 }, { 4, 1 } } };
+    std::array<totals_t, 4> totals
     {
         { { 300, 100, 1 }, { 100, 100, 1 }, { 500, 100, 1 }, { 200, 100, 1 } }
     };
-    std_array<link_t, 5> parents{ { none, none, 1, none, none } };
-    std_array<link_t, 5> siblings{ { none, none, none, none, none } };
-    std_array<link_t, 5> rivals{ { 1, 0, none, 4, 3 } };
+    std::array<link_t, 5> parents{ { none, none, 1, none, none } };
+    std::array<link_t, 5> siblings{ { none, none, none, none, none } };
+    std::array<link_t, 5> rivals{ { 1, 0, none, 4, 3 } };
 
     columns_t columns() NOEXCEPT
     {
@@ -497,22 +497,22 @@ struct merge_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 5> cells{ { 0, 0, 0, 0, 0 } };
-    std_array<link_t, 5> children{ { 4, none, 5, none, none } };
-    std_array<edges_t, 5> edges
+    std::array<link_t, 5> cells{ { 0, 0, 0, 0, 0 } };
+    std::array<link_t, 5> children{ { 4, none, 5, none, none } };
+    std::array<edges_t, 5> edges
     {
         { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 2 } }
     };
-    std_array<totals_t, 5> totals
+    std::array<totals_t, 5> totals
     {
         {
             { 10, 100, 1 }, { 10, 100, 1 }, { 10, 100, 1 }, { 10, 100, 1 },
             { 10, 100, 1 }
         }
     };
-    std_array<link_t, 6> parents{ { none, none, none, none, 0, 2 } };
-    std_array<link_t, 6> siblings{ { none, none, none, none, none, none } };
-    std_array<link_t, 6> rivals{ { 1, 0, 3, 2, none, none } };
+    std::array<link_t, 6> parents{ { none, none, none, none, 0, 2 } };
+    std::array<link_t, 6> siblings{ { none, none, none, none, none, none } };
+    std::array<link_t, 6> rivals{ { 1, 0, 3, 2, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -534,16 +534,16 @@ struct ring_state
         rivals = stored(rivals);
     }
 
-    std_array<link_t, 3> cells{ { 0, absent, 0 } };
-    std_array<link_t, 3> children{ { none, none, none } };
-    std_array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
-    std_array<totals_t, 3> totals
+    std::array<link_t, 3> cells{ { 0, absent, 0 } };
+    std::array<link_t, 3> children{ { none, none, none } };
+    std::array<edges_t, 3> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 } } };
+    std::array<totals_t, 3> totals
     {
         { { 10, 100, 1 }, { 10, 100, 1 }, { 10, 100, 1 } }
     };
-    std_array<link_t, 3> parents{ { none, none, none } };
-    std_array<link_t, 3> siblings{ { none, none, none } };
-    std_array<link_t, 3> rivals{ { 1, 2, 0 } };
+    std::array<link_t, 3> parents{ { none, none, none } };
+    std::array<link_t, 3> siblings{ { none, none, none } };
+    std::array<link_t, 3> rivals{ { 1, 2, 0 } };
 
     columns_t columns() NOEXCEPT
     {
@@ -608,14 +608,14 @@ struct wide_state
         rivals[third] = (third == first) ? second : first;
     }
 
-    std_array<link_t, wide_rows> firsts{};
-    std_array<link_t, wide_rows> cells{};
-    std_array<link_t, wide_rows> children{};
-    std_array<edges_t, wide_rows> edges{};
-    std_array<totals_t, wide_rows> totals{};
-    std_array<link_t, wide_inputs> parents{};
-    std_array<link_t, wide_inputs> siblings{};
-    std_array<link_t, wide_inputs> rivals{};
+    std::array<link_t, wide_rows> firsts{};
+    std::array<link_t, wide_rows> cells{};
+    std::array<link_t, wide_rows> children{};
+    std::array<edges_t, wide_rows> edges{};
+    std::array<totals_t, wide_rows> totals{};
+    std::array<link_t, wide_inputs> parents{};
+    std::array<link_t, wide_inputs> siblings{};
+    std::array<link_t, wide_inputs> rivals{};
 
     columns_t columns() NOEXCEPT
     {
@@ -667,9 +667,9 @@ static component_t component(state& labeled) NOEXCEPT
     return out;
 }
 
-static std_array<mask_t, 4> outcomes_of(const component_t& out) NOEXCEPT
+static std::array<mask_t, 4> outcomes_of(const component_t& out) NOEXCEPT
 {
-    std_array<mask_t, 4> masks{};
+    std::array<mask_t, 4> masks{};
     size_t index{};
     std::generate(masks.begin(), masks.end(), [&]() NOEXCEPT
     {
@@ -718,7 +718,7 @@ static bool propagates_wide_once_as_integral() NOEXCEPT
 template <typename Word>
 static bool collects_as_integral() NOEXCEPT
 {
-    std_array<link_t, 79> cells{};
+    std::array<link_t, 79> cells{};
     size_t at{};
     std::generate(cells.begin(), cells.end(), [&]() NOEXCEPT
     {
@@ -736,7 +736,7 @@ static bool collects_as_integral() NOEXCEPT
 template <typename Word>
 static bool finds_as_integral() NOEXCEPT
 {
-    std_array<link_t, 47> values{};
+    std::array<link_t, 47> values{};
     size_t at{};
     std::generate(values.begin(), values.end(), [&]() NOEXCEPT
     {
@@ -757,7 +757,7 @@ static bool evaluates_as_integral() NOEXCEPT
     auto labeled = label<link_t>();
     const auto out = component(labeled);
     const graph_t graph{ labeled.columns() };
-    std_array<mask_t, 23> masks{};
+    std::array<mask_t, 23> masks{};
     size_t at{};
     std::generate(masks.begin(), masks.end(), [&]() NOEXCEPT
     {
@@ -779,7 +779,7 @@ static bool ranges_as_integral() NOEXCEPT
 {
     auto labeled = label<link_t>();
     const auto out = component(labeled);
-    std_array<mask_t, 23> masks{};
+    std::array<mask_t, 23> masks{};
     size_t at{};
     std::generate(masks.begin(), masks.end(), [&]() NOEXCEPT
     {
@@ -798,7 +798,7 @@ static bool bests_as_integral() NOEXCEPT
     auto labeled = label<link_t>();
     const auto out = component(labeled);
     const graph_t graph{ labeled.columns() };
-    std_array<mask_t, 23> masks{};
+    std::array<mask_t, 23> masks{};
     size_t at{};
     std::generate(masks.begin(), masks.end(), [&]() NOEXCEPT
     {
@@ -815,7 +815,7 @@ static bool bests_as_integral() NOEXCEPT
 static std::vector<link_t> template_of(uint32_t size) NOEXCEPT
 {
     auto labeled = label<link_t>();
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     std::vector<link_t> out{};
     accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
     accessor::pack(out, marks, labeled.columns(), { 0, size, 100 }, 25, 20);
@@ -872,27 +872,27 @@ struct child_candidate
     }
 
     state labeled{ label<link_t>() };
-    std_array<link_t, 4> cells
+    std::array<link_t, 4> cells
     {
         {
             labeled.cells[0], labeled.cells[1], labeled.cells[2],
             labeled.cells[3]
         }
     };
-    std_array<link_t, 4> children{ { none, 4, none, none } };
-    std_array<edges_t, 4> edges{ { { 0, 1 }, { 1, 2 }, { 3, 1 }, { 4, 1 } } };
-    std_array<link_t, 5> parents{ { none, none, none, none, 1 } };
-    std_array<link_t, 5> siblings{ { none, none, none, none, none } };
-    std_array<link_t, 5> rivals{ { 1, 0, 3, 2, none } };
-    std_array<link_t, 1> extra_cells{ { absent } };
-    std_array<link_t, 1> extra_children{ { none } };
-    std_array<edges_t, 1> extra_edges{ { { 5, 1 } } };
-    std_array<totals_t, 1> extra_totals{ { { 400, 100, 1 } } };
-    std_array<link_t, 1> extra_parents{ { 0 } };
-    std_array<link_t, 1> extra_siblings{ { none } };
-    std_array<link_t, 1> extra_rivals{ { none } };
-    std_array<bridge_t, 1> bridges{ { { 0, 5 } } };
-    std_array<link_t, 1> candidates{ { 4 } };
+    std::array<link_t, 4> children{ { none, 4, none, none } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 2 }, { 3, 1 }, { 4, 1 } } };
+    std::array<link_t, 5> parents{ { none, none, none, none, 1 } };
+    std::array<link_t, 5> siblings{ { none, none, none, none, none } };
+    std::array<link_t, 5> rivals{ { 1, 0, 3, 2, none } };
+    std::array<link_t, 1> extra_cells{ { absent } };
+    std::array<link_t, 1> extra_children{ { none } };
+    std::array<edges_t, 1> extra_edges{ { { 5, 1 } } };
+    std::array<totals_t, 1> extra_totals{ { { 400, 100, 1 } } };
+    std::array<link_t, 1> extra_parents{ { 0 } };
+    std::array<link_t, 1> extra_siblings{ { none } };
+    std::array<link_t, 1> extra_rivals{ { none } };
+    std::array<bridge_t, 1> bridges{ { { 0, 5 } } };
+    std::array<link_t, 1> candidates{ { 4 } };
 
     graph_t graph() NOEXCEPT
     {
@@ -925,15 +925,15 @@ struct rival_candidate
     }
 
     state labeled{ label<link_t>() };
-    std_array<link_t, 1> extra_cells{ { absent } };
-    std_array<link_t, 1> extra_children{ { none } };
-    std_array<edges_t, 1> extra_edges{ { { 6, 1 } } };
-    std_array<totals_t, 1> extra_totals{ { { 500, 100, 1 } } };
-    std_array<link_t, 1> extra_parents{ { none } };
-    std_array<link_t, 1> extra_siblings{ { none } };
-    std_array<link_t, 1> extra_rivals{ { 0 } };
-    std_array<bridge_t, 1> bridges{ { { 0, 6 } } };
-    std_array<link_t, 1> candidates{ { 5 } };
+    std::array<link_t, 1> extra_cells{ { absent } };
+    std::array<link_t, 1> extra_children{ { none } };
+    std::array<edges_t, 1> extra_edges{ { { 6, 1 } } };
+    std::array<totals_t, 1> extra_totals{ { { 500, 100, 1 } } };
+    std::array<link_t, 1> extra_parents{ { none } };
+    std::array<link_t, 1> extra_siblings{ { none } };
+    std::array<link_t, 1> extra_rivals{ { 0 } };
+    std::array<bridge_t, 1> bridges{ { { 0, 6 } } };
+    std::array<link_t, 1> candidates{ { 5 } };
 
     graph_t graph() NOEXCEPT
     {
@@ -961,14 +961,14 @@ struct lone_candidate
     }
 
     state labeled{ label<link_t>() };
-    std_array<link_t, 1> extra_cells{ { absent } };
-    std_array<link_t, 1> extra_children{ { none } };
-    std_array<edges_t, 1> extra_edges{ { { 6, 1 } } };
-    std_array<totals_t, 1> extra_totals{ { { 500, 100, 1 } } };
-    std_array<link_t, 1> extra_parents{ { none } };
-    std_array<link_t, 1> extra_siblings{ { none } };
-    std_array<link_t, 1> extra_rivals{ { none } };
-    std_array<link_t, 1> candidates{ { 5 } };
+    std::array<link_t, 1> extra_cells{ { absent } };
+    std::array<link_t, 1> extra_children{ { none } };
+    std::array<edges_t, 1> extra_edges{ { { 6, 1 } } };
+    std::array<totals_t, 1> extra_totals{ { { 500, 100, 1 } } };
+    std::array<link_t, 1> extra_parents{ { none } };
+    std::array<link_t, 1> extra_siblings{ { none } };
+    std::array<link_t, 1> extra_rivals{ { none } };
+    std::array<link_t, 1> candidates{ { 5 } };
 
     graph_t graph() NOEXCEPT
     {
@@ -1388,10 +1388,10 @@ struct context_state
         return out;
     }
 
-    std_array<link_t, context_rows> cells{};
-    std_array<uint32_t, context_rows> flags{};
-    std_array<uint32_t, context_rows> heights{};
-    std_array<uint32_t, context_rows> medians{};
+    std::array<link_t, context_rows> cells{};
+    std::array<uint32_t, context_rows> flags{};
+    std::array<uint32_t, context_rows> heights{};
+    std::array<uint32_t, context_rows> medians{};
 };
 
 // The table swept under the context at the lane width of the word.
@@ -1598,7 +1598,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__collect__columns_extended__same_as_integral)
 
 BC_AUTO_TEST_CASE(pool_algorithm__collect__columns_too_many__false)
 {
-    std_array<link_t, add1(accessor::maximum_members)> cells{};
+    std::array<link_t, add1(accessor::maximum_members)> cells{};
     component_t out{};
     BC_REQUIRE(!accessor::collect<link_t>(out, 0, cells));
 }
@@ -1608,7 +1608,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__collect__columns_too_many__false)
 
 BC_AUTO_TEST_CASE(pool_algorithm__find__repeated_value__all_indexes)
 {
-    const auto values = stored(std_array<link_t, 9>{ { 3, 0, 3, 1, 3, 2, 3, 3, 0 } });
+    const auto values = stored(std::array<link_t, 9>{ { 3, 0, 3, 1, 3, 2, 3, 3, 0 } });
     std::vector<link_t> out{};
     accessor::find<link_t>(out, values, 3);
     BC_REQUIRE_EQUAL(out.size(), 5u);
@@ -1644,7 +1644,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__members__rows__mask_of_members)
 {
     auto labeled = label<link_t>();
     const auto out = component(labeled);
-    const std_array<link_t, 3> candidates{ { 4, 2, 9 } };
+    const std::array<link_t, 3> candidates{ { 4, 2, 9 } };
     BC_REQUIRE_EQUAL(accessor::members(out, candidates), 0b10100u);
 }
 
@@ -1823,7 +1823,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__family__connected__best_outcome_all_bytes)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
-    const std_array<link_t, 1> rows{ { 4 } };
+    const std::array<link_t, 1> rows{ { 4 } };
     uint64_t fee{}, size{};
     BC_REQUIRE(accessor::family<uint64_t>(fee, size, graph, rows, 500, 0, 20, 1'024));
     BC_REQUIRE_EQUAL(fee, 650u);
@@ -1834,7 +1834,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__family__over_limit__false)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
-    const std_array<link_t, 1> rows{ { 4 } };
+    const std::array<link_t, 1> rows{ { 4 } };
     uint64_t fee{}, size{};
     BC_REQUIRE(!accessor::family<uint64_t>(fee, size, graph, rows, 499, 0, 20, 1'024));
 }
@@ -1843,7 +1843,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__family__outcomes_over_bound__first_and_greedy)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
-    const std_array<link_t, 1> rows{ { 4 } };
+    const std::array<link_t, 1> rows{ { 4 } };
     uint64_t fee{}, size{};
     BC_REQUIRE(accessor::family<uint64_t>(fee, size, graph, rows, max_uint64, 0, 20, 1));
     BC_REQUIRE_EQUAL(fee, 650u);
@@ -1854,7 +1854,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__family__no_outcomes__false)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
-    const std_array<link_t, 1> rows{ { 4 } };
+    const std::array<link_t, 1> rows{ { 4 } };
     uint64_t fee{}, size{};
     BC_REQUIRE(!accessor::family<uint64_t>(fee, size, graph, rows, max_uint64, 0, 20, 0));
 }
@@ -2037,7 +2037,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__choose__no_outcomes__false)
 BC_AUTO_TEST_CASE(pool_algorithm__resolve__scenario__highest_fee_outcome)
 {
     auto labeled = label<link_t>();
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
     BC_REQUIRE(marks[0] == mark::unmarked);
     BC_REQUIRE(marks[1] == mark::excluded);
@@ -2050,7 +2050,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__scenario__highest_fee_outcome)
 BC_AUTO_TEST_CASE(pool_algorithm__resolve__outcome_limit__greedy_leaf_best)
 {
     auto labeled = label<link_t>();
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, labeled.columns(), 2, 0, 20);
     BC_REQUIRE(marks[0] == mark::unmarked);
     BC_REQUIRE(marks[1] == mark::excluded);
@@ -2064,7 +2064,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__outcome_limit_greedy_outbids__greedy_
 {
     auto labeled = label<link_t>();
     labeled.totals[3] = accessor::to_column(totals_t{ 300, 100, 1 });
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, labeled.columns(), 1, 0, 20);
     BC_REQUIRE(marks[0] == mark::unmarked);
     BC_REQUIRE(marks[1] == mark::excluded);
@@ -2076,7 +2076,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__outcome_limit_greedy_outbids__greedy_
 BC_AUTO_TEST_CASE(pool_algorithm__resolve__no_outcomes__component_excluded)
 {
     auto labeled = label<link_t>();
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, labeled.columns(), 0, 0, 20);
     BC_REQUIRE(marks[0] == mark::excluded);
     BC_REQUIRE(marks[1] == mark::excluded);
@@ -2089,7 +2089,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__boundary_row__excluded)
 {
     line_state line{};
     line.cells[0] = accessor::to_column(boundary);
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     accessor::resolve<link_t>(marks, line.columns(), 1'024, 0, 20);
     BC_REQUIRE(marks[0] == mark::excluded);
     BC_REQUIRE(marks[1] == mark::unmarked);
@@ -2133,7 +2133,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__owners__same_marks)
     auto columns = labeled.columns();
     accessor::owners(owners, columns);
     columns.owners = owners;
-    std_array<mark, rows> marks{};
+    std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, columns, 1'024, 0, 20);
     BC_REQUIRE(marks[0] == mark::unmarked);
     BC_REQUIRE(marks[1] == mark::excluded);
@@ -2169,7 +2169,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__one_row__split_chunk_outrated)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chain__whole_chunk)
 {
     line_state line{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 2, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
@@ -2184,7 +2184,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain__whole_chunk)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_deeper_than_depth__whole_closure)
 {
     line_state line{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 0, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
@@ -2196,7 +2196,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_deeper_than_depth__whole_closure)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_size__leading_rows)
 {
     line_state line{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), { 0, 250, 100 }, 2, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2208,7 +2208,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_size__leading_rows)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_sigops__leading_rows)
 {
     line_state line{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), { 0, 1'000, 2 }, 2, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2219,7 +2219,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_sigops__leading_rows)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__excluded_parent__descendant_not_taken)
 {
     line_state line{};
-    std_array<mark, 3> marks{ { mark::unmarked, mark::excluded, mark::unmarked } };
+    std::array<mark, 3> marks{ { mark::unmarked, mark::excluded, mark::unmarked } };
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 2, 20);
     BC_REQUIRE_EQUAL(out.size(), 1u);
@@ -2232,7 +2232,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__excluded_parent__descendant_not_taken)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__shared_parent__closure_outrates_row)
 {
     fork_state fork{};
-    std_array<mark, 4> marks{};
+    std::array<mark, 4> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, fork.columns(), { 0, 300, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
@@ -2246,7 +2246,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__shared_parent__closure_outrates_row)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_over_space__closure_that_fits)
 {
     tail_state tail{};
-    std_array<mark, 5> marks{};
+    std::array<mark, 5> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, tail.columns(), { 0, 230, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
@@ -2261,7 +2261,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_over_space__closure_that_fits)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_remainder__outrates_next_cluster)
 {
     deferred_state deferred{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, deferred.columns(), { 0, 200, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2275,7 +2275,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_over_row__row_taken)
 {
     apart_state apart{};
     apart.totals[0] = accessor::to_column(totals_t{ 300, 100, 0 });
-    std_array<mark, 4> marks{};
+    std::array<mark, 4> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, apart.columns(), { 0, 100, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 1u);
@@ -2289,7 +2289,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_whole_budget__all_taken)
 {
     apart_state apart{};
     apart.totals[0] = accessor::to_column(totals_t{ 300, 100, 0 });
-    std_array<mark, 4> marks{};
+    std::array<mark, 4> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, apart.columns(), { 0, 400, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 4u);
@@ -2303,7 +2303,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_whole_budget__all_taken)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_rows_over_space_left__lower_row_taken)
 {
     gap_state gap{};
-    std_array<mark, 5> marks{};
+    std::array<mark, 5> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2320,7 +2320,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_
     gap_state gap{};
     gap.totals[0] = accessor::to_column(totals_t{ 1'250, 250, 0 });
     gap.totals[3] = accessor::to_column(totals_t{ 600, 100, 0 });
-    std_array<mark, 5> marks{};
+    std::array<mark, 5> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, gap.columns(), { 0, 320, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2335,7 +2335,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
 {
     partial_state partial{};
-    std_array<mark, 6> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
+    std::array<mark, 6> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
     std::vector<link_t> out{};
     accessor::pack(out, marks, partial.columns(), { 0, 300, 100 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
@@ -2351,7 +2351,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__sigop_charged_child__chunk_rated_by_rows)
 {
     charged_state charged{};
-    std_array<mark, 5> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
+    std::array<mark, 5> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
     std::vector<link_t> out{};
     accessor::pack(out, marks, charged.columns(), { 0, 2'000, 1'000 }, 25, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
@@ -2397,7 +2397,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__shared_parent__closure_then_row)
 BC_AUTO_TEST_CASE(pool_algorithm__pack__empty_budget__empty)
 {
     line_state line{};
-    std_array<mark, 3> marks{};
+    std::array<mark, 3> marks{};
     std::vector<link_t> out{};
     accessor::pack(out, marks, line.columns(), {}, 2, 20);
     BC_REQUIRE(out.empty());
@@ -2870,7 +2870,7 @@ static bool walks_random_as_columns(uint32_t seed) NOEXCEPT
 BC_AUTO_TEST_CASE(pool_algorithm__admit__contested_row__labeled_into_component)
 {
     auto labeled = label<link_t>();
-    labeled.cells = stored(std_array<link_t, rows>{ { 0, 0, 0, 0, absent } });
+    labeled.cells = stored(std::array<link_t, rows>{ { 0, 0, 0, 0, absent } });
     const auto complete = accessor::admit(labeled.columns(), 4);
     BC_REQUIRE(complete);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 0u);
@@ -2879,7 +2879,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__admit__contested_row__labeled_into_component)
 BC_AUTO_TEST_CASE(pool_algorithm__admit__absent_parent__absent_for_ancestor)
 {
     auto labeled = label<link_t>();
-    labeled.cells = stored(std_array<link_t, rows>{ { conflicted, unlabeled, unlabeled, unlabeled, absent } });
+    labeled.cells = stored(std::array<link_t, rows>{ { conflicted, unlabeled, unlabeled, unlabeled, absent } });
     accessor::admit(labeled.columns(), 4);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), inherited);
 }
@@ -2887,7 +2887,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__admit__absent_parent__absent_for_ancestor)
 BC_AUTO_TEST_CASE(pool_algorithm__admit__conflict__conflicted_and_child_absent)
 {
     auto labeled = label<link_t>();
-    labeled.cells = stored(std_array<link_t, rows>{ { unlabeled, absent, unlabeled, unlabeled, unlabeled } });
+    labeled.cells = stored(std::array<link_t, rows>{ { unlabeled, absent, unlabeled, unlabeled, unlabeled } });
     accessor::admit(labeled.columns(), 1, true);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 1), conflicted);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 3), inherited);
@@ -3016,7 +3016,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__rivals__uncontested__empty)
 BC_AUTO_TEST_CASE(pool_algorithm__relabel__component__lowest_row)
 {
     auto labeled = label<link_t>();
-    labeled.cells = stored(std_array<link_t, rows>{ { 0, 1, 2, 3, 4 } });
+    labeled.cells = stored(std::array<link_t, rows>{ { 0, 1, 2, 3, 4 } });
     component_t out{};
     out.count = 3;
     out.rows = { { 2, 3, 4 } };

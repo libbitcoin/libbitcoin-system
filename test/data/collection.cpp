@@ -117,21 +117,21 @@ BC_AUTO_TEST_CASE(limits__binary_search_element__unsorted_contained__unlucky)
 
 BC_AUTO_TEST_CASE(limits__binary_search_key__three_various_elements_unmatched__not_found)
 {
-    const std_vector<const char*> sorted{ "afgdjdfj", "btffghfg", "cfdd" };
+    const std::vector<const char*> sorted{ "afgdjdfj", "btffghfg", "cfdd" };
     const std::string value = "bcd";
     BC_REQUIRE_EQUAL(binary_search(sorted, value), negative_one);
 }
 
 BC_AUTO_TEST_CASE(limits__binary_search_key__three_various_elements_matched__found)
 {
-    const std_vector<const char*> sorted{ "afgdjdfj", "btffghfg", "cfdd" };
+    const std::vector<const char*> sorted{ "afgdjdfj", "btffghfg", "cfdd" };
     const std::string value = "cfdd";
     BC_REQUIRE_EQUAL(binary_search(sorted, value), 2);
 }
 
 BC_AUTO_TEST_CASE(limits__binary_search_key__unsorted_contained__unlucky)
 {
-    const std_vector<const char*> unsorted{ "z", "y", "x" };
+    const std::vector<const char*> unsorted{ "z", "y", "x" };
     const std::string value = "z";
     BC_REQUIRE_EQUAL(binary_search(unsorted, value), negative_one);
 }
@@ -140,12 +140,12 @@ BC_AUTO_TEST_CASE(limits__binary_search_key__unsorted_contained__unlucky)
 
 BC_AUTO_TEST_CASE(collection__projection_vector__empty__empty)
 {
-    BC_REQUIRE(projection<std_vector<uint16_t>>(data_chunk{}).empty());
+    BC_REQUIRE(projection<std::vector<uint16_t>>(data_chunk{}).empty());
 }
 
 BC_AUTO_TEST_CASE(collection__projection_vector__move__same)
 {
-    const auto result = projection<std_vector<uint32_t>>(data_chunk{ 42u });
+    const auto result = projection<std::vector<uint32_t>>(data_chunk{ 42u });
     BC_REQUIRE_EQUAL(result.size(), 1u);
     BC_REQUIRE_EQUAL(result.front(), 42u);
 }
@@ -153,7 +153,7 @@ BC_AUTO_TEST_CASE(collection__projection_vector__move__same)
 BC_AUTO_TEST_CASE(collection__projection_vector__copy__same)
 {
     const data_chunk value{ 42u, 24u };
-    const auto result = projection<std_vector<size_t>>(value);
+    const auto result = projection<std::vector<size_t>>(value);
     BC_REQUIRE_EQUAL(value.size(), result.size());
     BC_REQUIRE_EQUAL(result[0], value[0]);
     BC_REQUIRE_EQUAL(result[1], value[1]);
@@ -630,7 +630,7 @@ BC_AUTO_TEST_CASE(collection__starts_with__matched_arrays__true)
 
 BC_AUTO_TEST_CASE(collection__binary_search__value_less_than_middle__found)
 {
-    const std_vector<uint8_t> sorted{ 1, 3, 5, 7, 9 };
+    const std::vector<uint8_t> sorted{ 1, 3, 5, 7, 9 };
     BC_REQUIRE_EQUAL(binary_search(sorted, 1_u8), 0);
     BC_REQUIRE_EQUAL(binary_search(sorted, 9_u8), 4);
     BC_REQUIRE_EQUAL(binary_search(sorted, 4_u8), -1);
@@ -638,7 +638,7 @@ BC_AUTO_TEST_CASE(collection__binary_search__value_less_than_middle__found)
 
 BC_AUTO_TEST_CASE(collection__pop__empty__default)
 {
-    std_vector<uint8_t> stack{};
+    std::vector<uint8_t> stack{};
     BC_REQUIRE_EQUAL(pop(stack), 0_u8);
     BC_REQUIRE(stack.empty());
 }

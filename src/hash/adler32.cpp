@@ -64,7 +64,7 @@ INLINE void accumulate(uint32_t& low, uint32_t& high, const uint8_t*& data,
 // j of word contribute (bytes - j) to high.
 
 template <typename xWord, size_t... Lane>
-INLINE std_array<uint32_t, sizeof...(Lane)> to_lanes(xWord value,
+INLINE std::array<uint32_t, sizeof...(Lane)> to_lanes(xWord value,
     std::index_sequence<Lane...>) NOEXCEPT
 {
     return { f::get<uint32_t, Lane>(value)... };
@@ -88,7 +88,7 @@ INLINE void accumulate(uint32_t& low, uint32_t& high, const uint8_t*& data,
         {
             const auto count = std::min(size / bytes, words);
             auto prefix = f::broadcast<xWord>(0_u32);
-            std_array<xWord, positions> sums
+            std::array<xWord, positions> sums
             {
                 prefix, prefix, prefix, prefix
             };

@@ -31,7 +31,7 @@ struct chacha20_vector
     data_array<64> keystream;
 };
 
-const std_vector<chacha20_vector> chacha20_vectors
+const std::vector<chacha20_vector> chacha20_vectors
 {
     {
         base16_array("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"),

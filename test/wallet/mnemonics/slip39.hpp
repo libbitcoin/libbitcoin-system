@@ -67,7 +67,7 @@ struct slip39_vector
     }
 };
 
-typedef std_vector<slip39_vector> slip39_vectors;
+typedef std::vector<slip39_vector> slip39_vectors;
 
 // github.com/trezor/python-shamir-mnemonic/blob/master/vectors.json
 const slip39_vectors vectors

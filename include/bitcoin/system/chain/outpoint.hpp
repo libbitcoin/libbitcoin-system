@@ -97,7 +97,7 @@ private:
 /// Arbitrary compare, for uniqueness sorting.
 BC_API bool operator<(const outpoint& left, const outpoint& right) NOEXCEPT;
 
-typedef std_vector<outpoint> outpoints;
+typedef std::vector<outpoint> outpoints;
 
 } // namespace chain
 } // namespace system

@@ -109,7 +109,7 @@ protected:
 
     /// One digit per Winternitz chain.
     template <size_t Count>
-    using digits_t = std_array<uint16_t, Count>;
+    using digits_t = std::array<uint16_t, Count>;
     using checksummed_t = digits_t<P::chains>;
     using constant_sum_t = digits_t<P::digits>;
 
@@ -171,8 +171,8 @@ protected:
 
     /// F or H of each of count inputs (address || value[s]).
     template <size_t Size, size_t Count>
-    static void hashes(std_array<hash_t, Count>& out, const seed_t& seed,
-        const std_array<data_array<Size>, Count>& in, size_t count) NOEXCEPT;
+    static void hashes(std::array<hash_t, Count>& out, const seed_t& seed,
+        const std::array<data_array<Size>, Count>& in, size_t count) NOEXCEPT;
 
     /// T of address || values.
     template <size_t Count>
@@ -271,7 +271,7 @@ protected:
 
     /// Root of Height tree from its leaves, with path of position.
     template <size_t Height>
-    static hash_t tree_path(hashes_t<Height>& path, std_vector<hash_t>& nodes,
+    static hash_t tree_path(hashes_t<Height>& path, std::vector<hash_t>& nodes,
         const seed_t& seed, uint32_t position, uint8_t layer, uint64_t tree,
         kind type, uint32_t keypair) NOEXCEPT;
 

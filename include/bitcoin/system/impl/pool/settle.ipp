@@ -229,7 +229,7 @@ constexpr bool algorithm::descend_(size_t index, link_t& row,
             const auto nones = f::broadcast<Word>(none);
             const auto bound = f::broadcast<Word>(unlabeled);
             const auto bounds = f::broadcast<Word>(boundary);
-            std_array<link_t, lanes> live{};
+            std::array<link_t, lanes> live{};
 
             for (; index + lanes <= count; index += lanes)
             {

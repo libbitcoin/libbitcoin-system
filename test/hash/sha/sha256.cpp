@@ -170,7 +170,7 @@ BC_AUTO_TEST_CASE(sha256_224__ttt_accumulator_hash__test_vectors__expected)
 // sha256::hash
 BC_AUTO_TEST_CASE(sha256__hash__one_block__expected)
 {
-    static_assert(sha256::hash(std_array<sha256::block_t, 1>({ sha256::block_t{ 0 } })) == sha_full256);
+    static_assert(sha256::hash(std::array<sha256::block_t, 1>({ sha256::block_t{ 0 } })) == sha_full256);
     BC_CHECK_EQUAL(sha256::hash(sha256::block_t{ 0 }), sha_full256);
 }
 
@@ -275,9 +275,9 @@ BC_AUTO_TEST_CASE(sha256__hash__midstate_bytes_maximal__tagged_hash)
 template <size_t Count>
 struct midstate_hashes
 {
-    std_array<data_array<38>, Count> bytes{};
-    std_array<sha256::digest_t, Count> expected{};
-    std_array<sha256::digest_t, Count> digests{};
+    std::array<data_array<38>, Count> bytes{};
+    std::array<sha256::digest_t, Count> expected{};
+    std::array<sha256::digest_t, Count> digests{};
 
     midstate_hashes() NOEXCEPT
     {
@@ -317,8 +317,8 @@ static bool midstate_lanes() NOEXCEPT
 {
     constexpr size_t maximum = 48;
     constexpr auto& midstate = tagged_midstate<"BIP0352/SharedSecret">;
-    std_array<data_array<Size>, maximum> bytes{};
-    std_array<sha256::digest_t, maximum> expected{};
+    std::array<data_array<Size>, maximum> bytes{};
+    std::array<sha256::digest_t, maximum> expected{};
 
     for (size_t at{}; at < maximum; ++at)
     {
@@ -329,7 +329,7 @@ static bool midstate_lanes() NOEXCEPT
     const std::span<const data_array<Size>> in{ bytes };
     for (size_t count{}; count < maximum; ++count)
     {
-        std_array<sha256::digest_t, maximum> digests{};
+        std::array<sha256::digest_t, maximum> digests{};
         const std::span<sha256::digest_t> out{ digests };
         sha256::hash<Size>(out.first(count), midstate, in.first(count));
 

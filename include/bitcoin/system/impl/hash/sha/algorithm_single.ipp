@@ -238,7 +238,7 @@ hash_vector(idigests_t& digests, const state_t& midstate,
                 auto xstate = initial;
                 compress_<zero, true>(xstate, xbuffer);
 
-                std_array<digest_t, lanes> padded;
+                std::array<digest_t, lanes> padded;
                 const auto size = lanes * array_count<digest_t>;
                 idigests_t ipadded{ size, padded.front().data() };
                 xoutput(ipadded, xstate);

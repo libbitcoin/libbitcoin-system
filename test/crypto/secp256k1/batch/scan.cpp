@@ -71,7 +71,7 @@ struct transactions
     std::vector<batch::prefix> prefixes{};
 };
 
-static batch::receiver get_keys(const std_vector<uint32_t>& labels) NOEXCEPT
+static batch::receiver get_keys(const std::vector<uint32_t>& labels) NOEXCEPT
 {
     ec_compressed spend{};
     if (!secret_to_public(spend, spend_secret))

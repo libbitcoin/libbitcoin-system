@@ -35,7 +35,7 @@ constexpr ec_compressed labeled_point = base16_array("0314bec14463d6c0181083d607
 struct computed
 {
     bool success{};
-    std_vector<ec_compressed> out{};
+    std::vector<ec_compressed> out{};
     data_chunk valid{};
 };
 
@@ -47,8 +47,8 @@ struct columns
         hashes.push_back(hash);
     }
 
-    std_vector<ec_compressed> sums{};
-    std_vector<ec_secret> hashes{};
+    std::vector<ec_compressed> sums{};
+    std::vector<ec_secret> hashes{};
 };
 
 static ec_compressed product(const ec_compressed& sum,

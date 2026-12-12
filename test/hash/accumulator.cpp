@@ -174,7 +174,7 @@ BC_AUTO_TEST_CASE(accumulator__serialize__default__initial)
     constexpr auto count_bits = to_bits<uint16_t>(count);
     constexpr auto count_lo = lo_word<sha256::byte_t>(count_bits);
     constexpr auto count_hi = hi_word<sha256::byte_t>(count_bits);
-    using counter_t = std_array<sha256::byte_t, sha256::count_bytes>;
+    using counter_t = std::array<sha256::byte_t, sha256::count_bytes>;
     constexpr auto expected = counter_t{ 0, 0, 0, 0, 0, 0, count_hi, count_lo };
     static_assert(access::serialize(count) == expected);
     BC_REQUIRE_EQUAL(access::serialize(count), expected);

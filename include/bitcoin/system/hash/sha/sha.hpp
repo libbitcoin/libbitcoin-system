@@ -42,7 +42,7 @@ struct k
     static constexpr auto columns = 20_size;
     static constexpr auto rows = strength / columns;
     static constexpr auto size = (strength == 160 ? 256_size : strength);
-    using constants_t = std_array<
+    using constants_t = std::array<
         iif<strength == 512, uint64_t, uint32_t>, rounds>;
 };
 
@@ -63,7 +63,7 @@ struct h
     static constexpr auto chunk_words  = to_half(block_words);
     static constexpr auto state_words  = Digest == 160 ? 5 : 8;
     using word_t = unsigned_type<word_bytes>;
-    using state_t = std_array<word_t, state_words>;
+    using state_t = std::array<word_t, state_words>;
 };
 
 } // namespace sha

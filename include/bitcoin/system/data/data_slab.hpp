@@ -62,12 +62,12 @@ public:
 
     /// Byte array constructor (casts Byte to uint8_t).
     template <size_type Size, typename Byte, if_one_byte<Byte> = true>
-    constexpr data_slab(std_array<Byte, Size>& data) NOEXCEPT;
+    constexpr data_slab(std::array<Byte, Size>& data) NOEXCEPT;
 
     // TODO: test.
     /// Byte vector constructor (casts Byte to uint8_t).
     template <typename Byte, if_one_byte<Byte> = true>
-    constexpr data_slab(std_vector<Byte>& data) NOEXCEPT;
+    constexpr data_slab(std::vector<Byte>& data) NOEXCEPT;
 
     // TODO: restrict to iterator-to-non-const references.
     /// Byte iterators constructor (casts to uint8_t).
@@ -89,10 +89,10 @@ public:
     /// Copy data to array.
     /// Underfill is padded with 0x00, excess is truncated.
     template <size_type Size>
-    constexpr std_array<value_type, Size> to_array() const NOEXCEPT;
+    constexpr std::array<value_type, Size> to_array() const NOEXCEPT;
 
-    /// Copy data to a pmr vector (not constexpr).
-    inline std_vector<value_type> to_chunk() const NOEXCEPT;
+    /// Copy data to a vector (not constexpr).
+    inline std::vector<value_type> to_chunk() const NOEXCEPT;
 
     /// Convert data to a string (casts uint8_t to char).
     constexpr std::string to_string() const NOEXCEPT;
@@ -118,8 +118,8 @@ public:
     /// Operators.
     /// -----------------------------------------------------------------------
     ////template<size_type Size>
-    ////constexpr operator std_array<value_type, Size>() const NOEXCEPT;
-    ////constexpr operator std_vector<value_type>() const NOEXCEPT;
+    ////constexpr operator std::array<value_type, Size>() const NOEXCEPT;
+    ////constexpr operator std::vector<value_type>() const NOEXCEPT;
     constexpr operator data_slice() const NOEXCEPT;
     constexpr value_type operator[](size_type index) const NOEXCEPT;
 

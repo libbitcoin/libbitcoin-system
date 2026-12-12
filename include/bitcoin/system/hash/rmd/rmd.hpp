@@ -38,8 +38,8 @@ struct k
     static constexpr auto columns = 16_size;
     static constexpr auto rows = strength / columns;
     static constexpr auto size = 256_size;
-    using constants_t = std_array<uint32_t, rows>;
-    using schedule_t = std_array<uint32_t, rounds>;
+    using constants_t = std::array<uint32_t, rows>;
+    using schedule_t = std::array<uint32_t, rounds>;
 };
 
 template <typename Constants, size_t Digest = Constants::strength,
@@ -58,7 +58,7 @@ struct h
     static constexpr auto chunk_words  = to_half(block_words);
     static constexpr auto state_words  = Digest == 128 ? 4 : 5;
     using word_t = unsigned_type<word_bytes>;
-    using state_t = std_array<word_t, state_words>;
+    using state_t = std::array<word_t, state_words>;
 };
 
 } // namespace rmd

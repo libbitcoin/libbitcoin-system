@@ -33,7 +33,7 @@ using edges_t = pool::algorithm::edges_t;
 using totals_t = pool::algorithm::totals_t;
 using columns_t = pool::algorithm::columns_t;
 using context_t = pool::algorithm::context_t;
-using links_t = std_vector<link_t>;
+using links_t = std::vector<link_t>;
 using clock_t = std::chrono::steady_clock;
 using milliseconds = std::chrono::duration<double, std::milli>;
 constexpr auto none = pool::algorithm::none;
@@ -68,7 +68,7 @@ constexpr size_t template_blocks = 6;
 // The blocks of each fee estimate from the projection and the bytes it finds
 // room for, and the chargeable bytes arriving a block at a rate of 1,000 (less
 // in proportion above it).
-constexpr std_array<size_t, 4> template_targets{ 1, 2, 3, 6 };
+constexpr std::array<size_t, 4> template_targets{ 1, 2, 3, 6 };
 constexpr uint64_t template_room = 1'000;
 constexpr uint64_t template_arrivals = 500'000;
 
@@ -189,8 +189,8 @@ struct table
     links_t initial{};
     links_t cells{};
     links_t children{};
-    std_vector<edges_t> edges{};
-    std_vector<totals_t> totals{};
+    std::vector<edges_t> edges{};
+    std::vector<totals_t> totals{};
     links_t rows{};
     links_t siblings{};
     links_t rivals{};
@@ -373,7 +373,7 @@ struct chained
             bool varied;
         };
 
-        std_vector<chain> chains(chains_count);
+        std::vector<chain> chains(chains_count);
         for (auto& next: chains)
         {
             next.last = none;
@@ -440,7 +440,7 @@ template <typename Scan>
 static sample measure(table& columns, const Scan& scan) NOEXCEPT
 {
     size_t passes{};
-    std_array<double, repeats> times{};
+    std::array<double, repeats> times{};
     for (auto& time: times)
     {
         columns.reset();
@@ -504,7 +504,7 @@ static bool report_label_as(const std::string& name, table& columns,
 template <typename Entry>
 static pool::report_t median(table& columns, const Entry& entry) NOEXCEPT
 {
-    std_array<pool::report_t, repeats> reports{};
+    std::array<pool::report_t, repeats> reports{};
     for (auto& report: reports)
     {
         columns.reset();
@@ -862,7 +862,7 @@ static bool report_template(const std::string& name, table& columns,
     const auto one_block = measure(columns, [&]() NOEXCEPT
     {
         links_t out{};
-        std_vector<algorithm::mark> marks(count);
+        std::vector<algorithm::mark> marks(count);
         algorithm::resolve(marks, spans, template_outcomes, 0,
             template_sigop_bytes);
         algorithm::pack(out, marks, spans, template_budget, template_depth,

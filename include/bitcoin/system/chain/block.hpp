@@ -238,7 +238,7 @@ private:
     sizes size_;
 };
 
-typedef std_vector<block> blocks;
+typedef std::vector<block> blocks;
 
 } // namespace chain
 } // namespace system

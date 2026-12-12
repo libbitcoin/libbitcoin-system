@@ -466,7 +466,7 @@ BC_AUTO_TEST_CASE(authority__equality__contains__expected)
     ////Inbound channel start[162.218.65.145:33859] success
     ////Inbound channel start[209.222.252.190:56614] success
     ////Inbound channel start[91.198.115.114:16942] success
-    std_vector<authority> authorities{};
+    std::vector<authority> authorities{};
     authorities.emplace_back("209.222.252.0/24");
     authorities.emplace_back("162.218.65.0/24");
     authorities.emplace_back("91.198.115.0/24");

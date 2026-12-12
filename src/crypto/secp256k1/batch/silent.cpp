@@ -40,7 +40,7 @@ class silent_dispatcher
   : public secp256k1::algorithm
 {
 public:
-    using scalars = std_vector<scalar_t>;
+    using scalars = std::vector<scalar_t>;
     using algorithm::from_bytes;
     using algorithm::is_zero_scalar;
     using algorithm::multiply;
@@ -61,7 +61,7 @@ static void cpu_compute(const stopper& cancel,
     using dispatcher = silent_dispatcher;
     const auto count = sums.size();
 
-    std_vector<size_t> chunks(ceilinged_divide(count, Rows));
+    std::vector<size_t> chunks(ceilinged_divide(count, Rows));
     std::iota(chunks.begin(), chunks.end(), zero);
     const auto compute = [&](size_t chunk) NOEXCEPT
     {
@@ -85,7 +85,7 @@ static void cpu_compute(const stopper& cancel,
         }
 
         data_chunk computed{};
-        std_vector<ec_compressed> products{};
+        std::vector<ec_compressed> products{};
         with_lanes([&]<typename Word>() NOEXCEPT
         {
             const auto part = sums.subspan(first, size);

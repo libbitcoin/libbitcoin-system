@@ -96,7 +96,7 @@ xinput(xbuffer_t<xWord>& xbuffer, iblocks_t& blocks) NOEXCEPT
 
     if constexpr (have_arm32)
     {
-        std_array<words_t, lanes> xblock{};
+        std::array<words_t, lanes> xblock{};
         const auto& bytes = array_cast<byte_t>(
             blocks.template to_array<lanes>());
         std::copy(bytes.cbegin(), bytes.cend(),

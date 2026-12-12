@@ -38,7 +38,7 @@ BC_PUSH_WARNING(SMART_PTR_NOT_NEEDED)
 BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
 
 // The full key of each pair must be unique within the map.
-static bool is_duplicate(std_vector<data_chunk>& keys,
+static bool is_duplicate(std::vector<data_chunk>& keys,
     const data_chunk& key) NOEXCEPT
 {
     if (std::find(keys.cbegin(), keys.cend(), key) != keys.cend())
@@ -51,7 +51,7 @@ static bool is_duplicate(std_vector<data_chunk>& keys,
 bool output::from_data(reader& source, uint32_t version) NOEXCEPT
 {
     const auto version0 = (version == transaction::version_0);
-    std_vector<data_chunk> keys{};
+    std::vector<data_chunk> keys{};
     entry entry{};
 
     while (entry.from_data(source))

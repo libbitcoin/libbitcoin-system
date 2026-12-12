@@ -30,7 +30,7 @@ BC_AUTO_TEST_CASE(fschacha20__crypt__rekey_rotation__expected)
         data_chunk cipher;
     };
 
-    const std_vector<fschacha20_vector> vectors
+    const std::vector<fschacha20_vector> vectors
     {
         {
             base16_chunk("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"),

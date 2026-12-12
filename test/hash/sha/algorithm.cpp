@@ -41,11 +41,11 @@ BC_AUTO_TEST_CASE(verify_array_cache)
     constexpr auto expected3 = base16_array("5d89f056865052bcb89c910d2d62872e029fb273c3db03f8968a52a41593c1b5");
     constexpr auto expected4 = base16_array("5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1");
 
-    constexpr auto blocks0 = std_array<sha256::block_t, 0>{};
-    constexpr auto blocks1 = std_array<sha256::block_t, 1>{};
-    constexpr auto blocks2 = std_array<sha256::block_t, 2>{};
-    constexpr auto blocks3 = std_array<sha256::block_t, 3>{};
-    constexpr auto blocks4 = std_array<sha256::block_t, 4>{};
+    constexpr auto blocks0 = std::array<sha256::block_t, 0>{};
+    constexpr auto blocks1 = std::array<sha256::block_t, 1>{};
+    constexpr auto blocks2 = std::array<sha256::block_t, 2>{};
+    constexpr auto blocks3 = std::array<sha256::block_t, 3>{};
+    constexpr auto blocks4 = std::array<sha256::block_t, 4>{};
 
     static_assert(sha256::hash(blocks0) == expected0);
     static_assert(sha256::hash(blocks1) == expected1);
@@ -82,19 +82,19 @@ static_assert(k<160, 80>::rounds == 80);
 static_assert(k<160, 80>::columns == 20);
 static_assert(k<160, 80>::rows == 8);
 static_assert(k<160, 80>::size == 256);
-static_assert(is_same_type<k<160, 80>::constants_t, std_array<uint32_t, 80>>);
+static_assert(is_same_type<k<160, 80>::constants_t, std::array<uint32_t, 80>>);
 static_assert(k<256, 64>::strength == 256);
 static_assert(k<256, 64>::rounds == 64);
 static_assert(k<256, 80>::columns == 20);
 static_assert(k<256, 80>::rows == 12);
 static_assert(k<256, 64>::size == 256);
-static_assert(is_same_type<k<256, 64>::constants_t, std_array<uint32_t, 64>>);
+static_assert(is_same_type<k<256, 64>::constants_t, std::array<uint32_t, 64>>);
 static_assert(k<512, 80>::strength == 512);
 static_assert(k<512, 80>::rounds == 80);
 static_assert(k<512, 80>::columns == 20);
 static_assert(k<512, 80>::rows == 25);
 static_assert(k<512, 80>::size == 512);
-static_assert(is_same_type<k<512, 80>::constants_t, std_array<uint64_t, 80>>);
+static_assert(is_same_type<k<512, 80>::constants_t, std::array<uint64_t, 80>>);
 
 // k160
 static_assert(k160::strength == 160);
@@ -110,7 +110,7 @@ static_assert(k160::get[40] == 0x8f1bbcdc);
 static_assert(k160::get[59] == 0x8f1bbcdc);
 static_assert(k160::get[60] == 0xca62c1d6);
 static_assert(k160::get[79] == 0xca62c1d6);
-static_assert(is_same_type<k160::constants_t, std_array<uint32_t, 80>>);
+static_assert(is_same_type<k160::constants_t, std::array<uint32_t, 80>>);
 
 // k256
 static_assert(k256::strength == 256);
@@ -120,7 +120,7 @@ static_assert(k256::rows == 12);
 static_assert(k256::size == 256);
 static_assert(k256::get[0] == 0x428a2f98);
 static_assert(k256::get[63] == 0xc67178f2);
-static_assert(is_same_type<k256::constants_t, std_array<uint32_t, 64>>);
+static_assert(is_same_type<k256::constants_t, std::array<uint32_t, 64>>);
 
 // k512
 static_assert(k512::strength == 512);
@@ -130,7 +130,7 @@ static_assert(k512::rows == 25);
 static_assert(k512::size == 512);
 static_assert(k512::get[0] == 0x428a2f98d728ae22);
 static_assert(k512::get[79] == 0x6c44198c4a475817);
-static_assert(is_same_type<k512::constants_t, std_array<uint64_t, 80>>);
+static_assert(is_same_type<k512::constants_t, std::array<uint64_t, 80>>);
 
 // h<k160,...>
 ////static_assert(h<rmd::k160>::size == 256);
@@ -144,7 +144,7 @@ static_assert(h<k160, 160>::block_words == 16);
 static_assert(h<k160, 160>::state_words == 5);
 static_assert(is_same_type<h<k160, 160>::K, k160>);
 static_assert(is_same_type<h<k160, 160>::word_t, uint32_t>);
-static_assert(is_same_type<h<k160, 160>::state_t, std_array<uint32_t, 5>>);
+static_assert(is_same_type<h<k160, 160>::state_t, std::array<uint32_t, 5>>);
 
 // h<k256,...>
 static_assert(h<k256, 256>::size == 256);
@@ -167,8 +167,8 @@ static_assert(is_same_type<h<k256, 256>::K, k256>);
 static_assert(is_same_type<h<k256, 224>::K, k256>);
 static_assert(is_same_type<h<k256, 256>::word_t, uint32_t>);
 static_assert(is_same_type<h<k256, 224>::word_t, uint32_t>);
-static_assert(is_same_type<h<k256, 256>::state_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<h<k256, 224>::state_t, std_array<uint32_t, 8>>);
+static_assert(is_same_type<h<k256, 256>::state_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<h<k256, 224>::state_t, std::array<uint32_t, 8>>);
 
 // h<k512,...>
 static_assert(h<k512, 512>::size == 512);
@@ -211,10 +211,10 @@ static_assert(is_same_type<h<k512, 512>::word_t, uint64_t>);
 static_assert(is_same_type<h<k512, 384>::word_t, uint64_t>);
 static_assert(is_same_type<h<k512, 224>::word_t, uint64_t>);
 static_assert(is_same_type<h<k512, 256>::word_t, uint64_t>);
-static_assert(is_same_type<h<k512, 512>::state_t, std_array<uint64_t, 8>>);
-static_assert(is_same_type<h<k512, 384>::state_t, std_array<uint64_t, 8>>);
-static_assert(is_same_type<h<k512, 224>::state_t, std_array<uint64_t, 8>>);
-static_assert(is_same_type<h<k512, 256>::state_t, std_array<uint64_t, 8>>);
+static_assert(is_same_type<h<k512, 512>::state_t, std::array<uint64_t, 8>>);
+static_assert(is_same_type<h<k512, 384>::state_t, std::array<uint64_t, 8>>);
+static_assert(is_same_type<h<k512, 224>::state_t, std::array<uint64_t, 8>>);
+static_assert(is_same_type<h<k512, 256>::state_t, std::array<uint64_t, 8>>);
 
 // h160
 static_assert(h160::size == 256);
@@ -344,18 +344,18 @@ static_assert(sha160::limit_bits == std::numeric_limits<uint64_t>::max() - 64u);
 static_assert(sha160::limit_bytes == sha160::limit_bits / byte_bits);
 static_assert(is_same_type<sha160::byte_t, uint8_t>);
 static_assert(is_same_type<sha160::word_t, uint32_t>);
-static_assert(is_same_type<sha160::state_t, std_array<uint32_t, 5>>);
-static_assert(is_same_type<sha160::chunk_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<sha160::words_t, std_array<uint32_t, 16>>);
-static_assert(is_same_type<sha160::buffer_t, std_array<uint32_t, 80>>);
-static_assert(is_same_type<sha160::block_t, std_array<uint8_t, 64>>);
-static_assert(is_same_type<sha160::half_t, std_array<uint8_t, 32>>);
-static_assert(is_same_type<sha160::digest_t, std_array<uint8_t, 20>>);
+static_assert(is_same_type<sha160::state_t, std::array<uint32_t, 5>>);
+static_assert(is_same_type<sha160::chunk_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<sha160::words_t, std::array<uint32_t, 16>>);
+static_assert(is_same_type<sha160::buffer_t, std::array<uint32_t, 80>>);
+static_assert(is_same_type<sha160::block_t, std::array<uint8_t, 64>>);
+static_assert(is_same_type<sha160::half_t, std::array<uint8_t, 32>>);
+static_assert(is_same_type<sha160::digest_t, std::array<uint8_t, 20>>);
 static_assert(is_same_type<sha160::count_t, uint64_t>);
-static_assert(is_same_type<sha160::digests_t, std::vector<std_array<uint8_t, 20>>>);
-static_assert(is_same_type<sha160::ablocks_t<42>, std_array<std_array<uint8_t, 64>, 42>>);
-static_assert(is_same_type<sha160::iblocks_t, iterable<std_array<uint8_t, 64>>>);
-static_assert(is_same_type<sha160::bytes_t<42>, std_array<uint8_t, 42>>);
+static_assert(is_same_type<sha160::digests_t, std::vector<std::array<uint8_t, 20>>>);
+static_assert(is_same_type<sha160::ablocks_t<42>, std::array<std::array<uint8_t, 64>, 42>>);
+static_assert(is_same_type<sha160::iblocks_t, iterable<std::array<uint8_t, 64>>>);
+static_assert(is_same_type<sha160::bytes_t<42>, std::array<uint8_t, 42>>);
 static_assert(is_same_type<decltype(sha160::limit_bits), const uint64_t>);
 static_assert(is_same_type<decltype(sha160::limit_bytes), const uint64_t>);
 
@@ -369,18 +369,18 @@ static_assert(sha256::limit_bits == std::numeric_limits<uint64_t>::max() - 64u);
 static_assert(sha256::limit_bytes == sha256::limit_bits / byte_bits);
 static_assert(is_same_type<sha256::byte_t, uint8_t>);
 static_assert(is_same_type<sha256::word_t, uint32_t>);
-static_assert(is_same_type<sha256::state_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<sha256::chunk_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<sha256::words_t, std_array<uint32_t, 16>>);
-static_assert(is_same_type<sha256::buffer_t, std_array<uint32_t, 64>>);
-static_assert(is_same_type<sha256::block_t, std_array<uint8_t, 64>>);
-static_assert(is_same_type<sha256::half_t, std_array<uint8_t, 32>>);
-static_assert(is_same_type<sha256::digest_t, std_array<uint8_t, 32>>);
+static_assert(is_same_type<sha256::state_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<sha256::chunk_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<sha256::words_t, std::array<uint32_t, 16>>);
+static_assert(is_same_type<sha256::buffer_t, std::array<uint32_t, 64>>);
+static_assert(is_same_type<sha256::block_t, std::array<uint8_t, 64>>);
+static_assert(is_same_type<sha256::half_t, std::array<uint8_t, 32>>);
+static_assert(is_same_type<sha256::digest_t, std::array<uint8_t, 32>>);
 static_assert(is_same_type<sha256::count_t, uint64_t>);
-static_assert(is_same_type<sha256::digests_t, std::vector<std_array<uint8_t, 32>>>);
-static_assert(is_same_type<sha256::ablocks_t<42>, std_array<std_array<uint8_t, 64>, 42>>);
-static_assert(is_same_type<sha256::iblocks_t, iterable<std_array<uint8_t, 64>>>);
-static_assert(is_same_type<sha256::bytes_t<42>, std_array<uint8_t, 42>>);
+static_assert(is_same_type<sha256::digests_t, std::vector<std::array<uint8_t, 32>>>);
+static_assert(is_same_type<sha256::ablocks_t<42>, std::array<std::array<uint8_t, 64>, 42>>);
+static_assert(is_same_type<sha256::iblocks_t, iterable<std::array<uint8_t, 64>>>);
+static_assert(is_same_type<sha256::bytes_t<42>, std::array<uint8_t, 42>>);
 static_assert(is_same_type<decltype(sha256::limit_bits), const uint64_t>);
 static_assert(is_same_type<decltype(sha256::limit_bytes), const uint64_t>);
 
@@ -394,18 +394,18 @@ static_assert(sha512::limit_bits == std::numeric_limits<uint128_t>::max() - 128u
 static_assert(sha512::limit_bytes == sha512::limit_bits / byte_bits);
 static_assert(is_same_type<sha512::byte_t, uint8_t>);
 static_assert(is_same_type<sha512::word_t, uint64_t>);
-static_assert(is_same_type<sha512::state_t, std_array<uint64_t, 8>>);
-static_assert(is_same_type<sha512::chunk_t, std_array<uint64_t, 8>>);
-static_assert(is_same_type<sha512::words_t, std_array<uint64_t, 16>>);
-static_assert(is_same_type<sha512::buffer_t, std_array<uint64_t, 80>>);
-static_assert(is_same_type<sha512::block_t, std_array<uint8_t, 128>>);
-static_assert(is_same_type<sha512::half_t, std_array<uint8_t, 64>>);
-static_assert(is_same_type<sha512::digest_t, std_array<uint8_t, 64>>);
+static_assert(is_same_type<sha512::state_t, std::array<uint64_t, 8>>);
+static_assert(is_same_type<sha512::chunk_t, std::array<uint64_t, 8>>);
+static_assert(is_same_type<sha512::words_t, std::array<uint64_t, 16>>);
+static_assert(is_same_type<sha512::buffer_t, std::array<uint64_t, 80>>);
+static_assert(is_same_type<sha512::block_t, std::array<uint8_t, 128>>);
+static_assert(is_same_type<sha512::half_t, std::array<uint8_t, 64>>);
+static_assert(is_same_type<sha512::digest_t, std::array<uint8_t, 64>>);
 static_assert(is_same_type<sha512::count_t, uint128_t>);
-static_assert(is_same_type<sha512::digests_t, std::vector<std_array<uint8_t, 64>>>);
-static_assert(is_same_type<sha512::ablocks_t<42>, std_array<std_array<uint8_t, 128>, 42>>);
-static_assert(is_same_type<sha512::iblocks_t, iterable<std_array<uint8_t, 128>>>);
-static_assert(is_same_type<sha512::bytes_t<42>, std_array<uint8_t, 42>>);
+static_assert(is_same_type<sha512::digests_t, std::vector<std::array<uint8_t, 64>>>);
+static_assert(is_same_type<sha512::ablocks_t<42>, std::array<std::array<uint8_t, 128>, 42>>);
+static_assert(is_same_type<sha512::iblocks_t, iterable<std::array<uint8_t, 128>>>);
+static_assert(is_same_type<sha512::bytes_t<42>, std::array<uint8_t, 42>>);
 static_assert(is_same_type<decltype(sha512::limit_bits), const uint128_t>);
 static_assert(is_same_type<decltype(sha512::limit_bytes), const uint128_t>);
 

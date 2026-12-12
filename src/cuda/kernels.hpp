@@ -84,7 +84,7 @@ struct scan_arguments
     uint8_t* valid;
     scan_keys::scalar_t scan;
     scan_keys::affine spend;
-    std_array<scan_keys::affine, maximum_labels> labels;
+    std::array<scan_keys::affine, maximum_labels> labels;
     uint32_t label_count;
     uint32_t count;
 };

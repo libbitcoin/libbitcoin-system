@@ -184,7 +184,7 @@ BC_AUTO_TEST_CASE(intrinsics__intel_256__gather__expected)
 {
     if constexpr (have_256)
     {
-        constexpr std_array<uint64_t, 8> table{ 100, 101, 102, 103, 104, 105, 106, 107 };
+        constexpr std::array<uint64_t, 8> table{ 100, 101, 102, 103, 104, 105, 106, 107 };
         const auto xword = f::gather(table.data(), f::set<xint256_t>(3_u64, 0_u64, 7_u64, 5_u64));
         BC_CHECK_EQUAL((f::get<uint64_t, 0>(xword)), 103_u64);
         BC_CHECK_EQUAL((f::get<uint64_t, 1>(xword)), 100_u64);

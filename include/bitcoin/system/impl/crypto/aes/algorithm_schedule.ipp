@@ -35,14 +35,14 @@ TEMPLATE
 constexpr typename CLASS::schedule_t CLASS::
 expand(const key_t& key) NOEXCEPT
 {
-    constexpr std_array<uint32_t, 10> rcon
+    constexpr std::array<uint32_t, 10> rcon
     {
         0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36
     };
 
     constexpr auto nk = K::key_words;
     constexpr auto count = K::round_keys * 4_size;
-    std_array<uint32_t, count> words{};
+    std::array<uint32_t, count> words{};
 
     for (size_t word{}; word < nk; ++word)
     {

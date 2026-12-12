@@ -57,19 +57,19 @@ public:
     using state_t   = typename SHA3::state_t;
 
     /// Word-based types.
-    using words_t   = std_array<word_t, SHA3::block_words>;
+    using words_t   = std::array<word_t, SHA3::block_words>;
 
     /// Byte-based types.
     using byte_t    = uint8_t;
     template <size_t Size>
-    using bytes_t   = std_array<byte_t, Size>;
+    using bytes_t   = std::array<byte_t, Size>;
     using half_t    = bytes_t<to_half(SHA3::block_words) * SHA3::word_bytes>;
     using block_t   = bytes_t<SHA3::block_words * SHA3::word_bytes>;
     using digest_t  = bytes_t<bytes<SHA3::digest>>;
 
     /// Collection types.
     template <size_t Size>
-    using ablocks_t = std_array<block_t, Size>;
+    using ablocks_t = std::array<block_t, Size>;
     using iblocks_t = iterable<block_t>;
 
     /// Constants (and count/limit related aliases).

@@ -97,24 +97,24 @@ BC_AUTO_TEST_CASE(deserialize__uint8__istream__base10)
 
 BC_AUTO_TEST_CASE(deserialize__data_array__empty__empty)
 {
-    std_array<uint8_t, 0> out;
-    const std_array<uint8_t, 0> expected{};
+    std::array<uint8_t, 0> out;
+    const std::array<uint8_t, 0> expected{};
     BC_REQUIRE(deserialize(out, ""));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(deserialize__data_array__bytes__base16)
 {
-    std_array<uint8_t, 3> out;
-    const std_array<uint8_t, 3> expected{ { 7, 42, 11 } };
+    std::array<uint8_t, 3> out;
+    const std::array<uint8_t, 3> expected{ { 7, 42, 11 } };
     BC_REQUIRE(deserialize(out, "072a0b"));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(deserialize__data_array__istream__base16)
 {
-    std_array<uint8_t, 3> out;
-    const std_array<uint8_t, 3> expected{ { 7, 42, 11 } };
+    std::array<uint8_t, 3> out;
+    const std::array<uint8_t, 3> expected{ { 7, 42, 11 } };
     std::istringstream in{ "072a0b" };
     BC_REQUIRE(deserialize(out, in));
     BC_REQUIRE_EQUAL(out, expected);
@@ -124,24 +124,24 @@ BC_AUTO_TEST_CASE(deserialize__data_array__istream__base16)
 
 BC_AUTO_TEST_CASE(deserialize__data_chunk__empty__empty)
 {
-    std_vector<uint8_t> out;
-    const std_vector<uint8_t> expected{};
+    std::vector<uint8_t> out;
+    const std::vector<uint8_t> expected{};
     BC_REQUIRE(deserialize(out, ""));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(deserialize__data_chunk__bytes__base16)
 {
-    std_vector<uint8_t> out;
-    const std_vector<uint8_t> expected{ 7, 42, 11 };
+    std::vector<uint8_t> out;
+    const std::vector<uint8_t> expected{ 7, 42, 11 };
     BC_REQUIRE(deserialize(out, "072a0b"));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(deserialize__data_chunk__istream__base16)
 {
-    std_vector<uint8_t> out;
-    const std_vector<uint8_t> expected{ 7, 42, 11 };
+    std::vector<uint8_t> out;
+    const std::vector<uint8_t> expected{ 7, 42, 11 };
     std::istringstream in{ "072a0b" };
     BC_REQUIRE(deserialize(out, in));
     BC_REQUIRE_EQUAL(out, expected);
@@ -151,46 +151,46 @@ BC_AUTO_TEST_CASE(deserialize__data_chunk__istream__base16)
 
 BC_AUTO_TEST_CASE(serialize__vector__overflow_base10_delimited__false)
 {
-    std_vector<uint16_t> out;
+    std::vector<uint16_t> out;
     BC_REQUIRE(!deserialize(out, "42 9999999 42"));
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__untrimmed_base10_delimited__true)
 {
-    std_vector<int> out;
-    const std_vector<int> expected{ 7, -42, 11 };
+    std::vector<int> out;
+    const std::vector<int> expected{ 7, -42, 11 };
     BC_REQUIRE(deserialize(out, " 7  -42  11 "));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__int_base10_delimited__ints_true)
 {
-    std_vector<int> out;
-    const std_vector<int> expected{ 7, 42, 11 };
+    std::vector<int> out;
+    const std::vector<int> expected{ 7, 42, 11 };
     BC_REQUIRE(deserialize(out, "7 42 11"));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__int_negative_base10_delimited__ints_true)
 {
-    std_vector<int> out;
-    const std_vector<int> expected{ -7, 42, -11 };
+    std::vector<int> out;
+    const std::vector<int> expected{ -7, 42, -11 };
     BC_REQUIRE(deserialize(out, "-7 42 -11"));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__char_delimited__chars_true)
 {
-    std_vector<char> out;
-    const std_vector<char> expected{ 'a', 'b', 'c' };
+    std::vector<char> out;
+    const std::vector<char> expected{ 'a', 'b', 'c' };
     BC_REQUIRE(deserialize(out, "a b c"));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__string_delimited__tokens_true)
 {
-    std_vector<std::string> out;
-    const std_vector<std::string> expected{ "abc", "def", "ghi" };
+    std::vector<std::string> out;
+    const std::vector<std::string> expected{ "abc", "def", "ghi" };
     BC_REQUIRE(deserialize(out, "abc def ghi"));
     BC_REQUIRE_EQUAL(out, expected);
 }
@@ -198,16 +198,16 @@ BC_AUTO_TEST_CASE(serialize__vector__string_delimited__tokens_true)
 // Splitting on whitespace trims string collections before string override.
 BC_AUTO_TEST_CASE(serialize__vector__string_delimited_padded__tokens_true)
 {
-    std_vector<std::string> out;
-    const std_vector<std::string> expected{ "abc", "def", "ghi" };
+    std::vector<std::string> out;
+    const std::vector<std::string> expected{ "abc", "def", "ghi" };
     BC_REQUIRE(deserialize(out, " abc \n def \n ghi "));
     BC_REQUIRE_EQUAL(out, expected);
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__istream__tokens_true)
 {
-    std_vector<std::string> out;
-    const std_vector<std::string> expected{ "abc", "def", "ghi" };
+    std::vector<std::string> out;
+    const std::vector<std::string> expected{ "abc", "def", "ghi" };
     std::istringstream in{ " abc \n def \n ghi " };
     BC_REQUIRE(deserialize(out, in));
     BC_REQUIRE_EQUAL(out, expected);

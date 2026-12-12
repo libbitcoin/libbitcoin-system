@@ -34,10 +34,10 @@ BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 // to z of last by product of later z ratios, so all are affine
 // on curve isomorphic by scale (z of 2a times z of last).
 template <size_t Size, typename Word>
-constexpr void algorithm::multiples(std_array<affine_t<Word>, Size>& r,
+constexpr void algorithm::multiples(std::array<affine_t<Word>, Size>& r,
     field_t<Word>& scale, const affine_t<Word>& a) NOEXCEPT
 {
-    std_array<field_t<Word>, Size> ratios{};
+    std::array<field_t<Word>, Size> ratios{};
     jacobian_t<Word> sum{}, twice{};
     field_t<Word> zz{}, zzz{};
 

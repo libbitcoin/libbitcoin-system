@@ -199,9 +199,9 @@ static transaction to_transaction(const json::object& given)
     };
 }
 
-static std_vector<uint32_t> to_labels(const json::array& values)
+static std::vector<uint32_t> to_labels(const json::array& values)
 {
-    std_vector<uint32_t> out{};
+    std::vector<uint32_t> out{};
     out.reserve(values.size());
     for (const auto& value: values)
         out.push_back(to_uint32(value));

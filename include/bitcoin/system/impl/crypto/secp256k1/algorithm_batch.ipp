@@ -44,7 +44,7 @@ bool algorithm::verify_ecdsa(data_chunk& results,
     results.assign(count, uint8_t{});
 
     data_chunk valid(count);
-    std_vector<scalar_t> r(count), w(count), z(count);
+    std::vector<scalar_t> r(count), w(count), z(count);
     for (size_t row{}; row < count; ++row)
     {
         const auto& signature = signatures[row];
@@ -63,8 +63,8 @@ bool algorithm::verify_ecdsa(data_chunk& results,
 
     for (size_t base{}; base < count; base += width)
     {
-        std_array<field_t<uint64_t>, width> xs{}, rs{};
-        std_array<uint64_t, width> odds{}, overflows{};
+        std::array<field_t<uint64_t>, width> xs{}, rs{};
+        std::array<uint64_t, width> odds{}, overflows{};
         scalars_t<Word> u1{}, u2{};
         for (size_t lane{}; lane < width; ++lane)
         {
@@ -165,15 +165,15 @@ bool algorithm::verify_schnorr(data_chunk& results,
     const auto count = keys.size();
     results.assign(count, uint8_t{});
 
-    std_vector<size_t> pending{};
-    std_vector<jacobian_t<uint64_t>> sums{};
+    std::vector<size_t> pending{};
+    std::vector<jacobian_t<uint64_t>> sums{};
     pending.reserve(count);
     sums.reserve(count);
 
     for (size_t base{}; base < count; base += width)
     {
-        std_array<field_t<uint64_t>, width> xs{};
-        std_array<bool, width> used{};
+        std::array<field_t<uint64_t>, width> xs{};
+        std::array<bool, width> used{};
         scalars_t<Word> s{}, e{};
         for (size_t lane{}; lane < width; ++lane)
         {
@@ -210,7 +210,7 @@ bool algorithm::verify_schnorr(data_chunk& results,
         jacobian_t<Word> sum{};
         const auto faults = unpack(multiply(sum, s, point, e));
 
-        std_array<jacobian_t<uint64_t>, width> rows{};
+        std::array<jacobian_t<uint64_t>, width> rows{};
         unpack(rows, sum);
         for (size_t lane{}; lane < width; ++lane)
         {
@@ -233,7 +233,7 @@ bool algorithm::verify_schnorr(data_chunk& results,
         }
     }
 
-    std_vector<field_t<uint64_t>> inverses(sums.size());
+    std::vector<field_t<uint64_t>> inverses(sums.size());
     for (size_t index{}; index < sums.size(); ++index)
         inverses[index] = sums[index].z;
 
@@ -259,7 +259,7 @@ bool algorithm::verify_schnorr(data_chunk& results,
 // protected
 
 template <typename Word>
-void algorithm::multiply(data_chunk& valid, std_vector<ec_compressed>& out,
+void algorithm::multiply(data_chunk& valid, std::vector<ec_compressed>& out,
     const std::span<const ec_compressed>& points, const scalar_t& k) NOEXCEPT
 {
     multiply_rows<true, Word>(valid, out, points,
@@ -267,7 +267,7 @@ void algorithm::multiply(data_chunk& valid, std_vector<ec_compressed>& out,
 }
 
 template <typename Word>
-void algorithm::multiply(data_chunk& valid, std_vector<ec_compressed>& out,
+void algorithm::multiply(data_chunk& valid, std::vector<ec_compressed>& out,
     const std::span<const ec_compressed>& points,
     const std::span<const scalar_t>& ks) NOEXCEPT
 {
@@ -279,7 +279,7 @@ void algorithm::multiply(data_chunk& valid, std_vector<ec_compressed>& out,
 // Lanes with exceptional addition compute alone.
 template <bool Secret, typename Word, typename Scalar>
 void algorithm::multiply_rows(data_chunk& valid,
-    std_vector<ec_compressed>& out,
+    std::vector<ec_compressed>& out,
     const std::span<const ec_compressed>& points,
     const Scalar& scalar) NOEXCEPT
 {
@@ -288,17 +288,17 @@ void algorithm::multiply_rows(data_chunk& valid,
     valid.assign(count, uint8_t{});
     out.assign(count, ec_compressed{});
 
-    std_vector<size_t> pending{};
-    std_vector<jacobian_t<uint64_t>> sums{};
+    std::vector<size_t> pending{};
+    std::vector<jacobian_t<uint64_t>> sums{};
     pending.reserve(count);
     sums.reserve(count);
 
     for (size_t base{}; base < count; base += width)
     {
         scalars_t<Word> ks{};
-        std_array<field_t<uint64_t>, width> xs{};
-        std_array<uint64_t, width> odds{};
-        std_array<bool, width> used{};
+        std::array<field_t<uint64_t>, width> xs{};
+        std::array<uint64_t, width> odds{};
+        std::array<bool, width> used{};
         for (size_t lane{}; lane < width; ++lane)
         {
             const auto row = base + lane;
@@ -334,7 +334,7 @@ void algorithm::multiply_rows(data_chunk& valid,
                 point, ks);
 
         const auto faults = unpack(uncomputed);
-        std_array<jacobian_t<uint64_t>, width> rows{};
+        std::array<jacobian_t<uint64_t>, width> rows{};
         unpack(rows, sum);
         for (size_t lane{}; lane < width; ++lane)
         {
@@ -367,7 +367,7 @@ void algorithm::multiply_rows(data_chunk& valid,
 // Each row is t * G by comb (one addition per digit, no doubling) plus point
 // and each addend, and row with exceptional addition computes alone.
 inline void algorithm::tweak_comb(data_chunk& valid,
-    std_vector<ec_xonly>& out, const std::span<const scalar_t>& tweaks,
+    std::vector<ec_xonly>& out, const std::span<const scalar_t>& tweaks,
     const affine_t<uint64_t>& point,
     const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT
 {
@@ -376,12 +376,12 @@ inline void algorithm::tweak_comb(data_chunk& valid,
     valid.assign(count, uint8_t{});
     out.assign(count * stride, ec_xonly{});
 
-    std_vector<size_t> pending{};
-    std_vector<jacobian_t<uint64_t>> sums{};
+    std::vector<size_t> pending{};
+    std::vector<jacobian_t<uint64_t>> sums{};
     pending.reserve(count * stride);
     sums.reserve(count * stride);
 
-    std_vector<jacobian_t<uint64_t>> row(stride);
+    std::vector<jacobian_t<uint64_t>> row(stride);
     for (size_t index{}; index < count; ++index)
     {
         uint64_t faults{};
@@ -427,7 +427,7 @@ inline void algorithm::tweak_comb(data_chunk& valid,
 
 // Integral rows are faster by comb, and lanes by multiplication.
 template <typename Word>
-void algorithm::tweak(data_chunk& valid, std_vector<ec_xonly>& out,
+void algorithm::tweak(data_chunk& valid, std::vector<ec_xonly>& out,
     const std::span<const scalar_t>& tweaks,
     const affine_t<uint64_t>& point,
     const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT
@@ -441,7 +441,7 @@ void algorithm::tweak(data_chunk& valid, std_vector<ec_xonly>& out,
 // Each addend is one lane addition to sum of row,
 // and row with exceptional addition computes alone.
 template <typename Word>
-void algorithm::tweak_lanes(data_chunk& valid, std_vector<ec_xonly>& out,
+void algorithm::tweak_lanes(data_chunk& valid, std::vector<ec_xonly>& out,
     const std::span<const scalar_t>& tweaks,
     const affine_t<uint64_t>& point,
     const std::span<const affine_t<uint64_t>>& addends) NOEXCEPT
@@ -452,13 +452,13 @@ void algorithm::tweak_lanes(data_chunk& valid, std_vector<ec_xonly>& out,
     valid.assign(count, uint8_t{});
     out.assign(count * stride, ec_xonly{});
 
-    std_vector<size_t> pending{};
-    std_vector<jacobian_t<uint64_t>> sums{};
+    std::vector<size_t> pending{};
+    std::vector<jacobian_t<uint64_t>> sums{};
     pending.reserve(count * stride);
     sums.reserve(count * stride);
 
     const auto lane_point = to_lanes<Word>(point);
-    std_vector<affine_t<Word>> lane_addends{};
+    std::vector<affine_t<Word>> lane_addends{};
     lane_addends.reserve(addends.size());
     for (const auto& addend: addends)
         lane_addends.push_back(to_lanes<Word>(addend));
@@ -466,7 +466,7 @@ void algorithm::tweak_lanes(data_chunk& valid, std_vector<ec_xonly>& out,
     scalars_t<Word> ones{};
     ones.fill({ 1 });
 
-    std_vector<std_array<jacobian_t<uint64_t>, width>> rows(stride);
+    std::vector<std::array<jacobian_t<uint64_t>, width>> rows(stride);
     for (size_t base{}; base < count; base += width)
     {
         scalars_t<Word> ts{};
@@ -546,11 +546,11 @@ constexpr algorithm::affine_t<Word> algorithm::to_lanes(
 
 // Sums convert to affine by prefix products that share one inversion.
 template <typename Key>
-void algorithm::to_keys(std_vector<Key>& out,
-    const std_vector<size_t>& pending,
-    const std_vector<jacobian_t<uint64_t>>& sums) NOEXCEPT
+void algorithm::to_keys(std::vector<Key>& out,
+    const std::vector<size_t>& pending,
+    const std::vector<jacobian_t<uint64_t>>& sums) NOEXCEPT
 {
-    std_vector<field_t<uint64_t>> inverses(sums.size());
+    std::vector<field_t<uint64_t>> inverses(sums.size());
     for (size_t index{}; index < sums.size(); ++index)
         inverses[index] = sums[index].z;
 
@@ -595,12 +595,12 @@ inline bool algorithm::tweak(const std::span<ec_xonly>& out, const scalar_t& t,
 
 // Prefix products share one inversion, unwound from the last value.
 template <typename Element>
-void algorithm::inverse(std_vector<Element>& values) NOEXCEPT
+void algorithm::inverse(std::vector<Element>& values) NOEXCEPT
 {
     if (values.empty())
         return;
 
-    std_vector<Element> prefix(values.size());
+    std::vector<Element> prefix(values.size());
     prefix.front() = values.front();
     for (auto index = one; index < values.size(); ++index)
         multiply(prefix[index], prefix[sub1(index)], values[index]);
@@ -651,7 +651,7 @@ algorithm::words_t<Word> algorithm::unpack(Word value) NOEXCEPT
 
 template <typename Word>
 void algorithm::pack(field_t<Word>& r,
-    const std_array<field_t<uint64_t>, lanes<Word>>& rows) NOEXCEPT
+    const std::array<field_t<uint64_t>, lanes<Word>>& rows) NOEXCEPT
 {
     for (size_t limb{}; limb < r.size(); ++limb)
     {
@@ -664,7 +664,7 @@ void algorithm::pack(field_t<Word>& r,
 }
 
 template <typename Word>
-void algorithm::unpack(std_array<jacobian_t<uint64_t>, lanes<Word>>& rows,
+void algorithm::unpack(std::array<jacobian_t<uint64_t>, lanes<Word>>& rows,
     const jacobian_t<Word>& a) NOEXCEPT
 {
     for (size_t limb{}; limb < a.x.size(); ++limb)

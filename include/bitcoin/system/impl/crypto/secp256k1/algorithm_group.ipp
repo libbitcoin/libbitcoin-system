@@ -308,12 +308,12 @@ constexpr void algorithm::to_affine(affine_t<Word>& r,
 
 // Prefix products of z share one inversion, unwound from the last element.
 template <size_t Count, typename Word>
-constexpr void algorithm::to_affine(std_array<affine_t<Word>, Count>& r,
-    const std_array<jacobian_t<Word>, Count>& a) NOEXCEPT
+constexpr void algorithm::to_affine(std::array<affine_t<Word>, Count>& r,
+    const std::array<jacobian_t<Word>, Count>& a) NOEXCEPT
 {
     static_assert(is_nonzero(Count));
 
-    std_array<field_t<Word>, Count> prefix{};
+    std::array<field_t<Word>, Count> prefix{};
     prefix[zero] = a[zero].z;
     for (auto point = one; point < Count; ++point)
         multiply(prefix[point], prefix[sub1(point)], a[point].z);

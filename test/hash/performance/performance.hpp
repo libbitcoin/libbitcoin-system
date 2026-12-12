@@ -63,7 +63,7 @@ using duration = std::chrono::duration<double, std::nano>;
 template <typename Function>
 double nanoseconds(size_t calls, Function&& function) NOEXCEPT
 {
-    std_array<double, repeats> times{};
+    std::array<double, repeats> times{};
     for (auto& time: times)
     {
         const auto start = std::chrono::steady_clock::now();

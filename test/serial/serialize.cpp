@@ -54,19 +54,19 @@ BC_AUTO_TEST_CASE(serialize__uint8__ostream__base10)
 
 BC_AUTO_TEST_CASE(serialize__data_array__empty__empty)
 {
-    const std_array<uint8_t, 0> value{};
+    const std::array<uint8_t, 0> value{};
     BC_REQUIRE_EQUAL(serialize(value), "");
 }
 
 BC_AUTO_TEST_CASE(serialize__data_array__bytes__base16)
 {
-    const std_array<uint8_t, 3> value{ { 7, 42, 11 } };
+    const std::array<uint8_t, 3> value{ { 7, 42, 11 } };
     BC_REQUIRE_EQUAL(serialize(value), "072a0b");
 }
 
 BC_AUTO_TEST_CASE(serialize__data_array__ostream__base16)
 {
-    const std_array<uint8_t, 3> value{ { 7, 42, 11 } };
+    const std::array<uint8_t, 3> value{ { 7, 42, 11 } };
     std::ostringstream out;
     serialize(out, value, "");
     BC_REQUIRE_EQUAL(out.str(), "072a0b");
@@ -76,19 +76,19 @@ BC_AUTO_TEST_CASE(serialize__data_array__ostream__base16)
 
 BC_AUTO_TEST_CASE(serialize__data_chunk__empty__empty)
 {
-    const std_vector<uint8_t> value{};
+    const std::vector<uint8_t> value{};
     BC_REQUIRE_EQUAL(serialize(value), "");
 }
 
 BC_AUTO_TEST_CASE(serialize__data_chunk__bytes__base16)
 {
-    const std_vector<uint8_t> value{ 7, 42, 11 };
+    const std::vector<uint8_t> value{ 7, 42, 11 };
     BC_REQUIRE_EQUAL(serialize(value), "072a0b");
 }
 
 BC_AUTO_TEST_CASE(serialize__data_chunk__ostream__base16)
 {
-    const std_vector<uint8_t> value{ 7, 42, 11 };
+    const std::vector<uint8_t> value{ 7, 42, 11 };
     std::ostringstream out;
     serialize(out, value, "");
     BC_REQUIRE_EQUAL(out.str(), "072a0b");
@@ -98,49 +98,49 @@ BC_AUTO_TEST_CASE(serialize__data_chunk__ostream__base16)
 
 BC_AUTO_TEST_CASE(serialize__array__int__base10_delimited)
 {
-    const std_array<int, 3> value{ { 7, 42, 11 } };
+    const std::array<int, 3> value{ { 7, 42, 11 } };
     BC_REQUIRE_EQUAL(serialize(value), "7 42 11");
 }
 
 BC_AUTO_TEST_CASE(serialize__array__int_negative__base10_delimited)
 {
-    const std_array<int, 3> value{ { -7, 42, -11 } };
+    const std::array<int, 3> value{ { -7, 42, -11 } };
     BC_REQUIRE_EQUAL(serialize(value), "-7 42 -11");
 }
 
 BC_AUTO_TEST_CASE(serialize__array__char__char_delimited)
 {
-    const std_array<char, 3> value{ { 'a', 'b', 'c' } };
+    const std::array<char, 3> value{ { 'a', 'b', 'c' } };
     BC_REQUIRE_EQUAL(serialize(value), "a b c");
 }
 
 BC_AUTO_TEST_CASE(string__array__string_class__text_delimited)
 {
-    const std_array<std::string, 3> value{ { "foo", "---", "bar" } };
+    const std::array<std::string, 3> value{ { "foo", "---", "bar" } };
     BC_REQUIRE_EQUAL(serialize(value), "foo --- bar");
 }
 
 BC_AUTO_TEST_CASE(string__array__string_padded__text_delimited_untrimmed)
 {
-    const std_array<const char*, 3> value{ { " foo", " --- ", "bar " } };
+    const std::array<const char*, 3> value{ { " foo", " --- ", "bar " } };
     BC_REQUIRE_EQUAL(serialize(value), " foo  ---  bar ");
 }
 
 BC_AUTO_TEST_CASE(string__array__string_empty__text_delimited_default_fallback)
 {
-    const std_array<const char*, 3> value{ { "foo", "", "bar" } };
+    const std::array<const char*, 3> value{ { "foo", "", "bar" } };
     BC_REQUIRE_EQUAL(serialize(value), "foo ? bar");
 }
 
 BC_AUTO_TEST_CASE(string__array__string_fallback__text_delimited_specified_fallback)
 {
-    const std_array<const char*, 3> value{ { "foo", "", "bar" } };
+    const std::array<const char*, 3> value{ { "foo", "", "bar" } };
     BC_REQUIRE_EQUAL(serialize(value, "*"), "foo * bar");
 }
 
 BC_AUTO_TEST_CASE(string__array__istream__text_delimited_specified_fallback)
 {
-    const std_array<const char*, 3> value{ { "foo", "", "bar" } };
+    const std::array<const char*, 3> value{ { "foo", "", "bar" } };
     std::ostringstream out;
     serialize(out, value, "*");
     BC_REQUIRE_EQUAL(out.str(), "foo * bar");
@@ -150,49 +150,49 @@ BC_AUTO_TEST_CASE(string__array__istream__text_delimited_specified_fallback)
 
 BC_AUTO_TEST_CASE(serialize__vector__int__base10_delimited)
 {
-    const std_vector<int> value{ 7, 42, 11 };
+    const std::vector<int> value{ 7, 42, 11 };
     BC_REQUIRE_EQUAL(serialize(value), "7 42 11");
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__int_negative__base10_delimited)
 {
-    const std_vector<int> value{ -7, 42, -11 };
+    const std::vector<int> value{ -7, 42, -11 };
     BC_REQUIRE_EQUAL(serialize(value), "-7 42 -11");
 }
 
 BC_AUTO_TEST_CASE(serialize__vector__char__char_delimited)
 {
-    const std_vector<char> value{ 'a', 'b', 'c' };
+    const std::vector<char> value{ 'a', 'b', 'c' };
     BC_REQUIRE_EQUAL(serialize(value), "a b c");
 }
 
 BC_AUTO_TEST_CASE(string__vector__string_class__text_delimited)
 {
-    const std_vector<std::string> value{ "foo", "---", "bar" };
+    const std::vector<std::string> value{ "foo", "---", "bar" };
     BC_REQUIRE_EQUAL(serialize(value), "foo --- bar");
 }
 
 BC_AUTO_TEST_CASE(string__vector__string_padded__text_delimited_untrimmed)
 {
-    const std_vector<const char*> value{ " foo", " --- ", "bar " };
+    const std::vector<const char*> value{ " foo", " --- ", "bar " };
     BC_REQUIRE_EQUAL(serialize(value), " foo  ---  bar ");
 }
 
 BC_AUTO_TEST_CASE(string__vector__string_empty__text_delimited_default_fallback)
 {
-    const std_vector<const char*> value{ "foo", "", "bar" };
+    const std::vector<const char*> value{ "foo", "", "bar" };
     BC_REQUIRE_EQUAL(serialize(value), "foo ? bar");
 }
 
 BC_AUTO_TEST_CASE(string__vector__string_fallback__text_delimited_specified_fallback)
 {
-    const std_vector<const char*> value{ "foo", "", "bar" };
+    const std::vector<const char*> value{ "foo", "", "bar" };
     BC_REQUIRE_EQUAL(serialize(value, "*"), "foo * bar");
 }
 
 BC_AUTO_TEST_CASE(string__vector__istream__text_delimited_specified_fallback)
 {
-    const std_vector<const char*> value{ "foo", "", "bar" };
+    const std::vector<const char*> value{ "foo", "", "bar" };
     std::ostringstream out;
     serialize(out, value, "*");
     BC_REQUIRE_EQUAL(out.str(), "foo * bar");

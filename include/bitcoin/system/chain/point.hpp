@@ -107,7 +107,7 @@ private:
 /// Arbitrary compare, for uniqueness sorting.
 BC_API bool operator<(const point& left, const point& right) NOEXCEPT;
 
-typedef std_vector<point> points;
+typedef std::vector<point> points;
 
 /// Constant reference optimizers.
 using point_cref = std::reference_wrapper<const point>;

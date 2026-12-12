@@ -342,9 +342,9 @@ static_assert(is_defined<if_common<uint64_t>>);
 ////static_assert(!is_defined<if_common<uint16_t>>);
 
 static_assert(is_defined<if_default_constructible<bool>>);
-static_assert(is_defined<if_default_constructible<std_vector<bool>>>);
+static_assert(is_defined<if_default_constructible<std::vector<bool>>>);
 static_assert(is_defined<if_default_constructible<std::string>>);
-static_assert(is_defined<if_default_constructible<std_array<bool, 42>>>);
+static_assert(is_defined<if_default_constructible<std::array<bool, 42>>>);
 ////static_assert(!is_defined<if_default_constructible<not_default_constructible>>);
 
 static_assert(is_defined<if_trivially_constructible<uint32_t>>);
@@ -489,7 +489,7 @@ static_assert(is_defined<if_uintx<uint512_t>>);
 ////static_assert(!is_defined<if_uintx<int64_t>>);
 ////static_assert(!is_defined<if_uintx<signed_size_t>>);
 ////static_assert(!is_defined<if_uintx<base>>);
-////static_assert(!is_defined<if_uintx<std_array<uint8_t, 42>>>);
+////static_assert(!is_defined<if_uintx<std::array<uint8_t, 42>>>);
 
  // integral integer types
  // bool is considered non-integral.
@@ -626,34 +626,33 @@ static_assert(is_defined<if_floating_point<const float>>);
 static_assert(is_defined<if_floating_point<double>>);
 static_assert(is_defined<if_floating_point<long double>>);
 
-// std_array/std_vector
+// std::array/std::vector
 
-static_assert(is_defined<if_std_array<std_array<uint8_t, 0>>>);
-static_assert(is_defined<if_std_array<std_array<base, 0>>>);
+static_assert(is_defined<if_std_array<std::array<uint8_t, 0>>>);
+static_assert(is_defined<if_std_array<std::array<base, 0>>>);
 ////static_assert(!is_defined<if_std_array<uint8_t>>);
 
-////static_assert(!is_defined<if_not_std_array<std_array<uint8_t, 0>>>);
-////static_assert(!is_defined<if_not_std_array<std_array<base, 0>>>);
+////static_assert(!is_defined<if_not_std_array<std::array<uint8_t, 0>>>);
+////static_assert(!is_defined<if_not_std_array<std::array<base, 0>>>);
 static_assert(is_defined<if_not_std_array<uint8_t>>);
 
-static_assert(is_defined<if_integral_array<std_array<size_t, 42>>>);
-static_assert(is_defined<if_integral_array<std_array<uint8_t, 0>>>);
-////static_assert(!is_defined<if_integral_array<std_array<base, 0>>>);
+static_assert(is_defined<if_integral_array<std::array<size_t, 42>>>);
+static_assert(is_defined<if_integral_array<std::array<uint8_t, 0>>>);
+////static_assert(!is_defined<if_integral_array<std::array<base, 0>>>);
 ////static_assert(!is_defined<if_integral_array<uint8_t>>);
 
 static_assert(is_defined<if_tuple<std::tuple<>>>);
 static_assert(is_defined<if_tuple<std::tuple<uint8_t, bool>>>);
-////static_assert(!is_defined<if_tuple<std_array<uint8_t, 0>>>);
+////static_assert(!is_defined<if_tuple<std::array<uint8_t, 0>>>);
 ////static_assert(!is_defined<if_tuple<uint8_t>>);
 ////static_assert(!is_defined<if_tuple<bool>>);
 
 static_assert(is_defined<if_byte_insertable<std::string>>);
 static_assert(is_defined<if_byte_insertable<std::vector<uint8_t>>>);
-static_assert(is_defined<if_byte_insertable<std_vector<uint8_t>>>);
-////static_assert(!is_defined<if_byte_insertable<std_array<uint8_t, 42>>>);
+////static_assert(!is_defined<if_byte_insertable<std::array<uint8_t, 42>>>);
 ////static_assert(!is_defined<if_byte_insertable<std::array<uint8_t, 42>>>);
 ////static_assert(!is_defined<if_byte_insertable<std::u32string>>);
-////static_assert(!is_defined<if_byte_insertable<std_vector<uint32_t>>>);
+////static_assert(!is_defined<if_byte_insertable<std::vector<uint32_t>>>);
 ////static_assert(!is_defined<if_byte_insertable<uint32_t>>);
 
 // HAS_METHOD

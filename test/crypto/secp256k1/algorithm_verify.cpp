@@ -371,7 +371,7 @@ BC_AUTO_TEST_CASE(secp256k1_algorithm_verify__verify_schnorr__signed__agrees)
 template <typename Key>
 struct rows_t
 {
-    std_vector<Key> keys{};
+    std::vector<Key> keys{};
     hashes digests{};
     ec_signatures signatures{};
     data_chunk expected{};

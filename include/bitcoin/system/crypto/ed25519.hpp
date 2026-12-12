@@ -68,11 +68,11 @@ public:
 protected:
     /// Extended coordinates (X : Y : Z : T), x = X/Z, y = Y/Z, xy = T/Z.
     static constexpr size_t coordinates = 4;
-    typedef std_array<field, coordinates> extended;
+    typedef std::array<field, coordinates> extended;
 
     /// Scalar products, 64 radix 2^8 digits (unreduced) over int64.
     static constexpr size_t digits = 64;
-    typedef std_array<int64_t, digits> product;
+    typedef std::array<int64_t, digits> product;
 
     /// Curve constant d = -121665 / 121666 (mod p).
     static constexpr field curve_d

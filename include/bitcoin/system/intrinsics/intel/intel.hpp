@@ -171,7 +171,7 @@ template <typename ...Args>
 inline auto mm512_setr_epi8(Args ...args) NOEXCEPT
 {
     static_assert(sizeof...(Args) == 64);
-    const std_array<uint8_t, sizeof...(Args)> bytes
+    const std::array<uint8_t, sizeof...(Args)> bytes
     {
         args...
     };
@@ -184,7 +184,7 @@ template <typename ...Args>
 inline auto mm512_setr_epi16(Args ...args) NOEXCEPT
 {
     static_assert(sizeof...(Args) == 32);
-    const std_array<uint16_t, sizeof...(Args)> words
+    const std::array<uint16_t, sizeof...(Args)> words
     {
         args...
     };

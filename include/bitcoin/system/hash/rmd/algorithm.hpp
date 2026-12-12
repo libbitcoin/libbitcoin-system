@@ -54,19 +54,19 @@ public:
     using state_t   = typename RMD::state_t;
 
     /// Word-based types.
-    using chunk_t   = std_array<word_t, RMD::chunk_words>;
-    using words_t   = std_array<word_t, RMD::block_words>;
-    using buffer_t  = std_array<word_t, K::rounds>;
+    using chunk_t   = std::array<word_t, RMD::chunk_words>;
+    using words_t   = std::array<word_t, RMD::block_words>;
+    using buffer_t  = std::array<word_t, K::rounds>;
 
     /// Byte-based types.
     using byte_t    = uint8_t;
-    using half_t    = std_array<byte_t, RMD::chunk_words * RMD::word_bytes>;
-    using block_t   = std_array<byte_t, RMD::block_words * RMD::word_bytes>;
-    using digest_t  = std_array<byte_t, bytes<RMD::digest>>;
+    using half_t    = std::array<byte_t, RMD::chunk_words * RMD::word_bytes>;
+    using block_t   = std::array<byte_t, RMD::block_words * RMD::word_bytes>;
+    using digest_t  = std::array<byte_t, bytes<RMD::digest>>;
 
     /// Block collection types.
     template <size_t Size>
-    using ablocks_t = std_array<block_t, Size>;
+    using ablocks_t = std::array<block_t, Size>;
     using iblocks_t = iterable<block_t>;
 
     /// Constants (and count_t).
@@ -145,7 +145,7 @@ protected:
     static constexpr void pad_n(words_t& words, count_t blocks) NOEXCEPT;
 
 private:
-    using pad_t = std_array<word_t, subtract(RMD::block_words,
+    using pad_t = std::array<word_t, subtract(RMD::block_words,
         count_bytes / RMD::word_bytes)>;
 
     static consteval words_t block_pad() NOEXCEPT;

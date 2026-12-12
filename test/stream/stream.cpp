@@ -339,14 +339,14 @@ BC_AUTO_TEST_CASE(istream__get__peek__expected)
 
 BC_AUTO_TEST_CASE(istream__read__empty_zero__valid)
 {
-    std_vector<char> ssink;
+    std::vector<char> ssink;
     std::istringstream isstream;
     BC_REQUIRE(isstream);
     isstream.read(ssink.data(), ssink.size());
     BC_REQUIRE(isstream);
     BC_REQUIRE_EQUAL(isstream.rdstate(), std::istream::goodbit);
 
-    std_vector<char> sink;
+    std::vector<char> sink;
     const std::string source;
     stream::in::copy istream(source);
     BC_REQUIRE(istream);
@@ -358,7 +358,7 @@ BC_AUTO_TEST_CASE(istream__read__empty_zero__valid)
 BC_AUTO_TEST_CASE(istream__read__empty_one__eofbit_and_failbit)
 {
     std::istringstream isstream;
-    std_vector<char> ssink(1, 0x00);
+    std::vector<char> ssink(1, 0x00);
     BC_REQUIRE(isstream);
     isstream.read(ssink.data(), ssink.size());
     BC_REQUIRE(!isstream);
@@ -367,7 +367,7 @@ BC_AUTO_TEST_CASE(istream__read__empty_one__eofbit_and_failbit)
     BC_REQUIRE(!is_set(isstream.rdstate(), std::istringstream::badbit));
 
     const std::string source;
-    std_vector<char> sink(1, 0x00);
+    std::vector<char> sink(1, 0x00);
     stream::in::copy istream(source);
     BC_REQUIRE(istream);
     istream.read(sink.data(), sink.size());
@@ -381,7 +381,7 @@ BC_AUTO_TEST_CASE(istream__read__to_end__expected_valid)
 {
     const std::string source{ "+/-" };
 
-    std_vector<char> ssink(source.size(), 0x00);
+    std::vector<char> ssink(source.size(), 0x00);
     std::istringstream isstream{ source };
     BC_REQUIRE(isstream);
     isstream.read(ssink.data(), ssink.size());
@@ -389,7 +389,7 @@ BC_AUTO_TEST_CASE(istream__read__to_end__expected_valid)
     BC_REQUIRE_EQUAL(isstream.rdstate(), std::istream::goodbit);
     BC_REQUIRE_EQUAL(to_string(ssink), source);
 
-    std_vector<char> sink(source.size(), 0x00);
+    std::vector<char> sink(source.size(), 0x00);
     stream::in::copy istream(source);
     BC_REQUIRE(istream);
     istream.read(sink.data(), sink.size());
@@ -402,7 +402,7 @@ BC_AUTO_TEST_CASE(istream__read__past_end__eofbit_failbit)
 {
     const std::string source{ "+/-" };
 
-    std_vector<char> ssink(add1(source.size()), 0x00);
+    std::vector<char> ssink(add1(source.size()), 0x00);
     std::istringstream isstream{ source };
     BC_REQUIRE(isstream);
     isstream.read(ssink.data(), ssink.size());
@@ -412,7 +412,7 @@ BC_AUTO_TEST_CASE(istream__read__past_end__eofbit_failbit)
     BC_REQUIRE(!is_set(isstream.rdstate(), std::istringstream::badbit));
     BC_REQUIRE_EQUAL(to_string(ssink).substr(0, source.size()), source);
 
-    std_vector<char> sink(add1(source.size()), 0x00);
+    std::vector<char> sink(add1(source.size()), 0x00);
     stream::in::copy istream(source);
     BC_REQUIRE(istream);
     istream.read(sink.data(), sink.size());
@@ -427,7 +427,7 @@ BC_AUTO_TEST_CASE(istream__read__failbit__failbit)
 {
     const std::string source{ "+/-" };
 
-    std_vector<char> ssink(source.size(), 0x00);
+    std::vector<char> ssink(source.size(), 0x00);
     const auto sexpected = ssink;
     std::istringstream isstream{ source };
     isstream.setstate(std::istringstream::failbit);
@@ -439,7 +439,7 @@ BC_AUTO_TEST_CASE(istream__read__failbit__failbit)
     BC_REQUIRE(!is_set(isstream.rdstate(), std::istringstream::badbit));
     BC_REQUIRE_EQUAL(ssink, sexpected);
 
-    std_vector<char> sink(source.size(), 0x00);
+    std::vector<char> sink(source.size(), 0x00);
     const auto expected = ssink;
     stream::in::copy istream(source);
     istream.setstate(std::istream::failbit);

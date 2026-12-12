@@ -66,8 +66,8 @@ protected:
     static constexpr auto mask_count = to_half(safe_multiply(screens,
         add1(screens)));
 
-    using masks_t = std_array<type, mask_count>;
-    using offsets_t = std_array<type, screens>;
+    using masks_t = std::array<type, mask_count>;
+    using offsets_t = std::array<type, screens>;
 
     /// Generate compression offsets at compile time.
     static consteval offsets_t generate_offsets() NOEXCEPT;

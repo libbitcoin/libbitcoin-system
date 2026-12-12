@@ -257,7 +257,7 @@ constexpr void algorithm::inverse_power(scalar_t& r,
     constexpr auto windows = array_count<scalar_t> * limb_windows;
     constexpr auto mask = unmask_right<uint64_t>(window_bits);
 
-    std_array<scalar_t, power2(window_bits)> table{};
+    std::array<scalar_t, power2(window_bits)> table{};
     table.front() = { 1 };
     for (auto entry = one; entry < table.size(); ++entry)
         multiply(table[entry], table[sub1(entry)], a);

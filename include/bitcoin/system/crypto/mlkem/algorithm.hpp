@@ -85,16 +85,16 @@ protected:
     static constexpr auto coefficients = P::coefficients;
     static constexpr auto field_bits = P::field_bits;
     static constexpr auto layers = sub1(floored_log2(coefficients));
-    using poly_t   = std_array<uint16_t, coefficients>;
-    using vector_t = std_array<poly_t, rank>;
-    using matrix_t = std_array<vector_t, rank>;
-    using table_t  = std_array<uint16_t, to_half(coefficients)>;
+    using poly_t   = std::array<uint16_t, coefficients>;
+    using vector_t = std::array<poly_t, rank>;
+    using matrix_t = std::array<vector_t, rank>;
+    using table_t  = std::array<uint16_t, to_half(coefficients)>;
 
     /// Polynomial and vector of Bits per coefficient.
     template <size_t Bits>
     using encoded_t = data_array<bytes<Bits * coefficients>>;
     template <size_t Bits>
-    using encodings_t = std_array<encoded_t<Bits>, rank>;
+    using encodings_t = std::array<encoded_t<Bits>, rank>;
 
     /// Bytes of centered binomial distribution with parameter Eta.
     template <size_t Eta>

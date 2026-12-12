@@ -434,8 +434,8 @@ using xfield = accessor::field_t<xWord>;
 template <typename xWord>
 constexpr auto lanes = capacity<xWord, uint64_t>;
 
-using fields = std_array<field, 8>;
-using masks = std_array<uint64_t, 8>;
+using fields = std::array<field, 8>;
+using masks = std::array<uint64_t, 8>;
 
 constexpr fields left
 {

@@ -33,8 +33,8 @@ namespace libbitcoin {
 namespace system {
 
 typedef std::tuple<uint64_t, uint64_t> siphash_key;
-typedef std_array<uint64_t, 4> siphash_words;
-typedef std_array<std::span<const uint64_t>, 4> siphash_columns;
+typedef std::array<uint64_t, 4> siphash_words;
+typedef std::array<std::span<const uint64_t>, 4> siphash_columns;
 
 BC_API uint64_t siphash(const siphash_key& key,
     const data_slice& message) NOEXCEPT;

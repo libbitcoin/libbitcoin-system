@@ -298,8 +298,8 @@ BC_AUTO_TEST_CASE(secp256k1_algorithm_group__negate__generator__expected)
 
 BC_AUTO_TEST_CASE(secp256k1_algorithm_group__to_affine__batch__expected)
 {
-    const std_array<jacobian, 4> points{ g2j, g3j, g4j, sum(g4j, g3j) };
-    std_array<affine, 4> out{};
+    const std::array<jacobian, 4> points{ g2j, g3j, g4j, sum(g4j, g3j) };
+    std::array<affine, 4> out{};
     accessor::to_affine(out, points);
     BC_CHECK(is_point(out[0], g2x, g2y));
     BC_CHECK(is_point(out[1], g3x, g3y));
@@ -334,9 +334,9 @@ using xjacobian = accessor::jacobian_t<xWord>;
 template <typename xWord>
 constexpr auto lanes = capacity<xWord, uint64_t>;
 
-using affines = std_array<affine, 8>;
-using jacobians = std_array<jacobian, 8>;
-using masks = std_array<uint64_t, 8>;
+using affines = std::array<affine, 8>;
+using jacobians = std::array<jacobian, 8>;
+using masks = std::array<uint64_t, 8>;
 
 template <typename xWord>
 static xWord pack(const masks& in) NOEXCEPT
@@ -350,7 +350,7 @@ static xWord pack(const masks& in) NOEXCEPT
 }
 
 template <typename xWord, size_t Limb>
-static xWord pack_limb(const std_array<field, 8>& in) NOEXCEPT
+static xWord pack_limb(const std::array<field, 8>& in) NOEXCEPT
 {
     const masks limbs
     {
@@ -363,7 +363,7 @@ static xWord pack_limb(const std_array<field, 8>& in) NOEXCEPT
 
 // Lanes take weak coordinates, which integral results need not be.
 template <typename xWord>
-static xfield<xWord> pack(std_array<field, 8> in) NOEXCEPT
+static xfield<xWord> pack(std::array<field, 8> in) NOEXCEPT
 {
     for (auto& value: in)
         accessor::normalize(value);
@@ -381,12 +381,12 @@ static xfield<xWord> pack(std_array<field, 8> in) NOEXCEPT
 template <typename xWord>
 static xaffine<xWord> pack(const affines& in) NOEXCEPT
 {
-    const std_array<field, 8> x
+    const std::array<field, 8> x
     {
         in[0].x, in[1].x, in[2].x, in[3].x, in[4].x, in[5].x, in[6].x, in[7].x
     };
 
-    const std_array<field, 8> y
+    const std::array<field, 8> y
     {
         in[0].y, in[1].y, in[2].y, in[3].y, in[4].y, in[5].y, in[6].y, in[7].y
     };
@@ -397,17 +397,17 @@ static xaffine<xWord> pack(const affines& in) NOEXCEPT
 template <typename xWord>
 static xjacobian<xWord> pack(const jacobians& in) NOEXCEPT
 {
-    const std_array<field, 8> x
+    const std::array<field, 8> x
     {
         in[0].x, in[1].x, in[2].x, in[3].x, in[4].x, in[5].x, in[6].x, in[7].x
     };
 
-    const std_array<field, 8> y
+    const std::array<field, 8> y
     {
         in[0].y, in[1].y, in[2].y, in[3].y, in[4].y, in[5].y, in[6].y, in[7].y
     };
 
-    const std_array<field, 8> z
+    const std::array<field, 8> z
     {
         in[0].z, in[1].z, in[2].z, in[3].z, in[4].z, in[5].z, in[6].z, in[7].z
     };
@@ -622,7 +622,7 @@ static void check_lift()
 {
     if constexpr (have<xWord>)
     {
-        const std_array<field, 8> xs
+        const std::array<field, 8> xs
         {
             decode(g2x),
             decode(g2x),
@@ -665,12 +665,12 @@ static void check_to_affine()
 {
     if constexpr (have<xWord>)
     {
-        const std_array<xjacobian<xWord>, 2> in
+        const std::array<xjacobian<xWord>, 2> in
         {
             pack<xWord>(mixed_left), pack<xWord>(doubled_in)
         };
 
-        std_array<xaffine<xWord>, 2> out{};
+        std::array<xaffine<xWord>, 2> out{};
         accessor::to_affine(out, in);
         BC_CHECK_EQUAL(unpack<0>(out[0]).x, flat(mixed_left[0]).x);
         BC_CHECK_EQUAL(unpack<0>(out[1]).y, flat(doubled_in[0]).y);

@@ -55,7 +55,7 @@ public:
 
         if constexpr (have_arm32)
         {
-            std_array<scalar_t, two> scalars{};
+            std::array<scalar_t, two> scalars{};
             std::copy(parsed.cbegin(), parsed.cend(),
                 array_cast<uint8_t>(scalars).begin());
             to_bytes(array_cast<uint8_t, size>(out), scalars.front());

@@ -46,7 +46,7 @@ BC_AUTO_TEST_CASE(bloom__screened__forward__expected)
     using bloom_t = accessor<m, k>;
 
     // This generation is based on the manually-generated matrix.
-    constexpr std_array<uint32_t, m> forward
+    constexpr std::array<uint32_t, m> forward
     {
         0b00000000000000000000000000000000_u32, // 0
         0b00000000000000000000000000000001_u32, // 1
@@ -489,7 +489,7 @@ BC_AUTO_TEST_CASE(bloom__screened__reverse__expected)
     using bloom_t = accessor<m, k>;
 
     // This generation is based on the manually-generated matrix.
-    constexpr std_array<uint32_t, m> reverse
+    constexpr std::array<uint32_t, m> reverse
     {
         0b11111111111111111111111111111111_u32, // 0
         0b11111111111111111111111111111110_u32, // 1
@@ -932,7 +932,7 @@ BC_AUTO_TEST_CASE(bloom__screen__full__expected_saturation)
     using bloom_t = accessor<m, k>;
 
     // This generation is based on the manually-generated matrix.
-    constexpr std_array<uint32_t, m> forward
+    constexpr std::array<uint32_t, m> forward
     {
         0b00000000000000000000000000000000_u32, // 0
         0b00000000000000000000000000000001_u32, // 1

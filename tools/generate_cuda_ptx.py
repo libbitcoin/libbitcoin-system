@@ -117,7 +117,7 @@ def generate_cpp(deflated, size):
         "namespace system {",
         "namespace cuda {",
         "",
-        "constexpr std_array<uint8_t, {}> deflated".format(len(deflated)),
+        "constexpr std::array<uint8_t, {}> deflated".format(len(deflated)),
         "{"]
 
     columns = 12

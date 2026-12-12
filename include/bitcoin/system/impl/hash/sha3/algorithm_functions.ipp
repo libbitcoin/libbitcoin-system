@@ -34,7 +34,7 @@ TEMPLATE
 constexpr void CLASS::
 theta(state_t& state) NOEXCEPT
 {
-    std_array<word_t, 5> column{};
+    std::array<word_t, 5> column{};
     for (size_t x{}; x < 5u; ++x)
         column[x] = state[x] ^ state[x + 5] ^ state[x + 10] ^ state[x + 15] ^
             state[x + 20];
@@ -71,7 +71,7 @@ chi(state_t& state) NOEXCEPT
 {
     for (size_t y{}; y < 25u; y += 5)
     {
-        const std_array<word_t, 5> row
+        const std::array<word_t, 5> row
         {
             state[y], state[y + 1], state[y + 2], state[y + 3], state[y + 4]
         };

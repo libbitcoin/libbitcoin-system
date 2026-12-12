@@ -41,12 +41,12 @@ class BC_API account
 public:
     DEFAULT_COPY_MOVE_DESTRUCT(account);
 
-    typedef std_vector<account> list;
+    typedef std::vector<account> list;
 
     /// An account extended public key with its optional key origin.
     struct key
     {
-        typedef std_vector<key> list;
+        typedef std::vector<key> list;
 
         hd_public extended{};
         std::optional<psbt::key_origin> origin{};

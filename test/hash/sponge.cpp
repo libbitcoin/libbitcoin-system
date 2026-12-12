@@ -56,7 +56,7 @@ constexpr auto shake128_empty300 = base16_array(
     "1de33fd75081f592305f2e45");
 constexpr auto shake128_a300_100 = base16_array("d5fb6e239091e17b8638f2167bc6eea2e7aead9037d705a067bcbc755f66b9d4a64907dc4666bb0207c8778a0cf2cee691874a81d918979267f6a26db72e6a6bc06a85e6b9c805b6b60fabd4eec620b0279caa8e44914cbe8db5e9c33a9a07ff51b446d0");
 
-constexpr std_array<uint8_t, 3> abc{ 'a', 'b', 'c' };
+constexpr std::array<uint8_t, 3> abc{ 'a', 'b', 'c' };
 constexpr auto long_message = to_array(
     "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
 

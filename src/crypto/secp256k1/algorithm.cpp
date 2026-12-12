@@ -39,7 +39,7 @@ struct shape
     static_assert(precompute::comb_words == comb_words);
 };
 
-constinit const std_array<const uint64_t*, 16> generator_slices
+constinit const std::array<const uint64_t*, 16> generator_slices
 {
     generator_slice_00.data(), generator_slice_01.data(),
     generator_slice_02.data(), generator_slice_03.data(),
@@ -51,7 +51,7 @@ constinit const std_array<const uint64_t*, 16> generator_slices
     generator_slice_14.data(), generator_slice_15.data()
 };
 
-constinit const std_array<const uint64_t*, 3> comb_parts
+constinit const std::array<const uint64_t*, 3> comb_parts
 {
     comb_part_00.data(), comb_part_01.data(), comb_part_02.data()
 };

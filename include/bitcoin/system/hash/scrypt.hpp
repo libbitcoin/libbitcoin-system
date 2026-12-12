@@ -79,11 +79,11 @@ public:
 
 protected:
     using word_t    = uint32_t;
-    using words_t   = std_array<word_t,   block_size / sizeof(word_t)>;
-    using block_t   = std_array<uint8_t,  block_size>;
-    using rblock_t  = std_array<block_t,  R * 2_size>;
-    using prblock_t = std_array<rblock_t, P>;
-    using wrblock_t = std_array<rblock_t, W>;
+    using words_t   = std::array<word_t,   block_size / sizeof(word_t)>;
+    using block_t   = std::array<uint8_t,  block_size>;
+    using rblock_t  = std::array<block_t,  R * 2_size>;
+    using prblock_t = std::array<rblock_t, P>;
+    using wrblock_t = std::array<rblock_t, W>;
     static_assert(size_of<prblock_t>() <= scrypt_derivation::maximum_size);
 
     static constexpr words_t& add(words_t& to, const words_t& from) NOEXCEPT;

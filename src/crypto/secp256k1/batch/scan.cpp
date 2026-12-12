@@ -44,9 +44,9 @@ class scan_dispatcher
 {
 public:
     using affine = affine_t<uint64_t>;
-    using affines = std_vector<affine>;
+    using affines = std::vector<affine>;
     using scalar = scalar_t;
-    using scalars = std_vector<scalar_t>;
+    using scalars = std::vector<scalar_t>;
     using algorithm::from_bytes;
     using algorithm::is_zero_scalar;
     using algorithm::multiply;
@@ -109,7 +109,7 @@ static void scan_transactions(const scan::batch& batch, size_t first,
     const auto points = batch.points.subspan(first, count);
 
     data_chunk computed{};
-    std_vector<ec_compressed> shared{};
+    std::vector<ec_compressed> shared{};
     with_lanes([&]<typename Word>() NOEXCEPT
     {
         scan_dispatcher::multiply<Word>(computed, shared, points, keys.scan);
@@ -120,7 +120,7 @@ static void scan_transactions(const scan::batch& batch, size_t first,
     constexpr auto k = to_big_endian(0_u32);
     constexpr auto& midstate = tagged_midstate<"BIP0352/SharedSecret">;
     scan_dispatcher::scalars tweaks{};
-    std_vector<size_t> groups{};
+    std::vector<size_t> groups{};
     tweaks.reserve(count);
     groups.reserve(count);
     for (size_t group{}; group < count; ++group)
@@ -141,7 +141,7 @@ static void scan_transactions(const scan::batch& batch, size_t first,
     }
 
     data_chunk tweaked{};
-    std_vector<ec_xonly> outputs{};
+    std::vector<ec_xonly> outputs{};
     const auto& spend = keys.spend;
     const auto& labels = keys.labels;
     with_lanes([&]<typename Word>() NOEXCEPT
@@ -183,7 +183,7 @@ bool scan::batch::scan_gpu(const stopper& cancel, size_t& resume,
     const auto count = batch.points.size();
     const auto stride = add1(keys.labels.size());
 
-    std_vector<size_t> groups(std::min(gpu_groups, count));
+    std::vector<size_t> groups(std::min(gpu_groups, count));
     std::iota(groups.begin(), groups.end(), zero);
     std::vector<cuda::prefix> keys_out{};
     data_chunk valid{};
@@ -248,7 +248,7 @@ void scan::batch::scan(const stopper& cancel, const batch& batch,
         scan_gpu(cancel, resume, batch, keys, callback, turbo))
         return;
 
-    std_vector<size_t> chunks(ceilinged_divide(count - resume, chunk_txs));
+    std::vector<size_t> chunks(ceilinged_divide(count - resume, chunk_txs));
     std::iota(chunks.begin(), chunks.end(), zero);
 
     // Return from scan with !cancel implies complete.

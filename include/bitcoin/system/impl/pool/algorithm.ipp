@@ -193,7 +193,7 @@ constexpr bool algorithm::collect(component_t& out, const graph_t& graph,
     link_t row) NOEXCEPT
 {
     out = {};
-    std_array<link_t, maximum_members> sorted{};
+    std::array<link_t, maximum_members> sorted{};
     const auto add = [&](link_t found) NOEXCEPT
     {
         const auto end = std::next(sorted.begin(), out.count);
@@ -515,7 +515,7 @@ inline void algorithm::leaves(std::vector<mask_t>& out,
         return;
     }
 
-    std_array<mask_t, maximum_members> below{};
+    std::array<mask_t, maximum_members> below{};
     for (size_t member{}; member < component.count; ++member)
         for (size_t up{}; up < component.count; ++up)
             if (get_right(component.ancestors[member], up))
@@ -532,7 +532,7 @@ inline void algorithm::leaves(std::vector<mask_t>& out,
     };
 
     // Each clique's winner is its member in the outcome, else its first.
-    std_array<mask_t, add1(maximum_members)> winners{};
+    std::array<mask_t, add1(maximum_members)> winners{};
     const auto canonical = [&](mask_t outcome) NOEXCEPT
     {
         for (size_t contest{}; contest < contests; ++contest)
@@ -573,9 +573,9 @@ inline void algorithm::leaves(std::vector<mask_t>& out,
     };
 
     // Dead winners of a clique yield one outcome, so only the first is tried.
-    std_array<mask_t, add1(maximum_members)> deads{};
-    std_array<mask_t, add1(maximum_members)> rests{};
-    std_array<bool, add1(maximum_members)> spent{};
+    std::array<mask_t, add1(maximum_members)> deads{};
+    std::array<mask_t, add1(maximum_members)> rests{};
+    std::array<bool, add1(maximum_members)> spent{};
     size_t visited{};
     size_t level{};
     rests[level] = component.cliques[level];
@@ -1195,7 +1195,7 @@ constexpr algorithm::mask_t algorithm::greedy(const component_t& component,
         size_t member;
     };
 
-    std_array<value_t, maximum_members> values{};
+    std::array<value_t, maximum_members> values{};
     for (size_t member{}; member < component.count; ++member)
     {
         const auto row = totals(graph, component.rows[member]);

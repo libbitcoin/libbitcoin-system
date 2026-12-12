@@ -29,7 +29,7 @@ namespace system {
 
 /// Byte array of a specified length.
 template <size_t Size>
-using data_array = std_array<uint8_t, Size>;
+using data_array = std::array<uint8_t, Size>;
 template <size_t Size>
 using data_array_cptr = std::shared_ptr<const data_array<Size>>;
 
@@ -56,7 +56,7 @@ constexpr data_array<sub1(Size)> to_array(const char(&string)[Size]) NOEXCEPT;
 /// Create a data stack from vector of data array.
 template <size_t Size>
 const data_stack to_stack(
-    const std_vector<data_array<Size>>& values) NOEXCEPT;
+    const std::vector<data_array<Size>>& values) NOEXCEPT;
 
 /// Concatenate several data slices into single array.
 /// Underfill is padded with 0x00, excess is truncated.

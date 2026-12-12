@@ -90,7 +90,7 @@ enum class output_key : uint8_t
 /// A raw key-value pair, preserving non-structural and unknown fields.
 struct BC_API entry
 {
-    typedef std_vector<entry> list;
+    typedef std::vector<entry> list;
 
     /// Parse one pair, false on the map terminator or exhaustion.
     bool from_data(reader& source) NOEXCEPT;
@@ -133,7 +133,7 @@ struct BC_API key_origin
     data_chunk to_value() const NOEXCEPT;
 
     uint32_t fingerprint;
-    std_vector<uint32_t> path;
+    std::vector<uint32_t> path;
 
     bool operator==(const key_origin& other) const NOEXCEPT
     {
@@ -149,7 +149,7 @@ struct BC_API key_origin
 /// A public key origin (input/output bip32_derivation).
 struct BC_API derivation
 {
-    typedef std_vector<derivation> list;
+    typedef std::vector<derivation> list;
 
     bool operator==(const derivation& other) const NOEXCEPT
     {
@@ -173,7 +173,7 @@ struct BC_API derivation
 /// An extended public key origin (global xpub).
 struct BC_API xpub
 {
-    typedef std_vector<xpub> list;
+    typedef std::vector<xpub> list;
 
     bool operator==(const xpub& other) const NOEXCEPT
     {

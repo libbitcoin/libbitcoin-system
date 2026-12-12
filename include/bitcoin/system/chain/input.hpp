@@ -157,8 +157,8 @@ public:
     mutable chain::prevout metadata{};
 };
 
-typedef std_vector<input> inputs;
-typedef std_vector<input::cptr> input_cptrs;
+typedef std::vector<input> inputs;
+typedef std::vector<input::cptr> input_cptrs;
 typedef std::shared_ptr<input_cptrs> inputs_ptr;
 typedef std::shared_ptr<const input_cptrs> inputs_cptr;
 

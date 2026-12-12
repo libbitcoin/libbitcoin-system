@@ -47,12 +47,12 @@ class BC_API descriptor
 public:
     DEFAULT_COPY_MOVE_DESTRUCT(descriptor);
 
-    typedef std_vector<descriptor> list;
+    typedef std::vector<descriptor> list;
 
     /// Signing metadata for one derived output script.
     struct signing
     {
-        typedef std_vector<signing> list;
+        typedef std::vector<signing> list;
         chain::script script{};
         chain::script::cptr embedded{};
         chain::script::cptr witness{};
@@ -148,7 +148,7 @@ protected:
         ec_secret secret{};
         hd_public extended_public{};
         hd_private extended_private{};
-        std_vector<uint32_t> path{};
+        std::vector<uint32_t> path{};
         bool wildcard{};
         bool hardened{};
 
@@ -161,7 +161,7 @@ protected:
     {
         function type{ function::invalid };
         size_t required{};
-        std_vector<key_expression> keys{};
+        std::vector<key_expression> keys{};
         chain::script script{};
         std::optional<hash_digest> key{};
         ec_secret scan{};

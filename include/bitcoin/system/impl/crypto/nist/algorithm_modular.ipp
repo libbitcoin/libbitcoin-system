@@ -120,7 +120,7 @@ TEMPLATE
 constexpr typename CLASS::limbs_t CLASS::
 multiply(const limbs_t& a, const limbs_t& b, const modulus_t& m) NOEXCEPT
 {
-    std_array<uint64_t, words + two> t{};
+    std::array<uint64_t, words + two> t{};
     for (size_t i{}; i < words; ++i)
     {
         // t += a * b[i].

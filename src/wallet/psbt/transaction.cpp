@@ -52,7 +52,7 @@ const uint32_t transaction::version_0 = 0;
 const uint32_t transaction::version_2 = 2;
 
 // The full key of each pair must be unique within the map.
-static bool is_duplicate(std_vector<data_chunk>& keys,
+static bool is_duplicate(std::vector<data_chunk>& keys,
     const data_chunk& key) NOEXCEPT
 {
     if (std::find(keys.cbegin(), keys.cend(), key) != keys.cend())
@@ -224,7 +224,7 @@ bool transaction::parse(reader& source) NOEXCEPT
 bool transaction::parse_global(reader& source, size_t& input_count,
     size_t& output_count) NOEXCEPT
 {
-    std_vector<data_chunk> keys{};
+    std::vector<data_chunk> keys{};
     entry entry{};
     bool has_tx{};
     bool has_tx_version{};

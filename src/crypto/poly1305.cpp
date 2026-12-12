@@ -62,7 +62,7 @@ constexpr auto sign_shift = sub1(bits<uint32_t>);
 constexpr auto pad_byte = 0x01_u8;
 
 // r is clamped: r &= 0x0ffffffc0ffffffc0ffffffc0fffffff (per limb).
-constexpr std_array<uint32_t, 5> clamp
+constexpr std::array<uint32_t, 5> clamp
 {
     0x03ffffff_u32, 0x03ffff03_u32, 0x03ffc0ff_u32, 0x03f03fff_u32,
     0x000fffff_u32

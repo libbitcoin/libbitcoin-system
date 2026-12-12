@@ -35,11 +35,11 @@ BC_PUSH_WARNING(USE_CONSTEXPR_FOR_FUNCTION)
 template<typename Integer, size_t Size, size_t... Index>
 consteval auto to_array(std::index_sequence<Index...>) NOEXCEPT
 {
-    return std_array<Integer, Size>{ { Index... } };
+    return std::array<Integer, Size>{ { Index... } };
 }
 
 template<typename Integer, size_t Size>
-consteval std_array<Integer, Size> to_sequence() NOEXCEPT
+consteval std::array<Integer, Size> to_sequence() NOEXCEPT
 {
     return to_array<Integer, Size>(std::make_index_sequence<Size>{});
 }
@@ -69,25 +69,25 @@ constexpr bool is_proportional(size_t from_count) NOEXCEPT
 // ----------------------------------------------------------------------------
 
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline std_array<To, proportion<Count, From, To>>&
-array_cast(std_array<From, Count>& values) NOEXCEPT
+HOST_DEVICE inline std::array<To, proportion<Count, From, To>>&
+array_cast(std::array<From, Count>& values) NOEXCEPT
 {
-    using to = std_array<To, proportion<Count, From, To>>;
+    using to = std::array<To, proportion<Count, From, To>>;
     return *pointer_cast<to>(values.data());
 }
 
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline const std_array<To, proportion<Count, From, To>>&
-array_cast(const std_array<From, Count>& values) NOEXCEPT
+HOST_DEVICE inline const std::array<To, proportion<Count, From, To>>&
+array_cast(const std::array<From, Count>& values) NOEXCEPT
 {
-    using to = std_array<To, proportion<Count, From, To>>;
+    using to = std::array<To, proportion<Count, From, To>>;
     return *pointer_cast<const to>(values.data());
 }
 
 // Avoids cast of rvalue to reference, which would dangle.
 template <typename To, size_t Count, typename From>
-HOST_DEVICE inline std_array<To, proportion<Count, From, To>>
-array_cast(std_array<From, Count>&& values) NOEXCEPT
+HOST_DEVICE inline std::array<To, proportion<Count, From, To>>
+array_cast(std::array<From, Count>&& values) NOEXCEPT
 {
     return array_cast<To>(unmove(values));
 }
@@ -99,10 +99,10 @@ template <typename To, size_t ToCount, size_t FromOffset, typename From,
     size_t FromCount,
     if_lesser<FromOffset, FromCount>,
     if_portional<ToCount, To, FromCount - FromOffset, From>>
-HOST_DEVICE inline std_array<To, ToCount>&
-array_cast(std_array<From, FromCount>& values) NOEXCEPT
+HOST_DEVICE inline std::array<To, ToCount>&
+array_cast(std::array<From, FromCount>& values) NOEXCEPT
 {
-    using to = std_array<To, ToCount>;
+    using to = std::array<To, ToCount>;
     return *pointer_cast<to>(std::next(values.data(), FromOffset));
 }
 
@@ -110,10 +110,10 @@ template <typename To, size_t ToCount, size_t FromOffset, typename From,
     size_t FromCount,
     if_lesser<FromOffset, FromCount>,
     if_portional<ToCount, To, FromCount - FromOffset, From>>
-HOST_DEVICE inline const std_array<To, ToCount>&
-array_cast(const std_array<From, FromCount>& values) NOEXCEPT
+HOST_DEVICE inline const std::array<To, ToCount>&
+array_cast(const std::array<From, FromCount>& values) NOEXCEPT
 {
-    using to = std_array<To, ToCount>;
+    using to = std::array<To, ToCount>;
     return *pointer_cast<const to>(std::next(values.data(), FromOffset));
 }
 
@@ -121,8 +121,8 @@ array_cast(const std_array<From, FromCount>& values) NOEXCEPT
 // Cannot offset into move assignment as whole instance must be moved.
 template <typename To, size_t ToCount, typename From, size_t FromCount,
     if_portional<ToCount, To, FromCount, From>>
-HOST_DEVICE inline std_array<To, ToCount>
-array_cast(std_array<From, FromCount>&& values) NOEXCEPT
+HOST_DEVICE inline std::array<To, ToCount>
+array_cast(std::array<From, FromCount>&& values) NOEXCEPT
 {
     return array_cast<To, ToCount>(unmove(values));
 }
@@ -133,19 +133,19 @@ array_cast(std_array<From, FromCount>&& values) NOEXCEPT
 template <typename To, size_t Size, typename From,
     if_integral_integer<From>,
     if_integral_integer<To>>
-HOST_DEVICE inline std_array<To, Size>&
+HOST_DEVICE inline std::array<To, Size>&
 unsafe_array_cast(From* bytes) NOEXCEPT
 {
-    return *pointer_cast<std_array<To, Size>>(bytes);
+    return *pointer_cast<std::array<To, Size>>(bytes);
 }
 
 template <typename To, size_t Size, typename From,
     if_integral_integer<From>,
     if_integral_integer<To>>
-HOST_DEVICE inline const std_array<To, Size>&
+HOST_DEVICE inline const std::array<To, Size>&
 unsafe_array_cast(const From* bytes) NOEXCEPT
 {
-    return *pointer_cast<const std_array<To, Size>>(bytes);
+    return *pointer_cast<const std::array<To, Size>>(bytes);
 }
 
 // Cast Integral1* to array(array(Integral2), Size).
@@ -154,19 +154,19 @@ unsafe_array_cast(const From* bytes) NOEXCEPT
 template <typename To, size_t Size, typename From,
     if_integral_integer<From>,
     if_integral_array<To>>
-HOST_DEVICE inline std_array<To, Size>&
+HOST_DEVICE inline std::array<To, Size>&
 unsafe_array_cast(From* bytes) NOEXCEPT
 {
-    return *pointer_cast<std_array<To, Size>>(bytes);
+    return *pointer_cast<std::array<To, Size>>(bytes);
 }
 
 template <typename To, size_t Size, typename From,
     if_integral_integer<From>,
     if_integral_array<To>>
-HOST_DEVICE inline const std_array<To, Size>&
+HOST_DEVICE inline const std::array<To, Size>&
 unsafe_array_cast(const From* bytes) NOEXCEPT
 {
-    return *pointer_cast<const std_array<To, Size>>(bytes);
+    return *pointer_cast<const std::array<To, Size>>(bytes);
 }
 
 // Cast Integral1* to a vector(array(Integral)&, count).
@@ -175,12 +175,12 @@ unsafe_array_cast(const From* bytes) NOEXCEPT
 template <typename To, typename From,
     if_integral_integer<From>,
     if_integral_array<To>>
-inline std_vector<std::reference_wrapper<To>>
+inline std::vector<std::reference_wrapper<To>>
 unsafe_vector_cast(From* bytes, size_t count) NOEXCEPT
 {
     using inner_type = array_element<To>;
     constexpr auto inner_count = array_count<To>;
-    std_vector<std::reference_wrapper<To>> out{};
+    std::vector<std::reference_wrapper<To>> out{};
     out.reserve(count);
 
     for (size_t element = 0; element < count; ++element)
@@ -195,12 +195,12 @@ unsafe_vector_cast(From* bytes, size_t count) NOEXCEPT
 template <typename To, typename From,
     if_integral_integer<From>,
     if_integral_array<To>>
-inline std_vector<std::reference_wrapper<const To>>
+inline std::vector<std::reference_wrapper<const To>>
 unsafe_vector_cast(const From* bytes, size_t count) NOEXCEPT
 {
     using inner_type = array_element<To>;
     constexpr auto inner_count = array_count<To>;
-    std_vector<std::reference_wrapper<const To>> out{};
+    std::vector<std::reference_wrapper<const To>> out{};
     out.reserve(count);
 
     for (size_t element = 0; element < count; ++element)

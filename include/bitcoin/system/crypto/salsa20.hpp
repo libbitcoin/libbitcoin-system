@@ -69,9 +69,9 @@ public:
 
 protected:
     static constexpr size_t state_words = 16;
-    typedef std_array<uint32_t, state_words> state_t;
-    typedef std_array<uint32_t, 8> keys_t;
-    typedef std_array<uint32_t, 4> words_t;
+    typedef std::array<uint32_t, state_words> state_t;
+    typedef std::array<uint32_t, 8> keys_t;
+    typedef std::array<uint32_t, 4> words_t;
 
     template <size_t A, size_t B, size_t C, size_t D>
     static constexpr void quarter(state_t& x) NOEXCEPT;

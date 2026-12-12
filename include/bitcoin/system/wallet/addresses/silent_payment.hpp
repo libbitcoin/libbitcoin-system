@@ -43,7 +43,7 @@ public:
         ec_xonly key{};
     };
 
-    using scan_outputs = std_vector<scan_output>;
+    using scan_outputs = std::vector<scan_output>;
 
     /// Output found by a scan, with its spend key tweak and label.
     struct scan_match
@@ -55,7 +55,7 @@ public:
         uint32_t label{ unlabeled };
     };
 
-    using scan_matches = std_vector<scan_match>;
+    using scan_matches = std::vector<scan_match>;
 
     /// Records of transactions in block order, as corresponding columns
     /// (prefixes flattened in transaction order). Point is prevouts summary if
@@ -71,11 +71,11 @@ public:
         /// True if there are no records.
         bool empty() const NOEXCEPT;
 
-        std_vector<uint32_t> positions{};
-        std_vector<ec_compressed> points{};
-        std_vector<ec_secret> hashes{};
-        std_vector<uint32_t> outputs{};
-        std_vector<scan::batch::prefix> prefixes{};
+        std::vector<uint32_t> positions{};
+        std::vector<ec_compressed> points{};
+        std::vector<ec_secret> hashes{};
+        std::vector<uint32_t> outputs{};
+        std::vector<scan::batch::prefix> prefixes{};
     };
 
     /// Selects transactions of a block by position.
@@ -166,7 +166,7 @@ public:
     /// Scanner for the given scan secret, spend key and labels.
     silent_payment(const ec_secret& scan_secret,
         const ec_compressed& spend_key,
-        const std_vector<uint32_t>& labels) NOEXCEPT;
+        const std::vector<uint32_t>& labels) NOEXCEPT;
 
     /// False if the scan secret, spend key or a label is invalid.
     operator bool() const NOEXCEPT;
@@ -231,7 +231,7 @@ private:
         const ec_compressed& summary) const NOEXCEPT;
 
     scan::batch::receiver keys_{};
-    std_vector<uint32_t> labels_{};
+    std::vector<uint32_t> labels_{};
     ec_secrets label_tweaks_{};
     bool valid_{};
 };

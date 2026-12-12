@@ -78,15 +78,15 @@ static_assert(k<128>::rounds == 128);
 static_assert(k<128>::columns == 16);
 static_assert(k<128>::rows == 8);
 static_assert(k<128>::size == 256);
-static_assert(is_same_type<k<128>::constants_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<k<128>::schedule_t, std_array<uint32_t, 128>>);
+static_assert(is_same_type<k<128>::constants_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<k<128>::schedule_t, std::array<uint32_t, 128>>);
 static_assert(k<160>::strength == 160);
 static_assert(k<160>::rounds == 160);
 static_assert(k<160>::columns == 16);
 static_assert(k<160>::rows == 10);
 static_assert(k<160>::size == 256);
-static_assert(is_same_type<k<160>::constants_t, std_array<uint32_t, 10>>);
-static_assert(is_same_type<k<160>::schedule_t, std_array<uint32_t, 160>>);
+static_assert(is_same_type<k<160>::constants_t, std::array<uint32_t, 10>>);
+static_assert(is_same_type<k<160>::schedule_t, std::array<uint32_t, 160>>);
 
 // k128
 static_assert(k128::strength == 128);
@@ -102,8 +102,8 @@ static_assert(k128::word[0] == 0u);
 static_assert(k128::word[127] == 14u);
 static_assert(k128::rot[0] == 11u);
 static_assert(k128::rot[127] == 8u);
-static_assert(is_same_type<k128::constants_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<k128::schedule_t, std_array<uint32_t, 128>>);
+static_assert(is_same_type<k128::constants_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<k128::schedule_t, std::array<uint32_t, 128>>);
 
 // k160
 static_assert(k160::strength == 160);
@@ -119,8 +119,8 @@ static_assert(k160::word[0] == 0u);
 static_assert(k160::word[159] == 11u);
 static_assert(k160::rot[0] == 11u);
 static_assert(k160::rot[159] == 11u);
-static_assert(is_same_type<k160::constants_t, std_array<uint32_t, 10>>);
-static_assert(is_same_type<k160::schedule_t, std_array<uint32_t, 160>>);
+static_assert(is_same_type<k160::constants_t, std::array<uint32_t, 10>>);
+static_assert(is_same_type<k160::schedule_t, std::array<uint32_t, 160>>);
 
 // h<k128,...>
 static_assert(h<k128>::size == 256);
@@ -133,7 +133,7 @@ static_assert(h<k128, 128>::block_words == 16);
 static_assert(h<k128, 128>::state_words == 4);
 static_assert(is_same_type<h<k128, 128>::K, k128>);
 static_assert(is_same_type<h<k128, 128>::word_t, uint32_t>);
-static_assert(is_same_type<h<k128, 128>::state_t, std_array<uint32_t, 4>>);
+static_assert(is_same_type<h<k128, 128>::state_t, std::array<uint32_t, 4>>);
 
 // h<k160,...>
 ////static_assert(h<sha::k160>::size == 256);
@@ -147,7 +147,7 @@ static_assert(h<k160, 160>::block_words == 16);
 static_assert(h<k160, 160>::state_words == 5);
 static_assert(is_same_type<h<k160, 160>::K, k160>);
 static_assert(is_same_type<h<k160, 160>::word_t, uint32_t>);
-static_assert(is_same_type<h<k160, 160>::state_t, std_array<uint32_t, 5>>);
+static_assert(is_same_type<h<k160, 160>::state_t, std::array<uint32_t, 5>>);
 
 // h128<>
 static_assert(h128<>::size == 256);
@@ -187,12 +187,12 @@ static_assert(rmd128::limit_bits == std::numeric_limits<uint64_t>::max() - 64u);
 static_assert(rmd128::limit_bytes == rmd128::limit_bits / byte_bits);
 static_assert(is_same_type<rmd128::byte_t, uint8_t>);
 static_assert(is_same_type<rmd128::word_t, uint32_t>);
-static_assert(is_same_type<rmd128::state_t, std_array<uint32_t, 4>>);
-static_assert(is_same_type<rmd128::chunk_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<rmd128::words_t, std_array<uint32_t, 16>>);
-static_assert(is_same_type<rmd128::block_t, std_array<uint8_t, 64>>);
-static_assert(is_same_type<rmd128::half_t, std_array<uint8_t, 32>>);
-static_assert(is_same_type<rmd128::digest_t, std_array<uint8_t, 16>>);
+static_assert(is_same_type<rmd128::state_t, std::array<uint32_t, 4>>);
+static_assert(is_same_type<rmd128::chunk_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<rmd128::words_t, std::array<uint32_t, 16>>);
+static_assert(is_same_type<rmd128::block_t, std::array<uint8_t, 64>>);
+static_assert(is_same_type<rmd128::half_t, std::array<uint8_t, 32>>);
+static_assert(is_same_type<rmd128::digest_t, std::array<uint8_t, 16>>);
 static_assert(is_same_type<rmd128::count_t, uint64_t>);
 static_assert(is_same_type<decltype(rmd128::limit_bits), const uint64_t>);
 static_assert(is_same_type<decltype(rmd128::limit_bytes), const uint64_t>);
@@ -207,12 +207,12 @@ static_assert(rmd160::limit_bits == std::numeric_limits<uint64_t>::max() - 64u);
 static_assert(rmd160::limit_bytes == rmd160::limit_bits / byte_bits);
 static_assert(is_same_type<rmd160::byte_t, uint8_t>);
 static_assert(is_same_type<rmd160::word_t, uint32_t>);
-static_assert(is_same_type<rmd160::state_t, std_array<uint32_t, 5>>);
-static_assert(is_same_type<rmd160::chunk_t, std_array<uint32_t, 8>>);
-static_assert(is_same_type<rmd160::words_t, std_array<uint32_t, 16>>);
-static_assert(is_same_type<rmd160::block_t, std_array<uint8_t, 64>>);
-static_assert(is_same_type<rmd160::half_t, std_array<uint8_t, 32>>);
-static_assert(is_same_type<rmd160::digest_t, std_array<uint8_t, 20>>);
+static_assert(is_same_type<rmd160::state_t, std::array<uint32_t, 5>>);
+static_assert(is_same_type<rmd160::chunk_t, std::array<uint32_t, 8>>);
+static_assert(is_same_type<rmd160::words_t, std::array<uint32_t, 16>>);
+static_assert(is_same_type<rmd160::block_t, std::array<uint8_t, 64>>);
+static_assert(is_same_type<rmd160::half_t, std::array<uint8_t, 32>>);
+static_assert(is_same_type<rmd160::digest_t, std::array<uint8_t, 20>>);
 static_assert(is_same_type<rmd160::count_t, uint64_t>);
 static_assert(is_same_type<decltype(rmd160::limit_bits), const uint64_t>);
 static_assert(is_same_type<decltype(rmd160::limit_bytes), const uint64_t>);

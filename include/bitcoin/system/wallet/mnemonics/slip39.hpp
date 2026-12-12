@@ -44,7 +44,7 @@ public:
 
     typedef words::slip39::catalog dictionary;
     typedef words::slip39::catalogs dictionaries;
-    typedef std_vector<slip39> list;
+    typedef std::vector<slip39> list;
 
     /// A group of count shares, of which threshold are required.
     struct group
@@ -53,7 +53,7 @@ public:
         uint8_t count;
     };
 
-    typedef std_vector<group> groups;
+    typedef std::vector<group> groups;
 
     /// Supports 128 to 512 bits of master secret, in multiples of 16 bits.
     static constexpr size_t entropy_minimum = bytes<128>;

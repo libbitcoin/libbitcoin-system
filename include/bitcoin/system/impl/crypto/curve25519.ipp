@@ -83,7 +83,7 @@ constexpr void curve25519::subtract(field& out, const field& a,
 constexpr void curve25519::multiply(field& out, const field& a,
     const field& b) NOEXCEPT
 {
-    std_array<int64_t, sub1(two * limbs)> product{};
+    std::array<int64_t, sub1(two * limbs)> product{};
 
     for (size_t i{}; i < limbs; ++i)
         for (size_t j{}; j < limbs; ++j)
@@ -153,7 +153,7 @@ inline void curve25519::pack(element& out, const field& in) NOEXCEPT
         select(t, m, to_int(!is_negative(last)));
     }
 
-    std_array<uint16_t, limbs> words{};
+    std::array<uint16_t, limbs> words{};
     for (size_t index{}; index < limbs; ++index)
         words[index] = possible_narrow_and_sign_cast<uint16_t>(t[index]);
 
@@ -163,7 +163,7 @@ inline void curve25519::pack(element& out, const field& in) NOEXCEPT
 // Deserialize little-endian, masking the unused top bit.
 inline void curve25519::unpack(field& out, const element& in) NOEXCEPT
 {
-    std_array<uint16_t, limbs> words{};
+    std::array<uint16_t, limbs> words{};
     from_little_endians(words, in);
 
     for (size_t index{}; index < limbs; ++index)

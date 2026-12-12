@@ -65,7 +65,7 @@ bool rs1024::verify(const words_t& words, bool extendable) NOEXCEPT
 
 uint32_t rs1024::polymod(const words_t& words, bool extendable) NOEXCEPT
 {
-    constexpr std_array<uint32_t, word_bits> generator
+    constexpr std::array<uint32_t, word_bits> generator
     {
         0x00e0e040, 0x01c1c080, 0x03838100, 0x07070200, 0x0e0e0009,
         0x1c0c2412, 0x38086c24, 0x3090fc48, 0x21b1f890, 0x03f3f120
