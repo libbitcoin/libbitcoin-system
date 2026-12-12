@@ -35,15 +35,17 @@ static void hold_console()
 }
 
 // "try" functions safe for instructions not compiled in.
-// selector           Write the bs release file name for this machine.
-// selector <release> Write the bs release download url for this machine.
-// selector --tags    Write each supported build tag, one per line.
+// The program defaults to bs.
+// selector [bs | bx]           Write the release file name for this machine.
+// selector [bs | bx] <release> Write the release download url for this machine.
+// selector [bs | bx] --latest  Write the latest release download url.
+// selector --tags              Write each supported build tag, one per line.
 int main(int argc, char* argv[])
 {
     const auto tags = detected_tags();
-    const std::string option{ argc == 2 ? argv[1] : "" };
+    const std::string first{ argc > 1 ? argv[1] : "" };
 
-    if (option == "--tags")
+    if (argc == 2 && first == "--tags")
     {
         const std::array<std::pair<const char*, bool>, 8> supported
         {
@@ -64,20 +66,26 @@ int main(int argc, char* argv[])
         return EXIT_SUCCESS;
     }
 
-    const auto name = build_name("bs", tags);
-    if (name.empty() || argc > 2 || option.starts_with("-"))
+    const auto bx = (first == "bx");
+    const auto position = (bx || first == "bs") ? 2 : 1;
+    const std::string option{ argc > position ? argv[position] : "" };
+    const auto latest = (option == "--latest");
+    const auto name = build_name(bx ? "bx" : "bs", tags);
+    if (name.empty() || argc > (position + 1) ||
+        (!latest && option.starts_with("-")))
     {
-        std::cerr << "usage: selector [<release> | --tags]" << std::endl;
+        std::cerr << "usage: selector [bs | bx] [<release> | --latest]"
+            << std::endl << "       selector --tags" << std::endl;
         hold_console();
         return EXIT_FAILURE;
     }
 
-    if (option.empty())
-        std::cout << name << std::endl;
-    else
-        std::cout << "https://github.com/libbitcoin/libbitcoin-server"
-            << "/releases/download/" << option << "/" << name << std::endl;
+    if (!option.empty())
+        std::cout << "https://github.com/libbitcoin/libbitcoin-"
+            << (bx ? "explorer" : "server") << "/releases/"
+            << (latest ? "latest/download" : "download/" + option) << "/";
 
+    std::cout << name << std::endl;
     hold_console();
     return EXIT_SUCCESS;
 }
