@@ -102,30 +102,54 @@ chains_key(const seed_t& seed, const hashes_t<Count>& signature,
     const digits_t<Count>& digits, uint8_t height, uint64_t index, kind chain,
     kind chains, uint32_t keypair) NOEXCEPT
 {
-    auto ends = signature;
-    auto& values = array_cast<hash_t, Count>(ends);
-    std::array<data_array<step_size>, Count> in;
-    std::array<hash_t, Count> out;
-    std::array<size_t, Count> lanes;
+    constexpr auto size = P::hash_size;
+    constexpr auto value_offset = array_count<address_t>;
+    constexpr auto hop_offset = value_offset - sizeof(uint32_t);
+    const auto& values = array_cast<hash_t, Count>(signature);
+    std::array<data_array<step_size>, Count> steps;
+    std::array<digest_t, Count> digests;
+    std::array<uint32_t, Count> chain_of;
 
-    // Chains at or past their digit advance together, one hop at a time.
-    for (uint32_t hop{}; hop < P::steps; ++hop)
+    // Steps are ordered by digit, so chains at or past their digit are first.
+    size_t next{};
+    for (uint32_t digit{}; digit <= P::steps; ++digit)
     {
-        size_t count{};
         for (uint32_t at{}; at < Count; ++at)
         {
-            if (digits[at] > hop)
+            if (digits[at] != digit)
                 continue;
 
-            const auto link = to_address(height, index, chain, keypair, at, hop);
-            in[count] = splice(link, values[at]);
-            lanes[count++] = at;
+            const auto link = to_address(height, index, chain, keypair, at);
+            steps[next] = splice(link, values[at]);
+            chain_of[next++] = at;
         }
-
-        hashes(out, seed, in, count);
-        for (size_t lane{}; lane < count; ++lane)
-            values[lanes[lane]] = out[lane];
     }
+
+    size_t count{};
+    const std::span<const data_array<step_size>> inputs{ steps };
+    const std::span<digest_t> outputs{ digests };
+    for (uint32_t hop{}; hop < P::steps; ++hop)
+    {
+        while (count < Count && digits[chain_of[count]] <= hop)
+            ++count;
+
+        const auto bytes = to_big_endian(hop);
+        for (size_t lane{}; lane < count; ++lane)
+            array_cast<uint8_t, sizeof(hop), hop_offset>(steps[lane]) = bytes;
+
+        sha256::hash<step_size>(outputs.first(count), seed,
+            inputs.first(count));
+
+        for (size_t lane{}; lane < count; ++lane)
+            array_cast<uint8_t, size, value_offset>(steps[lane]) =
+                array_cast<uint8_t, size>(digests[lane]);
+    }
+
+    hashes_t<Count> ends;
+    auto& tops = array_cast<hash_t, Count>(ends);
+    for (size_t lane{}; lane < Count; ++lane)
+        tops[chain_of[lane]] =
+            array_cast<uint8_t, size, value_offset>(steps[lane]);
 
     const auto address = to_address(height, index, chains, keypair);
     return fold<Count>(seed, address, ends);
