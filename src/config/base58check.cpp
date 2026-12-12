@@ -68,7 +68,9 @@ std::istream& operator>>(std::istream& stream, base58check& argument) THROWS
 std::ostream& operator<<(std::ostream& stream,
     const base58check& argument) NOEXCEPT
 {
-    stream << encode_base58(append_checksum({ argument.value_ }));
+    if (!argument.value_.empty())
+        stream << encode_base58(append_checksum({ argument.value_ }));
+
     return stream;
 }
 

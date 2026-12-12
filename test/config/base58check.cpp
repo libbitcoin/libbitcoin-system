@@ -84,4 +84,11 @@ BC_AUTO_TEST_CASE(base58check__stream__round_trip__expected)
     BC_REQUIRE_EQUAL((const data_chunk&)parsed, value);
 }
 
+BC_AUTO_TEST_CASE(base58check__stream__default__empty)
+{
+    std::ostringstream output{};
+    output << config::base58check{};
+    BC_REQUIRE(output.str().empty());
+}
+
 BC_AUTO_TEST_SUITE_END()
