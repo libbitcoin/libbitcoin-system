@@ -610,6 +610,12 @@ constexpr void algorithm::correct(jacobian_t<Word>& r, const affine_t<Word>& a,
     }
 
     const auto even = pack<Word>(evens);
+    if constexpr (!Secret)
+    {
+        if (!f::any(even))
+            return;
+    }
+
     affine_t<Word> addend{};
     negate(addend, a, pack<Word>(positives));
 
