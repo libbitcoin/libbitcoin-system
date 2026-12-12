@@ -174,10 +174,8 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
-    virtual INLINE size_t push_limit() const NOEXCEPT;
+    virtual INLINE size_t push_limit(bool hashcover) const NOEXCEPT;
     virtual bool is_hashcover_script() const NOEXCEPT;
-    virtual INLINE bool is_large_copy(const operation& op) const NOEXCEPT;
-    virtual INLINE bool is_large_top(size_t count) const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------

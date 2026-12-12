@@ -1411,6 +1411,7 @@ static data_chunk hashcover_sign(const data_chunk& leaf_script, bool root,
 }
 
 static const data_chunk hashcover_large(add1(max_push_data_size), 0x42_u8);
+static const data_chunk hashcover_oversized(add1(max_hashcover_push_size), 0x42_u8);
 
 BC_AUTO_TEST_CASE(script__verify__merkle_root_checkshrincs_signed__success)
 {
@@ -1523,11 +1524,11 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_checkshrincsadd_signed__success)
 }
 
 // op_dup op_drop push(key) op_checkshrincs
-BC_AUTO_TEST_CASE(script__verify__merkle_root_checkshrincs_signature_copied__invalid_push_data_size)
+BC_AUTO_TEST_CASE(script__verify__merkle_root_checkshrincs_signature_copied__success)
 {
     const auto leaf = build_chunk({ data_chunk{ 0x76_u8, 0x75_u8 }, hashcover_leaf() });
     const auto tx = merkle_root_tx(leaf, tapscript_version, csmux_arguments(hashcover_sign(leaf, true)));
-    BC_REQUIRE_EQUAL(tx.connect({ hashcover_root_rules }, 0), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(tx.connect({ hashcover_root_rules }, 0), error::script_success);
 }
 
 // op_1 op_swap op_drop, with shrincs opcode unexecuted.
@@ -1539,11 +1540,19 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_unexecuted_checkshrincs_large_elem
 }
 
 // op_0 op_if op_checkshrincs op_endif
-BC_AUTO_TEST_CASE(script__verify__merkle_root_unexecuted_checkshrincs_large_final_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(script__verify__merkle_root_unexecuted_checkshrincs_large_final_element__success)
 {
     const data_chunk leaf{ 0x00_u8, 0x63_u8, 0xd2_u8, 0x68_u8 };
     const auto tx = merkle_root_tx(leaf, tapscript_version, csmux_arguments(hashcover_large));
-    BC_REQUIRE_EQUAL(tx.connect({ hashcover_root_rules }, 0), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(tx.connect({ hashcover_root_rules }, 0), error::script_success);
+}
+
+// op_0 op_if op_checkshrincs op_endif
+BC_AUTO_TEST_CASE(script__verify__merkle_root_unexecuted_checkshrincs_oversized_element__invalid_witness_stack)
+{
+    const data_chunk leaf{ 0x00_u8, 0x63_u8, 0xd2_u8, 0x68_u8 };
+    const auto tx = merkle_root_tx(leaf, tapscript_version, csmux_arguments(hashcover_oversized));
+    BC_REQUIRE_EQUAL(tx.connect({ hashcover_root_rules }, 0), error::invalid_witness_stack);
 }
 
 // op_1 op_swap op_drop

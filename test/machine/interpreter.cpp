@@ -3083,7 +3083,8 @@ static const data_chunk shrincs_point(array_count<shrincs128::public_t>, 0x42);
 static const data_chunk stateful_endorsement(shrincs128::minimum_stateful_size, 0xfe);
 static const data_chunk stateless_endorsement(shrincs128::stateless_size, 0xff);
 static const data_chunk large_element(add1(max_push_data_size), 0x01);
-static const data_chunk limit_element(max_push_data_size, 0x01);
+static const data_chunk limit_element(max_hashcover_push_size, 0x01);
+static const data_chunk oversized_element(add1(max_hashcover_push_size), 0x01);
 
 static script to_shrincs_leaf_script() NOEXCEPT
 {
@@ -3631,6 +3632,19 @@ BC_AUTO_TEST_CASE(interpreter__initialize__shrincs_opcode_large_witness__script_
     BC_REQUIRE(accessor.initialize() == error::script_success);
 }
 
+BC_AUTO_TEST_CASE(interpreter__initialize__shrincs_opcode_oversized_witness__invalid_witness_stack)
+{
+    const auto leaf = to_shrincs_leaf_script();
+    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = emplace_shared<chunk_cptrs>(chunk_cptrs{ to_shared<data_chunk>(oversized_element) });
+    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, hashcover_rules, script_version::taproot, execution, tapleaf, capture };
+    BC_REQUIRE(accessor.initialize() == error::invalid_witness_stack);
+}
+
 BC_AUTO_TEST_CASE(interpreter__initialize__no_shrincs_opcode_large_witness__invalid_witness_stack)
 {
     const auto leaf = to_minimal_leaf_script();
@@ -3712,11 +3726,18 @@ static script to_copy_script(const std::vector<opcode>& codes) NOEXCEPT
     return script{ std::move(ops) };
 }
 
-static script to_plain_script(const std::vector<opcode>& codes) NOEXCEPT
+// Push of data, followed by unexecuted shrincs opcode if shrincs.
+static script to_push_script(const data_chunk& data, bool shrincs) NOEXCEPT
 {
     operations ops{};
-    for (const auto code: codes)
-        ops.emplace_back(code);
+    ops.emplace_back(data, true);
+    if (shrincs)
+    {
+        ops.emplace_back(opcode::push_size_0);
+        ops.emplace_back(opcode::if_);
+        ops.emplace_back(opcode::checkshrincs);
+        ops.emplace_back(opcode::endif);
+    }
 
     return script{ std::move(ops) };
 }
@@ -3741,54 +3762,49 @@ static code run_hashcover(const script& leaf, const data_stack& stack) NOEXCEPT
     return accessor.run();
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__dup_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__dup_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup }), { large_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup, opcode::drop }), { large_element }), error::script_success);
 }
 
 BC_AUTO_TEST_CASE(interpreter__run__dup_limit_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup }), { limit_element }), error::script_success);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup, opcode::drop }), { limit_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__dup_large_element_no_shrincs_opcode__script_success)
+BC_AUTO_TEST_CASE(interpreter__run__dup2_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_plain_script({ opcode::dup }), { large_element }), error::script_success);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup2, opcode::drop2 }), { large_element, small_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__dup2_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__dup3_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup2 }), { large_element, small_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup3, opcode::drop2, opcode::drop }), { large_element, small_element, small_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__dup3_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__over_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::dup3 }), { large_element, small_element, small_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::over, opcode::drop }), { large_element, small_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__over_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__over2_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::over }), { large_element, small_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::over2, opcode::drop2 }), { large_element, small_element, small_element, small_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__over2_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__pick_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::over2 }), { large_element, small_element, small_element, small_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::push_positive_1, opcode::pick, opcode::drop }), { large_element, small_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__pick_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__tuck_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::push_positive_1, opcode::pick }), { large_element, small_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::tuck, opcode::drop }), { small_element, large_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__tuck_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__ifdup_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::tuck }), { small_element, large_element }), error::invalid_push_data_size);
-}
-
-BC_AUTO_TEST_CASE(interpreter__run__ifdup_large_element__invalid_push_data_size)
-{
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::ifdup }), { large_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::ifdup, opcode::drop }), { large_element }), error::script_success);
 }
 
 BC_AUTO_TEST_CASE(interpreter__run__swap_large_element__script_success)
@@ -3811,34 +3827,29 @@ BC_AUTO_TEST_CASE(interpreter__run__alternate_large_element__script_success)
     BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::toaltstack, opcode::fromaltstack, opcode::drop }), { small_element, large_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__drop_large_element__script_success)
-{
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::drop }), { small_element, large_element }), error::script_success);
-}
-
 BC_AUTO_TEST_CASE(interpreter__run__sha256_large_element__script_success)
 {
     BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::sha256 }), { large_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__size_large_element__script_success)
+BC_AUTO_TEST_CASE(interpreter__run__final_large_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({ opcode::size }), { large_element }), error::script_success);
+    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({}), { large_element }), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__final_large_element__invalid_push_data_size)
+BC_AUTO_TEST_CASE(interpreter__run__push_limit_element__script_success)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({}), { large_element }), error::invalid_push_data_size);
+    BC_REQUIRE_EQUAL(run_hashcover(to_push_script(limit_element, true), {}), error::script_success);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__final_limit_element__script_success)
+BC_AUTO_TEST_CASE(interpreter__run__push_oversized_element__invalid_push_data_size)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_copy_script({}), { limit_element }), error::script_success);
+    BC_REQUIRE_EQUAL(run_hashcover(to_push_script(oversized_element, true), {}), error::invalid_push_data_size);
 }
 
-BC_AUTO_TEST_CASE(interpreter__run__final_large_element_no_shrincs_opcode__script_success)
+BC_AUTO_TEST_CASE(interpreter__run__push_large_element_no_shrincs_opcode__invalid_push_data_size)
 {
-    BC_REQUIRE_EQUAL(run_hashcover(to_plain_script({ opcode::nop }), { large_element }), error::script_success);
+    BC_REQUIRE_EQUAL(run_hashcover(to_push_script(large_element, false), {}), error::invalid_push_data_size);
 }
 
 BC_AUTO_TEST_SUITE_END()

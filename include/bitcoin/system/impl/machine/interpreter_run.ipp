@@ -39,13 +39,13 @@ run() NOEXCEPT
     if (const auto ec = state::initialize())
         return ec;
 
-    const auto hashcover = state::is_hashcover_script();
+    const auto limit = state::push_limit(state::is_hashcover_script());
 
     for (auto it = state::begin(); it != state::end(); ++it)
     {
         const auto& op = *it;
 
-        if (op.is_oversized(state::push_limit()))
+        if (op.is_oversized(limit))
             return error::invalid_push_data_size;
 
         if (!state::ops_increment(op))
@@ -58,17 +58,11 @@ run() NOEXCEPT
 
             if (state::is_stack_overflow())
                 return error::invalid_stack_size;
-
-            if (hashcover && state::is_large_copy(op))
-                return error::invalid_push_data_size;
         }
     }
 
     if (!state::is_balanced())
         return error::invalid_stack_scope;
-
-    if (hashcover && state::is_large_top(one))
-        return error::invalid_push_data_size;
 
     return error::script_success;
 }

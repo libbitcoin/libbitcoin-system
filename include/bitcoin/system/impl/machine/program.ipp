@@ -72,9 +72,8 @@ initialize() const NOEXCEPT
         return error::invalid_stack_size;
 
     // Apply stack element limit (520) to initial witness [bip342|bip141].
-    // Limit is not applied to hashcover script.
-    if ((bip342 || bip141) && witness_ && !hashcover &&
-        !chain::witness::is_push_size(*witness_, push_limit()))
+    if ((bip342 || bip141) && witness_ &&
+        !chain::witness::is_push_size(*witness_, push_limit(hashcover)))
         return error::invalid_witness_stack;
 
     // Script size limit (10,000) [0.3.7+], removed [bip342].
@@ -483,11 +482,14 @@ is_stack_overflow() const NOEXCEPT
     return (stack_size() + alternate_.size()) > chain::max_unified_stack_size;
 }
 
-// Stack element limit is 6,000 under multiplexed leaf version [csmux].
+// Stack element limit is 6,000 in csmux leaf [csmux] or hashcover script.
 TEMPLATE
 INLINE size_t CLASS::
-push_limit() const NOEXCEPT
+push_limit(bool hashcover) const NOEXCEPT
 {
+    if (hashcover)
+        return chain::max_hashcover_push_size;
+
     return is_enabled(flags::bip_csmux_rule) ? chain::max_csmux_push_size :
         chain::max_push_data_size;
 }
@@ -505,45 +507,6 @@ is_hashcover_script() const NOEXCEPT
     {
         return !op.is_success() || op.is_shrincs();
     });
-}
-
-TEMPLATE
-INLINE bool CLASS::
-is_large_copy(const operation& op) const NOEXCEPT
-{
-    switch (op.code())
-    {
-        case opcode::dup:
-        case opcode::over:
-        case opcode::pick:
-        case opcode::tuck:
-            return is_large_top(one);
-        case opcode::dup2:
-        case opcode::over2:
-            return is_large_top(two);
-        case opcode::dup3:
-            return is_large_top(3u);
-        case opcode::ifdup:
-            return peek_bool_() && is_large_top(one);
-        default:
-            return false;
-    }
-}
-
-TEMPLATE
-INLINE bool CLASS::
-is_large_top(size_t count) const NOEXCEPT
-{
-    const auto limit = std::min(count, stack_size());
-    for (size_t index{}; index < limit; ++index)
-    {
-        const auto& vary = peek_(index);
-        if (std::holds_alternative<chunk_xptr>(vary) &&
-            std::get<chunk_xptr>(vary)->size() > chain::max_push_data_size)
-            return true;
-    }
-
-    return false;
 }
 
 // private
