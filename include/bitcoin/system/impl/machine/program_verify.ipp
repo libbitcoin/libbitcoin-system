@@ -97,6 +97,23 @@ schnorr_split(uint8_t& sighash_flags,
 
 TEMPLATE
 INLINE data_slice CLASS::
+multiplex_split(uint8_t& sighash_flags,
+    const data_chunk& endorsement) const NOEXCEPT
+{
+    BC_ASSERT(!endorsement.empty());
+    sighash_flags = chain::coverage::invalid;
+    const auto byte = endorsement.back();
+
+    // Sighash byte is required, so no default [csmux].
+    if (is_schnorr_sighash(byte))
+        sighash_flags = byte;
+
+    // data_slice returned as signature size is not fixed.
+    return { endorsement.cbegin(), std::prev(endorsement.cend()) };
+}
+
+TEMPLATE
+INLINE data_slice CLASS::
 ecdsa_split(uint8_t& sighash_flags,
     const data_chunk& endorsement) const NOEXCEPT
 {
@@ -226,6 +243,15 @@ signature_hash(hash_digest& out, const script& subscript,
 {
     return transaction_.signature_hash(out, input_, subscript, value_,
         tapleaf_, version_, sighash_flags, flags_);
+}
+
+TEMPLATE
+INLINE bool CLASS::
+signature_hash(hash_digest& out, uint8_t sighash_flags,
+    chain::key_version key) const NOEXCEPT
+{
+    return transaction_.signature_hash(out, input_, *script_, value_,
+        tapleaf_, version_, sighash_flags, flags_, key);
 }
 
 // Multisig signature hash caching.

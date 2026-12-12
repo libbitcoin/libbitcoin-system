@@ -384,4 +384,53 @@ BC_AUTO_TEST_CASE(taproot__control_block__vector_11__expected)
     BC_REQUIRE_EQUAL(encode_base16(taproot::control_block(0xc0, true, base16_array("55adf4e8967fbd2e29f20ac896e60c3b0f1d5b0efa9d34941b5958c7b0a0312d"), path)), "c155adf4e8967fbd2e29f20ac896e60c3b0f1d5b0efa9d34941b5958c7b0a0312d737ed1fe30bc42b8022d717b44f0d93516617af64a64753b7a06bf16b26cd711f154e8e8e17c31d3462d7132589ed29353c6fafdb884c5a6e04ea938834f0d9d");
 }
 
+// bip360 construction vectors (p2mr_three_leaf_complex, second leaf).
+static const auto p2mr_root = base16_array("ccbd66c6f7e8fdab47b3a486f59d28262be857f30d4773f2d5ea47f7761ce0e2");
+static const auto p2mr_leaf = base16_array("ba982a91d4fc552163cb1c0da03676102d5b7a014304c01f0c77b2b8e888de1c");
+static const auto p2mr_control = base16_chunk("c19e31407bffa15fefbf5090b149d53959ecdf3f62b1246780238c24501d5ceaf62645a02e0aac1fe69d69755733a9b7621b694bb5b5cde2bbfc94066ed62b9817");
+static const hashes p2mr_path
+{
+    base16_array("9e31407bffa15fefbf5090b149d53959ecdf3f62b1246780238c24501d5ceaf6"),
+    base16_array("2645a02e0aac1fe69d69755733a9b7621b694bb5b5cde2bbfc94066ed62b9817")
+};
+
+BC_AUTO_TEST_CASE(taproot__control_block__merkle_root_path__expected)
+{
+    BC_REQUIRE_EQUAL(taproot::control_block(tapscript_version, p2mr_path), p2mr_control);
+}
+
+BC_AUTO_TEST_CASE(taproot__control_block__merkle_root_empty_path__version_low_bit_set)
+{
+    BC_REQUIRE_EQUAL(taproot::control_block(tapscript_version, {}), base16_chunk("c1"));
+}
+
+BC_AUTO_TEST_CASE(taproot__is_root_control__vector__true)
+{
+    BC_REQUIRE(taproot::is_root_control(p2mr_control));
+    BC_REQUIRE(taproot::is_root_control(base16_chunk("c1")));
+}
+
+BC_AUTO_TEST_CASE(taproot__is_root_control__maximum_path__true)
+{
+    BC_REQUIRE(taproot::is_root_control(data_chunk(add1(hash_size * taproot_max_keys), 0x01_u8)));
+}
+
+BC_AUTO_TEST_CASE(taproot__is_root_control__invalid__false)
+{
+    BC_REQUIRE(!taproot::is_root_control({}));
+    BC_REQUIRE(!taproot::is_root_control(base16_chunk("c0")));
+    BC_REQUIRE(!taproot::is_root_control(base16_chunk("c100")));
+    BC_REQUIRE(!taproot::is_root_control(data_chunk(add1(hash_size * add1(taproot_max_keys)), 0x01_u8)));
+}
+
+BC_AUTO_TEST_CASE(taproot__verify_root__vector__true)
+{
+    BC_REQUIRE(taproot::verify_root(p2mr_control, p2mr_root, p2mr_leaf));
+}
+
+BC_AUTO_TEST_CASE(taproot__verify_root__wrong_leaf__false)
+{
+    BC_REQUIRE(!taproot::verify_root(p2mr_control, p2mr_root, p2mr_root));
+}
+
 BC_AUTO_TEST_SUITE_END()

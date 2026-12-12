@@ -984,6 +984,7 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shamir\algorithm_field.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shamir\algorithm_shares.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_hashing.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_sign.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_stateful.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_stateless.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\shrincs\algorithm_verify.ipp" />

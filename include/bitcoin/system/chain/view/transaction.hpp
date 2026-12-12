@@ -22,6 +22,7 @@
 #include <bitcoin/system/chain/batch/batch.hpp>
 #include <bitcoin/system/chain/context.hpp>
 #include <bitcoin/system/chain/enums/magic_numbers.hpp>
+#include <bitcoin/system/chain/enums/key_version.hpp>
 #include <bitcoin/system/chain/enums/script_version.hpp>
 #include <bitcoin/system/chain/script.hpp>
 #include <bitcoin/system/chain/view/input.hpp>
@@ -118,8 +119,8 @@ public:
     /// Signature hashing (block view population required).
     bool signature_hash(hash_digest& out, const input_iterator& input,
         const script& subscript, uint64_t value, const hash_cptr& tapleaf,
-        script_version version, uint8_t sighash_flags,
-        uint32_t flags) const NOEXCEPT;
+        script_version version, uint8_t sighash_flags, uint32_t flags,
+        key_version key=key_version::tapscript) const NOEXCEPT;
 
 protected:
     friend class block;
@@ -216,7 +217,7 @@ private:
         uint8_t sighash_flags) const NOEXCEPT;
     bool version1_sighash(hash_digest& out, const input_iterator& input,
         const script& script, uint64_t value, const hash_cptr& tapleaf,
-        uint8_t sighash_flags) const NOEXCEPT;
+        uint8_t sighash_flags, key_version key) const NOEXCEPT;
 
     // ------------------------------------------------------------------------
 

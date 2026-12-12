@@ -39,6 +39,13 @@ public:
     static bool verify_commit(const tapscript& control,
         const ec_xonly& out_key, const hash_digest& leaf) NOEXCEPT;
 
+    /// True if control block of leaf version and leaf path [bip360].
+    static bool is_root_control(const data_chunk& control) NOEXCEPT;
+
+    /// True if leaf and control block path hash to root.
+    static bool verify_root(const data_chunk& control,
+        const hash_digest& root, const hash_digest& leaf) NOEXCEPT;
+
     /// Script tree merkle root of a leaf hash and its path.
     static hash_digest merkle_root(const hash_digest& leaf,
         const hashes& path) NOEXCEPT;
@@ -60,6 +67,10 @@ public:
     /// leaf path.
     static data_chunk control_block(uint8_t version, bool parity,
         const ec_xonly& internal, const hashes& path) NOEXCEPT;
+
+    /// Control block of leaf version and leaf path [bip360].
+    static data_chunk control_block(uint8_t version,
+        const hashes& path) NOEXCEPT;
 
 protected:
     static hash_digest merkle_root(const tapscript::keys_t& keys,

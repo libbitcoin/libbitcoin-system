@@ -22,6 +22,7 @@
 #include <optional>
 #include <bitcoin/system/chain/batch/signatures.hpp>
 #include <bitcoin/system/chain/enums/coverage.hpp>
+#include <bitcoin/system/chain/enums/key_version.hpp>
 #include <bitcoin/system/chain/context.hpp>
 #include <bitcoin/system/chain/input.hpp>
 #include <bitcoin/system/chain/output.hpp>
@@ -155,8 +156,8 @@ public:
     /// signature_hash exposed for op_check_multisig caching.
     bool signature_hash(hash_digest& out, const input_iterator& input,
         const script& subscript, uint64_t value, const hash_cptr& tapleaf,
-        script_version version, uint8_t sighash_flags,
-        uint32_t flags) const NOEXCEPT;
+        script_version version, uint8_t sighash_flags, uint32_t flags,
+        key_version key=key_version::tapscript) const NOEXCEPT;
 
     /// Not used internally.
     bool check_signature(const ec_signature& signature,
@@ -349,7 +350,7 @@ private:
         uint8_t sighash_flags) const NOEXCEPT;
     bool version1_sighash(hash_digest& out, const input_iterator& input,
         const script& script, uint64_t value, const hash_cptr& tapleaf,
-        uint8_t sighash_flags) const NOEXCEPT;
+        uint8_t sighash_flags, key_version key) const NOEXCEPT;
     bool taproot_hash(hash_digest& out, const script& tapscript,
         uint32_t index, uint8_t sighash_flags, uint32_t flags) const NOEXCEPT;
 

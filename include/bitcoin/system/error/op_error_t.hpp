@@ -138,7 +138,12 @@ enum op_error_t : uint8_t
     op_check_sig_add4,
     op_check_sig_add5,
     op_check_sig_add6,
-    op_check_sig_add7
+    op_check_sig_add7,
+
+    op_check_sig_multiplex1,
+    op_check_sig_multiplex2,
+    op_check_sig_multiplex3,
+    op_check_sig_multiplex4
 };
 
 DECLARE_ERROR_T_CODE_CATEGORY(op_error, BC_API);

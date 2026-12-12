@@ -43,7 +43,7 @@ run() NOEXCEPT
     {
         const auto& op = *it;
 
-        if (op.is_oversized())
+        if (op.is_oversized(state::push_limit()))
             return error::invalid_push_data_size;
 
         if (!state::ops_increment(op))

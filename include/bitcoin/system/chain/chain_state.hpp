@@ -62,7 +62,7 @@ public:
     };
 
     /// The number of bip9 deployments (settings).
-    static constexpr size_t deployment_count = 4;
+    static constexpr size_t deployment_count = 5;
 
     /// bip9 deployment parameters. Deployment is signaled if configured with
     /// nonzero threshold, unless always active.

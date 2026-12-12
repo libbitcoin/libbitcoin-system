@@ -34,7 +34,7 @@ namespace libbitcoin {
 namespace system {
 namespace shrincs {
 
-/// SHRINCS signature verification, stateful and stateless.
+/// SHRINCS signature verification and signing, stateful and stateless.
 template <typename Parameters,
     if_same<typename Parameters::T, shrincs::shrincsp_t> = true>
 class algorithm
@@ -47,6 +47,15 @@ public:
     using hash_t   = data_array<P::hash_size>;
     using digest_t = data_array<P::digest_size>;
     using public_t = data_array<P::public_size>;
+    using secret_t = data_array<P::secret_size>;
+    using stateless_t = data_array<P::stateless_size>;
+
+    /// Stateful tree shape.
+    enum class shape : uint8_t
+    {
+        unbalanced = 0,
+        balanced = 1
+    };
 
     /// Signature sizes, stateful varying with leaf depth.
     static constexpr auto stateless_size = P::stateless_size;
@@ -56,11 +65,36 @@ public:
         bytes<P::index_bits> + P::counter_size + P::chains_size +
         P::hash_size * P::spine;
 
+    /// Signature size of given indicator (first byte).
+    static constexpr size_t signature_size(uint8_t indicator) NOEXCEPT;
+
     /// Verification.
     /// -----------------------------------------------------------------------
 
     /// True if signature is valid for the message and context under the key.
     static bool verify(const public_t& key, const data_slice& signature,
+        const data_slice& message, const data_slice& context={}) NOEXCEPT;
+
+    /// Signing.
+    /// -----------------------------------------------------------------------
+
+    /// Public key of secret, zero stateful root disables stateful path.
+    static public_t to_public(const secret_t& secret,
+        const hash_t& stateful_root={}) NOEXCEPT;
+
+    /// Public key of secret and stateful tree, zero stateful root if invalid.
+    static public_t to_public(const secret_t& secret, shape tree,
+        uint8_t depth) NOEXCEPT;
+
+    /// Stateless signature, false if context oversized or key not of secret.
+    static bool sign(stateless_t& out, const secret_t& secret,
+        const public_t& key, const data_slice& message,
+        const data_slice& context={}) NOEXCEPT;
+
+    /// Stateful signature at leaf of count of prior stateful signatures,
+    /// false if context oversized, key not of secret, tree invalid or spent.
+    static bool sign(data_chunk& out, const secret_t& secret,
+        const public_t& key, shape tree, uint8_t depth, uint64_t count,
         const data_slice& message, const data_slice& context={}) NOEXCEPT;
 
 protected:
@@ -84,10 +118,15 @@ protected:
     using hashes_t = data_array<Count * P::hash_size>;
 
     /// Stateless signature parts.
+    using chains_t      = hashes_t<P::chains>;
+    using path_t        = hashes_t<P::height>;
     using forest_tree_t = data_array<P::forest_tree_size>;
     using forest_t      = data_array<P::forest_size>;
     using layer_t       = data_array<P::layer_size>;
     using hypertree_t   = data_array<P::hypertree_size>;
+
+    /// Stateful signature parts.
+    using leaf_chains_t = hashes_t<P::digits>;
 
     /// Address types.
     enum class kind : uint8_t
@@ -97,9 +136,12 @@ protected:
         tree = 2,
         forest_tree = 3,
         forest_roots = 4,
+        chain_secret = 5,
+        forest_secret = 6,
         stateful_chain = 16,
         stateful_chains = 17,
         stateful_tree = 18,
+        stateful_secret = 21,
         stateful_grind = 22
     };
 
@@ -111,6 +153,8 @@ protected:
     static constexpr auto seed_size = P::hash_size;
     static constexpr auto stateless_offset = seed_size;
     static constexpr auto stateful_offset = stateless_offset + P::hash_size;
+    static constexpr auto randomizer_offset = P::hash_size;
+    static constexpr auto public_offset = randomizer_offset + P::hash_size;
 
     static seed_t to_seed(const hash_t& public_seed) NOEXCEPT;
     static constexpr address_t to_address(uint8_t height, uint64_t index,
@@ -209,6 +253,49 @@ protected:
         const data_slice& signature, const data_slice& message,
         const data_slice& context) NOEXCEPT;
 
+    /// Signing.
+    /// -----------------------------------------------------------------------
+
+    /// Secret start of each chain of keypair.
+    static chains_t chain_secrets(const seed_t& seed, const hash_t& secret,
+        uint8_t layer, uint64_t tree, uint32_t keypair) NOEXCEPT;
+
+    /// Public key of chains of keypair.
+    static hash_t chains_leaf(const seed_t& seed, const hash_t& secret,
+        uint8_t layer, uint64_t tree, uint32_t keypair) NOEXCEPT;
+
+    /// Chains of keypair advanced to digits of message.
+    static chains_t chains_sign(const seed_t& seed, const hash_t& secret,
+        const hash_t& message, uint8_t layer, uint64_t tree,
+        uint32_t keypair) NOEXCEPT;
+
+    /// Root of Height tree from its leaves, with path of position.
+    template <size_t Height>
+    static hash_t tree_path(hashes_t<Height>& path, std_vector<hash_t>& nodes,
+        const seed_t& seed, uint32_t position, uint8_t layer, uint64_t tree,
+        kind type, uint32_t keypair) NOEXCEPT;
+
+    /// Root of hypertree tree, with path of leaf.
+    static hash_t layer_root(path_t& path, const seed_t& seed,
+        const hash_t& secret, uint8_t layer, uint64_t tree,
+        uint32_t leaf) NOEXCEPT;
+
+    /// Forest signature over digest.
+    static forest_t forest_sign(const seed_t& seed, const hash_t& secret,
+        const digest_t& digest, uint64_t tree, uint32_t leaf) NOEXCEPT;
+
+    /// True if depth is valid for tree shape.
+    static constexpr bool is_tree(shape tree, uint8_t depth) NOEXCEPT;
+
+    /// Secret start of each chain of stateful leaf.
+    static leaf_chains_t stateful_secrets(const seed_t& seed,
+        const hash_t& secret, uint8_t height, uint64_t index, shape tree,
+        uint8_t depth) NOEXCEPT;
+
+    /// Node of stateful tree, its public key if leaf.
+    static hash_t stateful_node(const seed_t& seed, const hash_t& secret,
+        uint8_t height, uint64_t index, shape tree, uint8_t depth) NOEXCEPT;
+
 private:
     static_assert(P::layers <= maximum<uint8_t>);
     static_assert(P::tree_bits <= bits<uint64_t>);
@@ -233,6 +320,7 @@ BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 BC_PUSH_WARNING(NO_POINTER_ARITHMETIC)
 
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_hashing.ipp>
+#include <bitcoin/system/impl/crypto/shrincs/algorithm_sign.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_stateful.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_stateless.ipp>
 #include <bitcoin/system/impl/crypto/shrincs/algorithm_verify.ipp>

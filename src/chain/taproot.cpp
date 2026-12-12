@@ -124,6 +124,26 @@ bool taproot::verify_commit(const tapscript& control, const ec_xonly& out_key,
     return verify_commitment(control.key(), tweak, out_key, control.parity());
 }
 
+// [v:1][[n:32] 0..128], low bit of v set.
+bool taproot::is_root_control(const data_chunk& control) NOEXCEPT
+{
+    constexpr auto max = add1(hash_size * taproot_max_keys);
+    const auto size = control.size();
+    return !is_limited(size, one, max)
+        && is_zero(floored_modulo(sub1(size), hash_size))
+        && get_right(control.front());
+}
+
+bool taproot::verify_root(const data_chunk& control, const hash_digest& root,
+    const hash_digest& leaf) NOEXCEPT
+{
+    BC_ASSERT(is_root_control(control));
+    const auto count = floored_divide(sub1(control.size()), hash_size);
+    const auto start = std::next(control.data(), one);
+    const auto& path = unsafe_array_cast<ec_xonly, taproot_max_keys>(start);
+    return merkle_root(path, count, leaf) == root;
+}
+
 hash_digest taproot::merkle_root(const hash_digest& leaf,
     const hashes& path) NOEXCEPT
 {
@@ -164,6 +184,18 @@ data_chunk taproot::control_block(uint8_t version, bool parity,
     out.reserve(add1(ec_xonly_size) + path.size() * hash_size);
     out.push_back(set_right(version, zero, parity));
     extend(out, internal);
+    for (const auto& node: path)
+        extend(out, node);
+
+    return out;
+}
+
+data_chunk taproot::control_block(uint8_t version,
+    const hashes& path) NOEXCEPT
+{
+    data_chunk out{};
+    out.reserve(add1(path.size() * hash_size));
+    out.push_back(set_right(version));
     for (const auto& node: path)
         extend(out, node);
 

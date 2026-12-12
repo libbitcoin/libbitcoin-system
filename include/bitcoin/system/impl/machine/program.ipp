@@ -71,7 +71,8 @@ initialize() const NOEXCEPT
         return error::invalid_stack_size;
 
     // Apply stack element limit (520) to initial witness [bip342|bip141].
-    if ((bip342 || bip141) && witness_ && !chain::witness::is_push_size(*witness_))
+    if ((bip342 || bip141) && witness_ &&
+        !chain::witness::is_push_size(*witness_, push_limit()))
         return error::invalid_witness_stack;
 
     // Script size limit (10,000) [0.3.7+], removed [bip342].
@@ -480,6 +481,15 @@ is_stack_overflow() const NOEXCEPT
     return (stack_size() + alternate_.size()) > chain::max_unified_stack_size;
 }
 
+// Stack element limit is 6,000 under multiplexed leaf version [csmux].
+TEMPLATE
+INLINE size_t CLASS::
+push_limit() const NOEXCEPT
+{
+    return is_enabled(flags::bip_csmux_rule) ? chain::max_csmux_push_size :
+        chain::max_push_data_size;
+}
+
 // private
 TEMPLATE
 INLINE bool CLASS::
@@ -605,15 +615,16 @@ INLINE constexpr bool operation_count_exceeded(size_t count) NOEXCEPT
 
 TEMPLATE
 INLINE bool CLASS::
-sigops_increment() NOEXCEPT
+sigops_increment(size_t cost) NOEXCEPT
 {
     BC_ASSERT(is_enabled(flags::bip342_rule));
 
     // Executing signature op with non-empty signature decrements budget by 50.
     // If budget falls below zero script fails immediately [bip342].
+    // Multiplexed signature decrements budget by scheme cost [csmux].
 
     // Budget initialized add1(50) to make it zero-based, avoiding signed type.
-    budget_ = floored_subtract(budget_, chain::signature_cost);
+    budget_ = floored_subtract(budget_, cost);
     return !is_zero(budget_);
 }
 

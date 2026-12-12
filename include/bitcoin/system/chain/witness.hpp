@@ -98,7 +98,8 @@ public:
     /// -----------------------------------------------------------------------
 
     /// Verify the push size of each stack element [bip141].
-    static constexpr bool is_push_size(const chunk_cptrs& stack) NOEXCEPT;
+    static constexpr bool is_push_size(const chunk_cptrs& stack,
+        size_t limit=max_push_data_size) NOEXCEPT;
 
     /// The (only) coinbase witness must be (arbitrary) 32-byte value [bip141].
     static constexpr bool is_reserved_pattern(
@@ -115,7 +116,14 @@ public:
     code extract_segwit(script::cptr& out_script, chunk_cptrs_ptr& out_stack,
         const script& program_script) const NOEXCEPT;
     code extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
-        chunk_cptrs_ptr& out_stack, const script& program_script) const NOEXCEPT;
+        chunk_cptrs_ptr& out_stack, const script& program_script,
+        bool bip342, bool csmux=false) const NOEXCEPT;
+    code extract_merkle_root(hash_cptr& out_leaf, script::cptr& out_script,
+        chunk_cptrs_ptr& out_stack, const script& program_script,
+        bool csmux=false) const NOEXCEPT;
+
+    /// Leaf version of script path spend, zero if no control block.
+    uint8_t leaf_version() const NOEXCEPT;
 
 protected:
     witness(stream::in::fast&& stream, bool prefix) NOEXCEPT;

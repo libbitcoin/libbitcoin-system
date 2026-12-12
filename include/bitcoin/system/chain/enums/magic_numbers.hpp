@@ -96,6 +96,11 @@ constexpr size_t taproot_max_keys = 128;
 constexpr uint8_t taproot_annex_prefix = 0x50;
 constexpr uint8_t tapscript_mask = 0b1111'1110; // 0xfe
 constexpr uint8_t tapscript_version = 0b1100'0000; // 0xc0
+constexpr uint8_t csmux_leaf_version = 0b1100'0010; // 0xc2
+constexpr size_t max_csmux_push_size = 6000;
+constexpr size_t shrincs_stateful_cost = 75;
+constexpr size_t shrincs_stateless_cost = 750;
+constexpr char shrincs_tapscript_context[]{ "bitcoin/tapscript" };
 
 /// Signet consensus constants [bip325].
 /// ---------------------------------------------------------------------------

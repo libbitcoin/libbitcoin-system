@@ -134,7 +134,7 @@ BC_AUTO_TEST_CASE(interpreter__connect_witness__unversioned__unversioned_script)
 BC_AUTO_TEST_CASE(interpreter__connect_witness__reserved_version__script_success)
 {
     const data_chunk program(hash_size, 0x00_u8);
-    const script prevout{ script::to_pay_witness_pattern(2, program) };
+    const script prevout{ script::to_pay_witness_pattern(3, program) };
     const auto tx = connect_tx(script{}, prevout);
     const auto it = tx.inputs_ptr()->cbegin();
     const signatures capture{};
@@ -446,6 +446,24 @@ BC_AUTO_TEST_CASE(interpreter__connect_witness__tapscript_dirty_stack__stack_fal
     const auto it = tx.inputs_ptr()->cbegin();
     const signatures capture{};
     BC_REQUIRE_EQUAL(connector::connect_witness({ flags::all_rules }, tx, it, prevout, false, capture), error::stack_false);
+}
+
+// A committed tapscript leaf is unencumbered until tapscript [bip342].
+BC_AUTO_TEST_CASE(interpreter__connect_witness__tapscript_bip342_off__script_success)
+{
+    const script prevout{ script::to_pay_witness_pattern(1, tapscript_program) };
+    const chunk_cptrs stack
+    {
+        to_shared<data_chunk>(data_chunk{ 0x01 }),
+        to_shared<data_chunk>(data_chunk{ 0x51 }),
+        to_shared<data_chunk>(tapscript_control)
+    };
+
+    const chain::witness spender{ stack };
+    const auto tx = connect_tx(script{}, prevout, spender);
+    const auto it = tx.inputs_ptr()->cbegin();
+    const signatures capture{};
+    BC_REQUIRE_EQUAL(connector::connect_witness({ flags::bip141_rule | flags::bip341_rule }, tx, it, prevout, false, capture), error::script_success);
 }
 
 BC_AUTO_TEST_SUITE_END()

@@ -752,6 +752,23 @@ BC_AUTO_TEST_CASE(silent_payment__summarize__future_segwit_prevout__false)
 
     ec_compressed out{};
     const auto tx = transaction_with_inputs({ to_input(value) }, "51203e9fce73d4e77a4809908e3c3a2e54ee147b9312dc5044a193d1fc85de46e3c1");
+    BC_REQUIRE(tx.inputs_ptr()->front()->prevout->script().version() == script_version::merkle_root);
+    BC_REQUIRE(!silent_payment::summarize(out, tx));
+}
+
+BC_AUTO_TEST_CASE(silent_payment__summarize__reserved_segwit_prevout__false)
+{
+    const vector_input value
+    {
+        "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16",
+        0u,
+        "",
+        "",
+        "53203e9fce73d4e77a4809908e3c3a2e54ee147b9312dc5044a193d1fc85de46e3c1"
+    };
+
+    ec_compressed out{};
+    const auto tx = transaction_with_inputs({ to_input(value) }, "51203e9fce73d4e77a4809908e3c3a2e54ee147b9312dc5044a193d1fc85de46e3c1");
     BC_REQUIRE(tx.inputs_ptr()->front()->prevout->script().version() == script_version::reserved);
     BC_REQUIRE(!silent_payment::summarize(out, tx));
 }

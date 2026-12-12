@@ -142,6 +142,21 @@ code CLASS::connect_embedded(const chain::context& state,
 
 // static/protected
 TEMPLATE
+constexpr uint32_t CLASS::leaf_flags(uint32_t active_flags,
+    bool csmux) NOEXCEPT
+{
+    // Csmux flag retained only by its leaf version.
+    // Panic flag retained only with required rules active.
+    const auto panic = csmux &&
+        chain::script::are_enabled(active_flags, flags::panic_rules);
+
+    return bit_and(active_flags, bit_not<uint32_t>(
+        (csmux ? flags::no_rules : flags::bip_csmux_rule) |
+        (panic ? flags::no_rules : flags::bip_panic_rule)));
+}
+
+// static/protected
+TEMPLATE
 code CLASS::connect_witness(const chain::context& state,
     const transaction& tx, const input_iterator& it,
     const chain::script& prevout, bool embedded,
@@ -152,6 +167,10 @@ code CLASS::connect_witness(const chain::context& state,
     const auto flags = state.flags;
     const auto version = prevout.version();
     code ec;
+
+    const auto csmux =
+        script::is_enabled(flags, flags::bip342_rule) &&
+        script::is_enabled(flags, flags::bip_csmux_rule);
 
     switch (version)
     {
@@ -188,15 +207,20 @@ code CLASS::connect_witness(const chain::context& state,
             if (!bip341 || embedded)
                 return error::script_success;
 
+            const auto bip342 = script::is_enabled(flags, flags::bip342_rule);
+
             hash_cptr tapleaf{};
             script::cptr script;
             chunk_cptrs_ptr stack;
             if ((ec = input.witness().extract_taproot(tapleaf, script, stack,
-                prevout)))
+                prevout, bip342, csmux)))
                 return ec;
 
-            interpreter program(tx, it, script, flags, version, stack, tapleaf,
-                capture);
+            const auto multiplex = csmux &&
+                input.witness().leaf_version() == csmux_leaf_version;
+
+            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+                version, stack, tapleaf, capture);
 
             if ((ec = program.run()))
             {
@@ -206,6 +230,47 @@ code CLASS::connect_witness(const chain::context& state,
             else if (!program.is_true(true))
             {
                 // A v1 script must succeed with a clean true stack [bip342].
+                return error::stack_false;
+            }
+            else
+            {
+                return error::script_success;
+            }
+        }
+
+        case script_version::merkle_root:
+        {
+            const auto bip360 =
+                script::is_enabled(flags, flags::bip342_rule) &&
+                script::is_enabled(flags, flags::bip360_rule);
+
+            // Behaves as script_version::reserved if bip360 not active.
+            // Requires tapscript, as leaf scripts are tapscript [bip360].
+            // P2SH-wrapped version 2 outputs remain unencumbered.
+            if (!bip360 || embedded)
+                return error::script_success;
+
+            hash_cptr tapleaf{};
+            script::cptr script;
+            chunk_cptrs_ptr stack;
+            if ((ec = input.witness().extract_merkle_root(tapleaf, script,
+                stack, prevout, csmux)))
+                return ec;
+
+            const auto multiplex = csmux &&
+                input.witness().leaf_version() == csmux_leaf_version;
+
+            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+                version, stack, tapleaf, capture);
+
+            if ((ec = program.run()))
+            {
+                const auto prevalid = ec == error::prevalid_script;
+                return prevalid ? error::script_success : ec;
+            }
+            else if (!program.is_true(true))
+            {
+                // A v2 script must succeed with a clean true stack [bip342].
                 return error::stack_false;
             }
             else

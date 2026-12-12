@@ -174,6 +174,7 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
+    virtual INLINE size_t push_limit() const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------
@@ -192,7 +193,8 @@ protected:
 
     /// Accumulators.
     /// -----------------------------------------------------------------------
-    virtual INLINE bool sigops_increment() NOEXCEPT;
+    virtual INLINE bool sigops_increment(
+        size_t cost=chain::signature_cost) NOEXCEPT;
     virtual INLINE bool ops_increment(const operation& op) NOEXCEPT;
     virtual INLINE bool ops_increment(size_t public_keys) NOEXCEPT;
 
@@ -201,6 +203,10 @@ protected:
 
     /// Parse schnorr endorsement into ec signature and signature hash flags.
     virtual INLINE const ec_signature& schnorr_split(uint8_t& sighash_flags,
+        const data_chunk& endorsement) const NOEXCEPT;
+
+    /// Parse multiplexed endorsement into signature and signature hash flags.
+    virtual INLINE data_slice multiplex_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
     /// Parse ecdsa endorsement into der signature and signature hash flags.
@@ -229,6 +235,8 @@ protected:
         uint8_t sighash_flags) const NOEXCEPT;
     virtual INLINE bool signature_hash(hash_digest& out,
         const script& subscript, uint8_t sighash_flags) const NOEXCEPT;
+    virtual INLINE bool signature_hash(hash_digest& out,
+        uint8_t sighash_flags, chain::key_version key) const NOEXCEPT;
 
     /// Multisig signature hash caching.
     /// -----------------------------------------------------------------------
@@ -249,10 +257,15 @@ protected:
         const chunk_xptrs& endorsements) const NOEXCEPT;
     virtual inline bool verify_schnorr_signature(const data_chunk& point,
         const hash_digest& hash, const ec_signature& signature) const NOEXCEPT;
+    virtual inline bool verify_schnorr_signature(const data_chunk& key,
+        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
+    virtual inline bool verify_shrincs_signature(const data_slice& point,
+        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
 
 private:
     static constexpr auto relaxed = std::memory_order_relaxed;
-    static constexpr auto bip342_mask = bit_not<uint32_t>(flags::bip342_rule);
+    static constexpr auto leaf_mask = bit_not<uint32_t>(
+        flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

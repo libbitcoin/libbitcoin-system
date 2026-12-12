@@ -29,12 +29,13 @@ BC_PUSH_WARNING(SMART_PTR_NOT_NEEDED)
 BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
 
 // static
-constexpr bool witness::is_push_size(const chunk_cptrs& stack) NOEXCEPT
+constexpr bool witness::is_push_size(const chunk_cptrs& stack,
+    size_t limit) NOEXCEPT
 {
     return std::all_of(stack.cbegin(), stack.cend(),
-        [](const auto& element) NOEXCEPT
+        [limit](const auto& element) NOEXCEPT
         {
-            return element->size() <= max_push_data_size;
+            return element->size() <= limit;
         });
 }
 

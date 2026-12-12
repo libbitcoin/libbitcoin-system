@@ -742,6 +742,7 @@ include_bitcoin_system_impl_crypto_shrincsdir = \
 
 include_bitcoin_system_impl_crypto_shrincs_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_hashing.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_sign.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_stateful.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_stateless.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/shrincs/algorithm_verify.ipp \

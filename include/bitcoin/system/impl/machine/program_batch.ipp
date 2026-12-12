@@ -131,6 +131,37 @@ try_batch_multisig_verification(const chunk_xptrs& points,
 
 TEMPLATE
 inline bool CLASS::
+verify_shrincs_signature(const data_slice& point, const hash_digest& hash,
+    const data_slice& signature) const NOEXCEPT
+{
+    using public_t = shrincs128::public_t;
+    if (point.size() != array_count<public_t>)
+        return false;
+
+    const auto& key = unsafe_array_cast<uint8_t, array_count<public_t>>(
+        point.data());
+
+    return shrincs128::verify(key, signature, hash,
+        chain::shrincs_tapscript_context);
+}
+
+// Key is scheme flag and bip340 public key.
+TEMPLATE
+inline bool CLASS::
+verify_schnorr_signature(const data_chunk& key, const hash_digest& hash,
+    const data_slice& signature) const NOEXCEPT
+{
+    if (key.size() != add1(ec_xonly_size) ||
+        signature.size() != ec_signature_size)
+        return false;
+
+    return verify_schnorr_signature(data_chunk{ std::next(key.begin()),
+        key.end() }, hash, unsafe_array_cast<uint8_t, ec_signature_size>(
+            signature.data()));
+}
+
+TEMPLATE
+inline bool CLASS::
 verify_schnorr_signature(const data_chunk& point, const hash_digest& hash,
     const ec_signature& signature) const NOEXCEPT
 {

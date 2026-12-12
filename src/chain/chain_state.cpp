@@ -151,7 +151,8 @@ inline deployments_t deployments(const system::settings& settings) NOEXCEPT
         settings.bip9_bit0_deployment,
         settings.bip9_bit1_deployment,
         settings.bip9_bit2_deployment,
-        settings.bip9_bit3_deployment
+        settings.bip9_bit3_deployment,
+        settings.bip9_bit4_deployment
     };
 }
 
@@ -165,7 +166,8 @@ inline version_bits_t version_bits(const system::settings& settings) NOEXCEPT
         settings.bip9_version_bit0,
         settings.bip9_version_bit1,
         settings.bip9_version_bit2,
-        settings.bip9_version_bit3
+        settings.bip9_version_bit3,
+        settings.bip9_version_bit4
     };
 }
 
@@ -256,6 +258,12 @@ uint32_t chain_state::configured_flags(const forks& forks) NOEXCEPT
         result |= flags::bip54_txsize_rule;
     if (forks.bip54_coinbase)
         result |= flags::bip54_coinbase_rule;
+    if (forks.bip360)
+        result |= flags::bip360_rule;
+    if (forks.bip_csmux)
+        result |= flags::bip_csmux_rule;
+    if (forks.bip_panic)
+        result |= flags::bip_panic_rule;
 
     return result;
 }
