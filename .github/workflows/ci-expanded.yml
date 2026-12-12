@@ -9,6 +9,11 @@ name: Expanded Continuous Integration
 
 on:
   workflow_dispatch:
+    inputs:
+      ref-system:
+        description: "libbitcoin-system branch, tag, or commit."
+        required: false
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.repository_owner == 'libbitcoin' && (github.event.pull_request.number || github.run_id) || github.ref }}
@@ -36,8 +41,68 @@ jobs:
             echo "base_ref : ${{ github.base_ref }}"
             echo "head_ref : $GITHUB_HEAD_REF"
 
+  resolve:
+    runs-on: ubuntu-latest
+
+    outputs:
+      branch:       ${{ steps.resolve.outputs.branch }}
+      sha-system:   ${{ steps.resolve.outputs.system }}
+
+    steps:
+      - name: Resolve refs / compute branch
+        id: resolve
+        shell: bash
+        env:
+          OWNER:        ${{ github.repository_owner }}
+          # inputs are empty on push/PR; only populated on workflow_dispatch
+          REF_system:   ${{ inputs.ref-system }}
+
+        run: |
+          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
+            BRANCH="$GITHUB_HEAD_REF"
+          else
+            BRANCH="$GITHUB_REF_NAME"
+          fi
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "branch: ${BRANCH}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          resolve_one() {
+            local REPO="$1"
+            local REF="$2"
+            local FALLBACK="$3"   # what to use when REF is empty
+
+            if [[ -z "${REF}" ]]; then
+              echo "${REPO}=${FALLBACK}" >> "$GITHUB_OUTPUT"
+              echo "libbitcoin-${REPO} (fallback) ${FALLBACK}" | tee -a "$GITHUB_STEP_SUMMARY"
+              return
+            fi
+
+            local REFS SHA
+            REFS=$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \
+              "refs/heads/${REF}" "refs/tags/${REF}" "refs/tags/${REF}^{}" 2>/dev/null || true)
+
+            SHA=$(echo "${REFS}" | awk '/\^\{\}$/ { print $1 }')
+            SHA=${SHA:-$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+
+            if [[ -z "${SHA}" ]]; then
+              if [[ "${REF}" =~ ^[0-9a-f]{7,40}$ ]]; then
+                SHA="${REF}"
+              else
+                echo "::error::libbitcoin-${REPO} has no branch, tag, or commit '${REF}'."
+                exit 1
+              fi
+            fi
+
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "libbitcoin-${REPO} ${REF} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+
+          resolve_one system    ${REF_system}     ${GITHUB_SHA}
+
 
   gnu:
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -522,15 +587,6 @@ jobs:
       QEMU_LD_PREFIX: "${{ matrix.host && format('/usr/{0}', matrix.host) || '' }}"
 
     steps:
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
 
       - name: Checkout repository [libbitcoin-system]
         id: checkout-libbitcoin-system
@@ -538,6 +594,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
+          ref: ${{ needs.resolve.outputs.system }}
           repository: ${{ github.repository }}
 
 
@@ -709,6 +766,8 @@ jobs:
           if-no-files-found: warn
 
   musl:
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -743,22 +802,13 @@ jobs:
         run: |
           apk add --no-cache bash git build-base autoconf automake libtool pkgconf linux-headers ${{ matrix.package || '' }}
 
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
-
       - name: Checkout repository [libbitcoin-system]
         id: checkout-libbitcoin-system
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
+          ref: ${{ needs.resolve.outputs.system }}
           repository: ${{ github.repository }}
 
       - name: Environmental Computation
@@ -838,6 +888,8 @@ jobs:
           if-no-files-found: warn
 
   cmake:
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -1182,15 +1234,6 @@ jobs:
       CXXFLAGS: '${{ matrix.flags }}'
 
     steps:
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
 
       - name: Checkout repository [libbitcoin-system]
         id: checkout-libbitcoin-system
@@ -1198,6 +1241,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
+          ref: ${{ needs.resolve.outputs.system }}
           repository: ${{ github.repository }}
 
 
@@ -1342,6 +1386,8 @@ jobs:
           if-no-files-found: warn
 
   presets:
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -1622,15 +1668,6 @@ jobs:
       CXXFLAGS: '${{ matrix.flags }}'
 
     steps:
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
 
       - name: Checkout repository [libbitcoin-system]
         id: checkout-libbitcoin-system
@@ -1638,6 +1675,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
+          ref: ${{ needs.resolve.outputs.system }}
           repository: ${{ github.repository }}
 
 
@@ -1761,6 +1799,8 @@ jobs:
           if-no-files-found: warn
 
   msvc:
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -1855,16 +1895,6 @@ jobs:
     runs-on: ${{ matrix.image }}
 
     steps:
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
-
       - name: Set msbuild path
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
         with:
@@ -1876,7 +1906,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
-          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.system }}
           repository: ${{ github.repository }}
 
       - name: Register warning matcher
