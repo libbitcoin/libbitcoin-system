@@ -291,6 +291,9 @@ BC_AUTO_TEST_CASE(interpreter__run_op__crypto_codes__expected_handlers)
     BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checkmultisig }), "op_check_multisig");
     BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checkmultisigverify }), "op_check_multisig_verify");
     BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checksigadd }), "op_check_sig_add");
+    BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checkshrincs }), "op_check_shrincs");
+    BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checkshrincsverify }), "op_check_shrincs_verify");
+    BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checkshrincsadd }), "op_check_shrincs_add");
     BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checklocktimeverify }), "op_check_locktime_verify");
     BC_REQUIRE_EQUAL(dispatch(operation{ opcode::checksequenceverify }), "op_check_sequence_verify");
 }

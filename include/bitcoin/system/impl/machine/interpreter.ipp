@@ -1343,6 +1343,143 @@ op_check_sig_add() NOEXCEPT
     return error::op_success;
 }
 
+TEMPLATE
+error::op_error_t CLASS::
+op_check_shrincs() NOEXCEPT
+{
+    // reserved_210 subsumed by op_checkshrincs when hashcover active.
+    if (!this->is_enabled(flags::bip_hashcover_rule))
+        return op_unevaluated(opcode::reserved_210);
+
+    if (this->stack_size() < 2u)
+        return error::op_check_shrincs1;
+
+    const auto key = this->pop_chunk_();
+    const auto endorsement = this->pop_chunk_();
+
+    // If public key is empty, script MUST fail and end.
+    if (key->empty())
+        return error::op_check_shrincs2;
+
+    // If signature is empty, false pushed, execution continues.
+    if (endorsement->empty())
+    {
+        this->push_bool(false);
+        return error::op_success;
+    }
+
+    if (const auto ec = op_check_shrincs_signature(*key, *endorsement))
+        return ec;
+
+    this->push_bool(true);
+    return error::op_success;
+}
+
+TEMPLATE
+error::op_error_t CLASS::
+op_check_shrincs_verify() NOEXCEPT
+{
+    // reserved_211 subsumed by op_checkshrincsverify when hashcover active.
+    if (!this->is_enabled(flags::bip_hashcover_rule))
+        return op_unevaluated(opcode::reserved_211);
+
+    if (this->stack_size() < 2u)
+        return error::op_check_shrincs_verify1;
+
+    const auto key = this->pop_chunk_();
+    const auto endorsement = this->pop_chunk_();
+
+    // If public key is empty, script MUST fail and end.
+    if (key->empty())
+        return error::op_check_shrincs_verify2;
+
+    // If signature is empty, script MUST fail and end.
+    if (endorsement->empty())
+        return error::op_check_shrincs_verify3;
+
+    return op_check_shrincs_signature(*key, *endorsement);
+}
+
+TEMPLATE
+error::op_error_t CLASS::
+op_check_shrincs_add() NOEXCEPT
+{
+    // reserved_212 subsumed by op_checkshrincsadd when hashcover active.
+    if (!this->is_enabled(flags::bip_hashcover_rule))
+        return op_unevaluated(opcode::reserved_212);
+
+    // If fewer than 3 elements on stack, script MUST fail and end.
+    if (this->stack_size() < 3u)
+        return error::op_check_shrincs_add1;
+
+    // Public key (top) is popped.
+    const auto key = this->pop_chunk_();
+
+    // If public key is empty, script MUST fail and end.
+    if (key->empty())
+        return error::op_check_shrincs_add2;
+
+    // Number (second to top) is popped.
+    // If number is larger than 4 bytes, script MUST fail and end.
+    int32_t number;
+    if (!this->pop_signed32_(number))
+        return error::op_check_shrincs_add3;
+
+    // Signature (third to top) is popped.
+    const auto endorsement = this->pop_chunk_();
+
+    // If signature is empty, [number] pushed, execution continues.
+    if (endorsement->empty())
+    {
+        this->push_signed64(number);
+        return error::op_success;
+    }
+
+    if (const auto ec = op_check_shrincs_signature(*key, *endorsement))
+        return ec;
+
+    // If signature not empty (and successful), [number+1] pushed.
+    this->push_signed64(add1<int64_t>(number));
+    return error::op_success;
+}
+
+TEMPLATE
+error::op_error_t CLASS::
+op_check_shrincs_signature(const data_chunk& key,
+    const data_chunk& endorsement) NOEXCEPT
+{
+    BC_ASSERT(!key.empty() && !endorsement.empty());
+
+    // Key not of shrincs size is unknown type, succeeds without sigops debit.
+    if (key.size() != array_count<shrincs128::public_t>)
+        return error::op_success;
+
+    // Signature cost is counted toward sigops budget.
+    const auto stateless = shrincs128::signature_size(endorsement.front()) ==
+        shrincs128::stateless_size;
+    if (!this->sigops_increment(stateless ? chain::shrincs_stateless_cost :
+        chain::shrincs_stateful_cost))
+        return error::op_check_shrincs_signature1;
+
+    // Split endorsement into shrincs signature and signature hash flags.
+    uint8_t sighash_flags;
+    const auto sig = this->shrincs_split(sighash_flags, endorsement);
+    if (sighash_flags == chain::coverage::invalid)
+        return error::op_check_shrincs_signature2;
+
+    // Generate signature hash.
+    hash_digest hash{};
+    if (!this->signature_hash(hash, sighash_flags,
+        chain::key_version::shrincs))
+        return error::op_check_shrincs_signature3;
+
+    // Verify shrincs signature against public key and signature hash.
+    if (!this->verify_shrincs_signature(key, hash, sig))
+        return error::op_check_shrincs_signature4;
+
+    return error::op_success;
+}
+
 } // namespace machine
 } // namespace system
 } // namespace libbitcoin

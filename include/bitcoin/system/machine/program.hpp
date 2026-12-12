@@ -174,7 +174,8 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
-    virtual INLINE size_t push_limit() const NOEXCEPT;
+    virtual INLINE size_t push_limit(bool hashcover) const NOEXCEPT;
+    virtual bool is_hashcover_script() const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------
@@ -207,6 +208,10 @@ protected:
 
     /// Parse multiplexed endorsement into signature and signature hash flags.
     virtual INLINE data_slice multiplex_split(uint8_t& sighash_flags,
+        const data_chunk& endorsement) const NOEXCEPT;
+
+    /// Parse shrincs endorsement into signature and signature hash flags.
+    virtual INLINE data_slice shrincs_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
     /// Parse ecdsa endorsement into der signature and signature hash flags.
@@ -265,7 +270,8 @@ protected:
 private:
     static constexpr auto relaxed = std::memory_order_relaxed;
     static constexpr auto leaf_mask = bit_not<uint32_t>(
-        flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule);
+        flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule |
+        flags::bip_hashcover_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

@@ -173,6 +173,11 @@ protected:
     virtual op_error_t op_check_sig_add() NOEXCEPT;
     virtual op_error_t op_check_sig_multiplex(const data_chunk& key,
         const data_chunk& endorsement) NOEXCEPT;
+    virtual op_error_t op_check_shrincs() NOEXCEPT;
+    virtual op_error_t op_check_shrincs_verify() NOEXCEPT;
+    virtual op_error_t op_check_shrincs_add() NOEXCEPT;
+    virtual op_error_t op_check_shrincs_signature(const data_chunk& key,
+        const data_chunk& endorsement) NOEXCEPT;
 };
 
 } // namespace machine

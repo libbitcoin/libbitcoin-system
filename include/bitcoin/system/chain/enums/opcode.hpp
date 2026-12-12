@@ -257,8 +257,11 @@ enum class opcode : uint8_t
     reserved_208 = 208,         // is_reserved, is_success[bip342]
     reserved_209 = 209,         // is_reserved, is_success[bip342]
     reserved_210 = 210,         // is_reserved, is_success[bip342]
+    checkshrincs = reserved_210,       // activated by hashcover
     reserved_211 = 211,         // is_reserved, is_success[bip342]
+    checkshrincsverify = reserved_211, // activated by hashcover
     reserved_212 = 212,         // is_reserved, is_success[bip342]
+    checkshrincsadd = reserved_212,    // activated by hashcover
     reserved_213 = 213,         // is_reserved, is_success[bip342]
     reserved_214 = 214,         // is_reserved, is_success[bip342]
     reserved_215 = 215,         // is_reserved, is_success[bip342]

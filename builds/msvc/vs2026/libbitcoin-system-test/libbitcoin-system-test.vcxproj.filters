@@ -1202,6 +1202,9 @@
     <ClInclude Include="..\..\..\..\test\chain\script.hpp">
       <Filter>src\chain</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\test\chain\script_assets.hpp">
+      <Filter>src\chain</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\test\crypto\aes_gcm.hpp">
       <Filter>src\crypto</Filter>
     </ClInclude>

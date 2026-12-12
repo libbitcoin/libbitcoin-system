@@ -281,6 +281,20 @@ constexpr bool operation::is_success(opcode code) NOEXCEPT
     }
 }
 
+// opcode: [210..212].
+constexpr bool operation::is_shrincs(opcode code) NOEXCEPT
+{
+    switch (code)
+    {
+        case opcode::checkshrincs:
+        case opcode::checkshrincsverify:
+        case opcode::checkshrincsadd:
+            return true;
+        default:
+            return false;
+    }
+}
+
 // opcode: [101, 102, 126..129, 131..134, 141, 142, 149..153]
 // ****************************************************************************
 // CONSENSUS: These fail script even if wrapped by a conditional operation.
@@ -477,6 +491,11 @@ bool operation::is_counted() const NOEXCEPT
 bool operation::is_success() const NOEXCEPT
 {
     return is_success(code_);
+}
+
+bool operation::is_shrincs() const NOEXCEPT
+{
+    return is_shrincs(code_);
 }
 
 bool operation::is_invalid() const NOEXCEPT

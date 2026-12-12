@@ -138,7 +138,20 @@ DEFINE_ERROR_T_MESSAGE_MAP(op_error)
     { op_check_sig_multiplex1, "op_check_sig_multiplex1" },
     { op_check_sig_multiplex2, "op_check_sig_multiplex2" },
     { op_check_sig_multiplex3, "op_check_sig_multiplex3" },
-    { op_check_sig_multiplex4, "op_check_sig_multiplex4" }
+    { op_check_sig_multiplex4, "op_check_sig_multiplex4" },
+
+    { op_check_shrincs1, "op_check_shrincs1" },
+    { op_check_shrincs2, "op_check_shrincs2" },
+    { op_check_shrincs_verify1, "op_check_shrincs_verify1" },
+    { op_check_shrincs_verify2, "op_check_shrincs_verify2" },
+    { op_check_shrincs_verify3, "op_check_shrincs_verify3" },
+    { op_check_shrincs_add1, "op_check_shrincs_add1" },
+    { op_check_shrincs_add2, "op_check_shrincs_add2" },
+    { op_check_shrincs_add3, "op_check_shrincs_add3" },
+    { op_check_shrincs_signature1, "op_check_shrincs_signature1" },
+    { op_check_shrincs_signature2, "op_check_shrincs_signature2" },
+    { op_check_shrincs_signature3, "op_check_shrincs_signature3" },
+    { op_check_shrincs_signature4, "op_check_shrincs_signature4" }
 };
 
 DEFINE_ERROR_T_CATEGORY(op_error, "op", "op code")

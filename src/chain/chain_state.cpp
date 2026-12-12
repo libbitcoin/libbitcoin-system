@@ -264,6 +264,8 @@ uint32_t chain_state::configured_flags(const forks& forks) NOEXCEPT
         result |= flags::bip_csmux_rule;
     if (forks.bip_panic)
         result |= flags::bip_panic_rule;
+    if (forks.bip_hashcover)
+        result |= flags::bip_hashcover_rule;
 
     return result;
 }

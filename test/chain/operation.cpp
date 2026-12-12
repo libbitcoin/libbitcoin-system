@@ -1157,6 +1157,14 @@ static_assert(!operation::is_timelock(opcode::nop4));
 static_assert(operation::is_roller(opcode::roll));
 static_assert(!operation::is_roller(opcode::pick));
 
+// operation__is_shrincs__always__expected
+static_assert(operation::is_shrincs(opcode::checkshrincs));
+static_assert(operation::is_shrincs(opcode::checkshrincsverify));
+static_assert(operation::is_shrincs(opcode::checkshrincsadd));
+static_assert(!operation::is_shrincs(opcode::reserved_209));
+static_assert(!operation::is_shrincs(opcode::reserved_213));
+static_assert(!operation::is_shrincs(opcode::checksigadd));
+
 // operation__is_counted__always__expected
 static_assert(operation::is_counted(opcode::nop));
 static_assert(operation::is_counted(opcode::checksig));

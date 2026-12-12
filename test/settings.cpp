@@ -101,6 +101,7 @@ BC_AUTO_TEST_CASE(settings__construct__mainnet_context__expected)
     BC_REQUIRE(!configuration.forks.bip360);
     BC_REQUIRE(!configuration.forks.bip_csmux);
     BC_REQUIRE(!configuration.forks.bip_panic);
+    BC_REQUIRE(!configuration.forks.bip_hashcover);
     BC_REQUIRE_EQUAL(configuration.bip9_bit3_deployment.threshold, 0u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit4_deployment.start, 1814400000u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit4_deployment.timeout, 1822348800u);
@@ -346,6 +347,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5_context__expected)
     BC_REQUIRE(!configuration.forks.bip360);
     BC_REQUIRE(!configuration.forks.bip_csmux);
     BC_REQUIRE(!configuration.forks.bip_panic);
+    BC_REQUIRE(!configuration.forks.bip_hashcover);
     BC_REQUIRE_EQUAL(configuration.bip9_activation_period, 2016u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit4_deployment.start, 1803859200u);
     BC_REQUIRE_EQUAL(configuration.bip9_bit4_deployment.timeout, 1811808000u);

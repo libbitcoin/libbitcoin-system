@@ -540,6 +540,22 @@ BC_AUTO_TEST_CASE(chain_state__activation__regtest_bit4_forks__bit4_rules)
     BC_REQUIRE(to_bool(state.flags() & flags::bip_panic_rule));
 }
 
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip_hashcover__bip_hashcover_rule)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip_hashcover = true;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_hashcover_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_panic_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bit4_forks__no_bip_hashcover_rule)
+{
+    const auto settings = panic_settings(selection::regtest);
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_hashcover_rule));
+}
+
 BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip360_disabled__no_bip360_rule)
 {
     auto settings = panic_settings(selection::regtest);
@@ -1816,7 +1832,7 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
 
 BC_AUTO_TEST_CASE(chain_state__fork_categories__soft_forks__covered)
 {
-    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule | flags::bip360_rule | flags::bip_csmux_rule | flags::bip_panic_rule;
+    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule | flags::bip360_rule | flags::bip_csmux_rule | flags::bip_panic_rule | flags::bip_hashcover_rule;
     constexpr uint32_t categories = flags::header_rules | flags::block_rules | flags::input_rules | flags::script_rules | flags::confirm_rules | flags::flag_rules;
     BC_REQUIRE_EQUAL(categories, soft_forks);
 }

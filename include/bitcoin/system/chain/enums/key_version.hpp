@@ -35,7 +35,7 @@ enum class key_version : uint8_t
     /// Scheme flag of bip340 public keys in multiplexed signature opcodes.
     schnorr = 2,
 
-    /// Scheme flag of shrincs public keys in multiplexed signature opcodes.
+    /// Version of shrincs public keys in signature opcode execution.
     shrincs = 3
 };
 

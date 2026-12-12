@@ -68,7 +68,8 @@ settings::settings() NOEXCEPT
     bip9_bit4_deployment.flags =
         chain::flags::bip360_rule |
         chain::flags::bip_csmux_rule |
-        chain::flags::bip_panic_rule;
+        chain::flags::bip_panic_rule |
+        chain::flags::bip_hashcover_rule;
     bip9_bit4_deployment.speedy = true;
 
     forks.bip16 = true;
@@ -94,6 +95,7 @@ settings::settings() NOEXCEPT
     forks.bip360 = false;
     forks.bip_csmux = false;
     forks.bip_panic = false;
+    forks.bip_hashcover = false;
     forks.retarget = true;                     // !regtest
     forks.difficult = true;                    // !testnet
     forks.time_warp_patch = false;             // testnet4
@@ -179,6 +181,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -301,6 +304,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -403,6 +407,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
             forks.time_warp_patch = true;              // testnet4
@@ -503,6 +508,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = false;                    // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -600,6 +606,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
@@ -695,6 +702,7 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
+            forks.bip_hashcover = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
             forks.time_warp_patch = false;             // testnet4
