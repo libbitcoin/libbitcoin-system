@@ -406,6 +406,9 @@ protected:
     template <typename xWord, size_t Size>
     INLINE static void hash_vector(idigests_t& digests, const state_t& midstate,
         std::span<const bytes_t<Size>>& bytes) NOEXCEPT;
+    template <size_t Size>
+    INLINE static void hash_native(idigests_t& digests, const state_t& midstate,
+        std::span<const bytes_t<Size>>& bytes) NOEXCEPT;
 
     template <typename xWord, if_extended<xWord> = true>
     INLINE static void merkle_hash_vector(idigests_t& digests,
@@ -549,6 +552,9 @@ protected:
 
     static void native_double_hash(digest_t& digest0, digest_t& digest1,
         const block_t& block0, const block_t& block1) NOEXCEPT;
+    static void native_hash(digest_t& digest0, digest_t& digest1,
+        const state_t& midstate, const block_t& block0,
+        const block_t& block1) NOEXCEPT;
 
     /// Native SHA512 optimizations (single blocks).
     /// -----------------------------------------------------------------------

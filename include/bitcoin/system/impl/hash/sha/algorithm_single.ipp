@@ -254,6 +254,30 @@ hash_vector(idigests_t& digests, const state_t& midstate,
 }
 
 TEMPLATE
+template <size_t Size>
+INLINE void CLASS::
+hash_native(idigests_t& digests, const state_t& midstate,
+    std::span<const bytes_t<Size>>& bytes) NOEXCEPT
+{
+    if constexpr (native_double)
+    {
+        std::array<block_t, two> blocks{};
+        for (auto& block: blocks)
+            simple_pad<Size, array_count<block_t>>(block);
+
+        while (bytes.size() >= two)
+        {
+            array_cast<byte_t, Size>(blocks[0]) = bytes[0];
+            array_cast<byte_t, Size>(blocks[1]) = bytes[1];
+            auto& xdigest = digests.template to_array<two>();
+            native_hash(xdigest[0], xdigest[1], midstate, blocks[0], blocks[1]);
+            digests.template advance<two>();
+            bytes = bytes.subspan(two);
+        }
+    }
+}
+
+TEMPLATE
 template <size_t Size, if_not_greater<Size, CLASSIF::space>>
 void CLASS::
 hash(std::span<digest_t> digests, const state_t& midstate,
@@ -261,7 +285,16 @@ hash(std::span<digest_t> digests, const state_t& midstate,
 {
     BC_ASSERT(digests.size() == bytes.size());
 
-    if constexpr (vector)
+    if constexpr (native_double)
+    {
+        if (bytes.size() >= two)
+        {
+            const auto size = digests.size() * array_count<digest_t>;
+            idigests_t idigests{ size, digests.front().data() };
+            hash_native(idigests, midstate, bytes);
+        }
+    }
+    else if constexpr (vector)
     {
         if (bytes.size() > to_half(min_lanes))
         {

@@ -905,6 +905,31 @@ native_double_hash(digest_t& digest0, digest_t& digest1,
     native_finalize_second(digest0, digest1, lo0, hi0, lo1, hi1);
 }
 
+TEMPLATE
+void CLASS::
+native_hash(digest_t& digest0, digest_t& digest1, const state_t& midstate,
+    const block_t& block0, const block_t& block1) NOEXCEPT
+{
+    sha::zeroupper();
+
+    const auto& wstate = array_cast<xint128_t>(midstate);
+    auto lo0 = f::load(wstate[0]);
+    auto hi0 = f::load(wstate[1]);
+    shuffle(lo0, hi0);
+    auto lo1 = lo0;
+    auto hi1 = hi0;
+    native_rounds<true>(lo0, hi0, lo1, hi1, block0, block1);
+    unshuffle(lo0, hi0);
+    unshuffle(lo1, hi1);
+
+    auto& wdigest0 = array_cast<xint128_t>(digest0);
+    auto& wdigest1 = array_cast<xint128_t>(digest1);
+    f::store(wdigest0[0], native_to_big_end<uint32_t>(lo0));
+    f::store(wdigest0[1], native_to_big_end<uint32_t>(hi0));
+    f::store(wdigest1[0], native_to_big_end<uint32_t>(lo1));
+    f::store(wdigest1[1], native_to_big_end<uint32_t>(hi1));
+}
+
 // Native SHA512 (single lane)
 // ============================================================================
 // Four 64 bit word registers, as sha256 native but with 20 rounds of 4.
