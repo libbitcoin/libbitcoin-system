@@ -59,7 +59,8 @@ initialize() const NOEXCEPT
     const auto bip342 = is_enabled(flags::bip342_rule);
 
     // Succeed if any success code, overrides all codes and errors [bip342].
-    if (bip342 && script_->is_prevalid())
+    const auto hashcover = is_hashcover_script();
+    if (bip342 && script_->is_prevalid() && !hashcover)
         return error::prevalid_script;
 
     // Fail if last op is underflow (same behavior as prefail, invalid code).
@@ -71,7 +72,8 @@ initialize() const NOEXCEPT
         return error::invalid_stack_size;
 
     // Apply stack element limit (520) to initial witness [bip342|bip141].
-    if ((bip342 || bip141) && witness_ &&
+    // Limit is not applied to hashcover script.
+    if ((bip342 || bip141) && witness_ && !hashcover &&
         !chain::witness::is_push_size(*witness_, push_limit()))
         return error::invalid_witness_stack;
 
@@ -488,6 +490,60 @@ push_limit() const NOEXCEPT
 {
     return is_enabled(flags::bip_csmux_rule) ? chain::max_csmux_push_size :
         chain::max_push_data_size;
+}
+
+// Script has shrincs opcode and no other success opcode [hashcover].
+TEMPLATE
+bool CLASS::
+is_hashcover_script() const NOEXCEPT
+{
+    if (!is_enabled(flags::bip_hashcover_rule) || !script_->is_prevalid())
+        return false;
+
+    const auto& ops = script_->ops();
+    return std::all_of(ops.cbegin(), ops.cend(), [](const auto& op) NOEXCEPT
+    {
+        return !op.is_success() || op.is_shrincs();
+    });
+}
+
+TEMPLATE
+INLINE bool CLASS::
+is_large_copy(const operation& op) const NOEXCEPT
+{
+    switch (op.code())
+    {
+        case opcode::dup:
+        case opcode::over:
+        case opcode::pick:
+        case opcode::tuck:
+            return is_large_top(one);
+        case opcode::dup2:
+        case opcode::over2:
+            return is_large_top(two);
+        case opcode::dup3:
+            return is_large_top(3u);
+        case opcode::ifdup:
+            return peek_bool_() && is_large_top(one);
+        default:
+            return false;
+    }
+}
+
+TEMPLATE
+INLINE bool CLASS::
+is_large_top(size_t count) const NOEXCEPT
+{
+    const auto limit = std::min(count, stack_size());
+    for (size_t index{}; index < limit; ++index)
+    {
+        const auto& vary = peek_(index);
+        if (std::holds_alternative<chunk_xptr>(vary) &&
+            std::get<chunk_xptr>(vary)->size() > chain::max_push_data_size)
+            return true;
+    }
+
+    return false;
 }
 
 // private

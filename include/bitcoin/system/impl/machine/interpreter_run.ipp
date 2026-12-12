@@ -39,6 +39,8 @@ run() NOEXCEPT
     if (const auto ec = state::initialize())
         return ec;
 
+    const auto hashcover = state::is_hashcover_script();
+
     for (auto it = state::begin(); it != state::end(); ++it)
     {
         const auto& op = *it;
@@ -56,11 +58,17 @@ run() NOEXCEPT
 
             if (state::is_stack_overflow())
                 return error::invalid_stack_size;
+
+            if (hashcover && state::is_large_copy(op))
+                return error::invalid_push_data_size;
         }
     }
 
     if (!state::is_balanced())
         return error::invalid_stack_scope;
+
+    if (hashcover && state::is_large_top(one))
+        return error::invalid_push_data_size;
 
     return error::script_success;
 }
@@ -372,6 +380,12 @@ run_op(const op_iterator& op) NOEXCEPT
             return op_nop(code);
         case opcode::checksigadd:
             return op_check_sig_add();
+        case opcode::checkshrincs:
+            return op_check_shrincs();
+        case opcode::checkshrincsverify:
+            return op_check_shrincs_verify();
+        case opcode::checkshrincsadd:
+            return op_check_shrincs_add();
         default:
             return op_unevaluated(code);
     }

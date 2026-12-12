@@ -331,6 +331,18 @@ std::string opcode_to_mnemonic(opcode value, uint32_t active_forks) NOEXCEPT
         case opcode::reserved_186:
             return script::is_enabled(active_forks, flags::bip342_rule) ?
                 "checksigadd" : opcode_to_hexadecimal(value);
+        case opcode::reserved_210:
+            return script::is_enabled(active_forks,
+                flags::bip_hashcover_rule) ? "checkshrincs" :
+                opcode_to_hexadecimal(value);
+        case opcode::reserved_211:
+            return script::is_enabled(active_forks,
+                flags::bip_hashcover_rule) ? "checkshrincsverify" :
+                opcode_to_hexadecimal(value);
+        case opcode::reserved_212:
+            return script::is_enabled(active_forks,
+                flags::bip_hashcover_rule) ? "checkshrincsadd" :
+                opcode_to_hexadecimal(value);
         case opcode::reserved_187:
         case opcode::reserved_188:
         case opcode::reserved_189:
@@ -354,9 +366,6 @@ std::string opcode_to_mnemonic(opcode value, uint32_t active_forks) NOEXCEPT
         case opcode::reserved_207:
         case opcode::reserved_208:
         case opcode::reserved_209:
-        case opcode::reserved_210:
-        case opcode::reserved_211:
-        case opcode::reserved_212:
         case opcode::reserved_213:
         case opcode::reserved_214:
         case opcode::reserved_215:
@@ -626,9 +635,9 @@ bool opcode_from_mnemonic(opcode& out_code,
     RETURN_IF_OPCODE("reserved_207", reserved_207);
     RETURN_IF_OPCODE("reserved_208", reserved_208);
     RETURN_IF_OPCODE("reserved_209", reserved_209);
-    RETURN_IF_OPCODE("reserved_210", reserved_210);
-    RETURN_IF_OPCODE("reserved_211", reserved_211);
-    RETURN_IF_OPCODE("reserved_212", reserved_212);
+    RETURN_IF_OPCODE_OR_ALIAS("checkshrincs", "reserved_210", checkshrincs);
+    RETURN_IF_OPCODE_OR_ALIAS("checkshrincsverify", "reserved_211", checkshrincsverify);
+    RETURN_IF_OPCODE_OR_ALIAS("checkshrincsadd", "reserved_212", checkshrincsadd);
     RETURN_IF_OPCODE("reserved_213", reserved_213);
     RETURN_IF_OPCODE("reserved_214", reserved_214);
     RETURN_IF_OPCODE("reserved_215", reserved_215);

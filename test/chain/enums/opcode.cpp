@@ -582,6 +582,47 @@ BC_AUTO_TEST_CASE(opcode__opcode_from_mnemonic__checksigadd__reserved_186_or_che
     BC_REQUIRE(out_code == opcode::reserved_186);
 }
 
+// reserved_210/checkshrincs, reserved_211/checkshrincsverify, reserved_212/checkshrincsadd
+static_assert(opcode::checkshrincs == opcode::reserved_210, "checkshrincs drift");
+static_assert(opcode::checkshrincsverify == opcode::reserved_211, "checkshrincsverify drift");
+static_assert(opcode::checkshrincsadd == opcode::reserved_212, "checkshrincsadd drift");
+
+BC_AUTO_TEST_CASE(opcode__opcode_from_mnemonic__reserved_210_to_212__expected)
+{
+    opcode out_code;
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "reserved_210"));
+    BC_REQUIRE(out_code == opcode::reserved_210);
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "reserved_211"));
+    BC_REQUIRE(out_code == opcode::reserved_211);
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "reserved_212"));
+    BC_REQUIRE(out_code == opcode::reserved_212);
+}
+
+BC_AUTO_TEST_CASE(opcode__opcode_from_mnemonic__checkshrincs_codes__expected)
+{
+    opcode out_code;
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "checkshrincs"));
+    BC_REQUIRE(out_code == opcode::checkshrincs);
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "checkshrincsverify"));
+    BC_REQUIRE(out_code == opcode::checkshrincsverify);
+    BC_REQUIRE(opcode_from_mnemonic(out_code, "checkshrincsadd"));
+    BC_REQUIRE(out_code == opcode::checkshrincsadd);
+}
+
+BC_AUTO_TEST_CASE(opcode__opcode_to_mnemonic__checkshrincs_codes_hashcover__expected)
+{
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_210, flags::bip_hashcover_rule), "checkshrincs");
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_211, flags::bip_hashcover_rule), "checkshrincsverify");
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_212, flags::bip_hashcover_rule), "checkshrincsadd");
+}
+
+BC_AUTO_TEST_CASE(opcode__opcode_to_mnemonic__checkshrincs_codes_no_rules__hex)
+{
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_210, flags::no_rules), "0xd2");
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_211, flags::no_rules), "0xd3");
+    BC_REQUIRE_EQUAL(opcode_to_mnemonic(opcode::reserved_212, flags::no_rules), "0xd4");
+}
+
 // opcode_to_hexadecimal
 // ----------------------------------------------------------------------------
 

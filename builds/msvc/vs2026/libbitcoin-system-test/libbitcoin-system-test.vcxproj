@@ -609,6 +609,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\..\test\chain\script.hpp" />
+    <ClInclude Include="..\..\..\..\test\chain\script_assets.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\aes_gcm.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\ecdh.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\ecdsa.hpp" />

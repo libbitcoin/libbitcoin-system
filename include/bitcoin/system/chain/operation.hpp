@@ -63,6 +63,7 @@ public:
     static constexpr bool is_roller(opcode code) NOEXCEPT;
     static constexpr bool is_counted(opcode code) NOEXCEPT;
     static constexpr bool is_success(opcode code) NOEXCEPT;
+    static constexpr bool is_shrincs(opcode code) NOEXCEPT;
     static constexpr bool is_invalid(opcode code) NOEXCEPT;
     static constexpr bool is_conditional(opcode code) NOEXCEPT;
     static constexpr bool is_reserved(opcode code) NOEXCEPT;
@@ -85,6 +86,7 @@ public:
     inline bool is_roller() const NOEXCEPT;
     inline bool is_counted() const NOEXCEPT;
     inline bool is_success() const NOEXCEPT;
+    inline bool is_shrincs() const NOEXCEPT;
     inline bool is_invalid() const NOEXCEPT;
     inline bool is_conditional() const NOEXCEPT;
     inline bool is_reserved() const NOEXCEPT;

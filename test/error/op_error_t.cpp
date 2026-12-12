@@ -984,4 +984,112 @@ BC_AUTO_TEST_CASE(op_error_t__code__op_check_sig_multiplex4__true_expected_messa
     BC_REQUIRE_EQUAL(ec.message(), "op_check_sig_multiplex4");
 }
 
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs1__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs1;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs1");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs2__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs2;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs2");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_verify1__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_verify1;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_verify1");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_verify2__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_verify2;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_verify2");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_verify3__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_verify3;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_verify3");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_add1__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_add1;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_add1");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_add2__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_add2;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_add2");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_add3__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_add3;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_add3");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_signature1__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_signature1;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_signature1");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_signature2__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_signature2;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_signature2");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_signature3__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_signature3;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_signature3");
+}
+
+BC_AUTO_TEST_CASE(op_error_t__code__op_check_shrincs_signature4__true_expected_message)
+{
+    constexpr auto value = error::op_check_shrincs_signature4;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "op_check_shrincs_signature4");
+}
+
 BC_AUTO_TEST_SUITE_END()

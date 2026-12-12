@@ -119,6 +119,9 @@ enum flags : uint32_t
     /// Shrincs as bip_csmux signature scheme (soft fork, feature).
     bip_panic_rule = bit_right<uint32_t>(24),
 
+    /// Shrincs signature opcodes in tapscript (soft fork, feature).
+    bip_hashcover_rule = bit_right<uint32_t>(25),
+
     // bitcoind consensus changes, not specified before release.
     // ------------------------------------------------------------------------
 
@@ -225,6 +228,11 @@ enum flags : uint32_t
         flags::bip_csmux_rule |
         flags::bip_panic_rule,
 
+    /// Rules required by shrincs signature opcodes in tapscript.
+    hashcover_rules =
+        flags::bip342_rule |
+        flags::bip_hashcover_rule,
+
     /// Soft fork rules evaluated by header acceptance.
     header_rules =
         flags::bip54_timewarp_rule |
@@ -256,7 +264,8 @@ enum flags : uint32_t
         flags::bip342_rule |
         flags::bip360_rule |
         flags::bip_csmux_rule |
-        flags::bip_panic_rule,
+        flags::bip_panic_rule |
+        flags::bip_hashcover_rule,
 
     /// Soft fork rules evaluated by block confirmation.
     confirm_rules =
