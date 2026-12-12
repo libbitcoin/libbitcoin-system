@@ -265,6 +265,171 @@ sign(stateless_t& out, const secret_t& secret, const public_t& key,
     return true;
 }
 
+// Stateful.
+// ----------------------------------------------------------------------------
+// Unbalanced leaves are right children of spine, then its bottom left child.
+
+TEMPLATE
+constexpr bool CLASS::
+is_tree(shape tree, uint8_t depth) NOEXCEPT
+{
+    return !is_zero(depth) && (tree == shape::unbalanced ||
+        (tree == shape::balanced && depth <= P::index_bits));
+}
+
+TEMPLATE
+typename CLASS::leaf_chains_t CLASS::
+stateful_secrets(const seed_t& seed, const hash_t& secret, uint8_t height,
+    uint64_t index, shape tree, uint8_t depth) NOEXCEPT
+{
+    constexpr auto type = kind::stateful_secret;
+    const auto structure = from_big_endian(
+        data_array<sizeof(uint32_t)>{ to_value(tree), depth });
+
+    leaf_chains_t out{};
+    auto& to = array_cast<hash_t, P::digits>(out);
+
+    for (uint32_t at{}; at < P::digits; ++at)
+        to[at] = step(seed, to_address(height, index, type, structure, at),
+            secret);
+
+    return out;
+}
+
+TEMPLATE
+typename CLASS::hash_t CLASS::
+stateful_node(const seed_t& seed, const hash_t& secret, uint8_t height,
+    uint64_t index, shape tree, uint8_t depth) NOEXCEPT
+{
+    const auto spine = tree == shape::unbalanced && index == 1_u64;
+    if (spine || P::spine - height == depth)
+    {
+        constexpr constant_sum_t start{};
+        const auto secrets = stateful_secrets(seed, secret, height, index,
+            tree, depth);
+
+        return chains_key<P::digits>(seed, secrets, start, height, index,
+            kind::stateful_chain, kind::stateful_chains, {});
+    }
+
+    const auto below = sub1(height);
+    const auto left = shift_left(index);
+    return node(seed, to_address(height, index, kind::stateful_tree),
+        stateful_node(seed, secret, below, left, tree, depth),
+        stateful_node(seed, secret, below, add1(left), tree, depth));
+}
+
+TEMPLATE
+typename CLASS::public_t CLASS::
+to_public(const secret_t& secret, shape tree, uint8_t depth) NOEXCEPT
+{
+    if (!is_tree(tree, depth))
+        return to_public(secret);
+
+    constexpr auto size = P::hash_size;
+    constexpr auto top = narrow_cast<uint8_t>(P::spine);
+    const auto& hidden = array_cast<uint8_t, size>(secret);
+    const auto& open = array_cast<uint8_t, size, public_offset>(secret);
+    const auto seed = to_seed(open);
+    return to_public(secret, stateful_node(seed, hidden, top, {}, tree,
+        depth));
+}
+
+// Randomizer is keyed by secret prefix padded with ones (deterministic).
+TEMPLATE
+bool CLASS::
+sign(data_chunk& out, const secret_t& secret, const public_t& key,
+    shape tree, uint8_t depth, uint64_t count, const data_slice& message,
+    const data_slice& context) NOEXCEPT
+{
+    if (context.size() > maximum<uint8_t> || !is_tree(tree, depth))
+        return false;
+
+    size_t below{ depth };
+    uint64_t index{ count };
+
+    if (tree == shape::unbalanced)
+    {
+        if (count > depth)
+            return false;
+
+        const auto spine = count < depth;
+        index = to_int<uint64_t>(spine);
+        if (spine)
+            below = add1(possible_narrow_cast<size_t>(count));
+    }
+    else if (depth < P::index_bits && count >= power2<uint64_t>(depth))
+    {
+        return false;
+    }
+
+    constexpr auto size = P::hash_size;
+    const auto& hidden = array_cast<uint8_t, size>(secret);
+    const auto& prefix = array_cast<uint8_t, size, randomizer_offset>(secret);
+    const auto& open = array_cast<uint8_t, size>(key);
+    const auto& stateless = array_cast<uint8_t, size, stateless_offset>(key);
+    const auto height = narrow_cast<uint8_t>(P::spine - below);
+    const auto context_size = narrow_cast<uint8_t>(context.size());
+
+    // Public seed of key must be that of secret.
+    if (open != array_cast<uint8_t, size, public_offset>(secret))
+        return false;
+
+    sha256::block_t padded{};
+    padded.fill(bit_all<uint8_t>);
+    array_cast<uint8_t, size>(padded) = prefix;
+
+    hmac<sha256> hasher{ padded };
+    hasher.write(open);
+    hasher.write(data_array<one>{ height });
+    hasher.write(to_big_endian(index));
+    hasher.write(data_array<two>{ 0x00, context_size });
+    hasher.write(context);
+    hasher.write(stateless);
+    hasher.write(message);
+    const auto code = hasher.flush();
+    const auto& randomizer = array_cast<uint8_t, size>(code);
+
+    const auto seed = to_seed(open);
+    const auto digest = stateful_digest(randomizer, key, height, index,
+        message, context);
+
+    uint16_t counter{};
+    constant_sum_t digits{};
+    while (!to_constant_sum(digits, seed, digest, height, index, counter))
+        if (is_zero(++counter))
+            return false;
+
+    auto chains = stateful_secrets(seed, hidden, height, index, tree, depth);
+    auto& to = array_cast<hash_t, P::digits>(chains);
+
+    for (uint32_t at{}; at < P::digits; ++at)
+        for (uint32_t hop{}; hop < digits[at]; ++hop)
+            to[at] = step(seed, to_address(height, index,
+                kind::stateful_chain, {}, at, hop), to[at]);
+
+    const auto position = to_big_endian(index);
+    const auto index_size = to_ceilinged_bytes(lesser(below, P::index_bits));
+
+    out.clear();
+    out.reserve(signature_size(height));
+    out.push_back(height);
+    extend(out, randomizer);
+    out.insert(out.end(), std::prev(position.end(), index_size),
+        position.end());
+    extend(out, to_big_endian(counter));
+    extend(out, chains);
+
+    for (size_t level{}; level < below; ++level)
+    {
+        const auto sibling = bit_xor(shift_right(index, level), 1_u64);
+        const auto above = narrow_cast<uint8_t>(height + level);
+        extend(out, stateful_node(seed, hidden, above, sibling, tree, depth));
+    }
+
+    return true;
+}
+
 BC_POP_WARNING()
 
 } // namespace shrincs

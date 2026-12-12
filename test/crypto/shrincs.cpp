@@ -311,4 +311,137 @@ BC_AUTO_TEST_CASE(shrincs__sign__key_of_other_secret__false)
     BC_REQUIRE(!shrincs128::sign(signature, sign_secret, keygen_public, {}));
 }
 
+// to_public (stateful)
+
+using shape = shrincs128::shape;
+
+// Secret of unbalanced depth 255 vectors (5, 6).
+constexpr auto spine_secret = base16_array("da5224d25101b32ec768fe5d206ec439c1fd6eedad5b4f07ead77a8a36b1158b18c9d2e2458f0582e6c6b00c8730d32e");
+
+BC_AUTO_TEST_CASE(shrincs__to_public__balanced_depth_five__expected)
+{
+    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::balanced, 5), keygen_public);
+}
+
+BC_AUTO_TEST_CASE(shrincs__to_public__unbalanced_depth_six__expected)
+{
+    BC_REQUIRE_EQUAL(shrincs128::to_public(sign_secret, shape::unbalanced, 6), shrincs128_vectors.at(0).key);
+}
+
+BC_AUTO_TEST_CASE(shrincs__to_public__unbalanced_depth_255__expected)
+{
+    BC_REQUIRE_EQUAL(shrincs128::to_public(spine_secret, shape::unbalanced, 255), shrincs128_vectors.at(4).key);
+}
+
+BC_AUTO_TEST_CASE(shrincs__to_public__zero_depth__zero_stateful_root)
+{
+    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::unbalanced, 0), shrincs128::to_public(keygen_secret));
+    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::balanced, 0), shrincs128::to_public(keygen_secret));
+}
+
+BC_AUTO_TEST_CASE(shrincs__to_public__balanced_above_index_bits__zero_stateful_root)
+{
+    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::balanced, 65), shrincs128::to_public(keygen_secret));
+}
+
+// sign (stateful)
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_first_leaf_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(0);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, sign_secret, vector.key, shape::unbalanced, 6, 0, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_third_leaf_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(1);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, sign_secret, vector.key, shape::unbalanced, 6, 2, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__balanced_leaf_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(2);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, keygen_secret, vector.key, shape::balanced, 5, 22, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_leaf_beyond_index_bits_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(4);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, spine_secret, vector.key, shape::unbalanced, 255, 64, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_deepest_spine_leaf_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(5);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, spine_secret, vector.key, shape::unbalanced, 255, 254, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_context_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(6);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, sign_secret, vector.key, shape::unbalanced, 6, 1, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_maximum_context_vector__expected)
+{
+    const auto& vector = shrincs128_vectors.at(8);
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, sign_secret, vector.key, shape::unbalanced, 6, 3, vector.message, vector.context));
+    BC_REQUIRE_EQUAL(signature, vector.signature);
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_last_leaf__verified)
+{
+    const auto& key = shrincs128_vectors.at(0).key;
+    const auto message = base16_chunk("0102030405");
+    data_chunk signature{};
+    BC_REQUIRE(shrincs128::sign(signature, sign_secret, key, shape::unbalanced, 6, 6, message));
+    BC_REQUIRE_EQUAL(signature.front(), 249u);
+    BC_REQUIRE(shrincs128::verify(key, signature, message));
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__unbalanced_spent__false)
+{
+    data_chunk signature{};
+    BC_REQUIRE(!shrincs128::sign(signature, sign_secret, shrincs128_vectors.at(0).key, shape::unbalanced, 6, 7, {}));
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__balanced_spent__false)
+{
+    data_chunk signature{};
+    BC_REQUIRE(!shrincs128::sign(signature, keygen_secret, keygen_public, shape::balanced, 5, 32, {}));
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__invalid_tree__false)
+{
+    data_chunk signature{};
+    BC_REQUIRE(!shrincs128::sign(signature, keygen_secret, keygen_public, shape::balanced, 0, 0, {}));
+    BC_REQUIRE(!shrincs128::sign(signature, keygen_secret, keygen_public, shape::balanced, 65, 0, {}));
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__stateful_oversized_context__false)
+{
+    const data_chunk context(256, 0x00);
+    data_chunk signature{};
+    BC_REQUIRE(!shrincs128::sign(signature, keygen_secret, keygen_public, shape::balanced, 5, 0, {}, context));
+}
+
+BC_AUTO_TEST_CASE(shrincs__sign__stateful_key_of_other_secret__false)
+{
+    data_chunk signature{};
+    BC_REQUIRE(!shrincs128::sign(signature, sign_secret, keygen_public, shape::balanced, 5, 0, {}));
+}
+
 BC_AUTO_TEST_SUITE_END()

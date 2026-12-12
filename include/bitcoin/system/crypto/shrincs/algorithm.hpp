@@ -34,7 +34,7 @@ namespace libbitcoin {
 namespace system {
 namespace shrincs {
 
-/// SHRINCS signature verification, stateful and stateless, stateless signing.
+/// SHRINCS signature verification and signing, stateful and stateless.
 template <typename Parameters,
     if_same<typename Parameters::T, shrincs::shrincsp_t> = true>
 class algorithm
@@ -49,6 +49,13 @@ public:
     using public_t = data_array<P::public_size>;
     using secret_t = data_array<P::secret_size>;
     using stateless_t = data_array<P::stateless_size>;
+
+    /// Stateful tree shape.
+    enum class shape : uint8_t
+    {
+        unbalanced = 0,
+        balanced = 1
+    };
 
     /// Signature sizes, stateful varying with leaf depth.
     static constexpr auto stateless_size = P::stateless_size;
@@ -75,10 +82,20 @@ public:
     static public_t to_public(const secret_t& secret,
         const hash_t& stateful_root={}) NOEXCEPT;
 
+    /// Public key of secret and stateful tree, zero stateful root if invalid.
+    static public_t to_public(const secret_t& secret, shape tree,
+        uint8_t depth) NOEXCEPT;
+
     /// Stateless signature, false if context oversized or key not of secret.
     static bool sign(stateless_t& out, const secret_t& secret,
         const public_t& key, const data_slice& message,
         const data_slice& context={}) NOEXCEPT;
+
+    /// Stateful signature at leaf of count of prior stateful signatures,
+    /// false if context oversized, key not of secret, tree invalid or spent.
+    static bool sign(data_chunk& out, const secret_t& secret,
+        const public_t& key, shape tree, uint8_t depth, uint64_t count,
+        const data_slice& message, const data_slice& context={}) NOEXCEPT;
 
 protected:
     /// Types.
@@ -108,6 +125,9 @@ protected:
     using layer_t       = data_array<P::layer_size>;
     using hypertree_t   = data_array<P::hypertree_size>;
 
+    /// Stateful signature parts.
+    using leaf_chains_t = hashes_t<P::digits>;
+
     /// Address types.
     enum class kind : uint8_t
     {
@@ -121,6 +141,7 @@ protected:
         stateful_chain = 16,
         stateful_chains = 17,
         stateful_tree = 18,
+        stateful_secret = 21,
         stateful_grind = 22
     };
 
@@ -262,6 +283,18 @@ protected:
     /// Forest signature over digest.
     static forest_t forest_sign(const seed_t& seed, const hash_t& secret,
         const digest_t& digest, uint64_t tree, uint32_t leaf) NOEXCEPT;
+
+    /// True if depth is valid for tree shape.
+    static constexpr bool is_tree(shape tree, uint8_t depth) NOEXCEPT;
+
+    /// Secret start of each chain of stateful leaf.
+    static leaf_chains_t stateful_secrets(const seed_t& seed,
+        const hash_t& secret, uint8_t height, uint64_t index, shape tree,
+        uint8_t depth) NOEXCEPT;
+
+    /// Node of stateful tree, its public key if leaf.
+    static hash_t stateful_node(const seed_t& seed, const hash_t& secret,
+        uint8_t height, uint64_t index, shape tree, uint8_t depth) NOEXCEPT;
 
 private:
     static_assert(P::layers <= maximum<uint8_t>);
