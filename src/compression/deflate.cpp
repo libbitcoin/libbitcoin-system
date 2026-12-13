@@ -148,7 +148,7 @@ static size_t index_of(const std::array<uint16_t, Size>& bases,
 }
 
 // Codes are written most significant bit first (rfc1951 3.1.1).
-static uint16_t reverse_code(uint16_t code, size_t length) NOEXCEPT
+static constexpr uint16_t reverse_code(uint16_t code, size_t length) NOEXCEPT
 {
     uint16_t out{};
     for (size_t bit{}; bit < length; ++bit)
@@ -162,7 +162,7 @@ static uint16_t reverse_code(uint16_t code, size_t length) NOEXCEPT
 
 // Canonical codes from lengths (rfc1951 3.2.2).
 template <size_t Size>
-static void assign_codes(code_tree<Size>& out) NOEXCEPT
+static constexpr void assign_codes(code_tree<Size>& out) NOEXCEPT
 {
     std::array<size_t, add1(maximum_bits)> count{};
     for (const auto length: out.lengths)
@@ -277,7 +277,7 @@ static void build_tree(code_tree<Size>& out, const frequencies<Size>& counts,
 // Fixed Huffman codes (rfc1951 3.2.6).
 static const literal_tree& fixed_literals() NOEXCEPT
 {
-    static const auto code = []() NOEXCEPT
+    static constexpr auto code = []() NOEXCEPT
     {
         size_t start{};
         literal_tree out{};
@@ -299,7 +299,7 @@ static const literal_tree& fixed_literals() NOEXCEPT
 
 static const distance_tree& fixed_distances() NOEXCEPT
 {
-    static const auto code = []() NOEXCEPT
+    static constexpr auto code = []() NOEXCEPT
     {
         distance_tree out{};
         out.lengths.fill(fixed_distance_length);
