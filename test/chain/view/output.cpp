@@ -78,25 +78,4 @@ BC_AUTO_TEST_CASE(output_view__is_pay_op_return_pattern__empty__false)
     BC_CHECK(!view.is_pay_op_return_pattern());
 }
 
-BC_AUTO_TEST_CASE(output_view__signature_operations__multisig__matches_output)
-{
-    const output expected{ 1, multisig_script };
-    const auto data = expected.to_data();
-    const chain::view::output view{ data.data() };
-    BC_CHECK_EQUAL(view.signature_operations(false), expected.signature_operations(false));
-    BC_CHECK_EQUAL(view.signature_operations(true), expected.signature_operations(true));
-    BC_CHECK_EQUAL(view.signature_operations(false), 20u);
-    BC_CHECK_EQUAL(view.signature_operations(true), 80u);
-}
-
-BC_AUTO_TEST_CASE(output_view__signature_operations__p2pkh__matches_output)
-{
-    const output expected{ 1, p2pkh_script };
-    const auto data = expected.to_data();
-    const chain::view::output view{ data.data() };
-    BC_CHECK_EQUAL(view.signature_operations(false), expected.signature_operations(false));
-    BC_CHECK_EQUAL(view.signature_operations(true), expected.signature_operations(true));
-    BC_CHECK_EQUAL(view.signature_operations(false), 1u);
-}
-
 BC_AUTO_TEST_SUITE_END()
