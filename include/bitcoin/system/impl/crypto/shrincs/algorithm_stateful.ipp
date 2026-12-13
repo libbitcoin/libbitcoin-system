@@ -33,19 +33,39 @@ typename CLASS::hash_t CLASS::
 stateful_root(const seed_t& seed, hash_t leaf, const uint8_t* path,
     size_t depth, uint8_t height, uint64_t index) NOEXCEPT
 {
-    constexpr auto type = kind::stateful_tree;
+    constexpr auto size = P::hash_size;
+    constexpr auto index_offset = sizeof(height);
+    constexpr auto left_offset = array_count<address_t>;
+    constexpr auto right_offset = left_offset + size;
+    data_array<node_size> bytes{};
+    auto& above = bytes.front();
+    auto& parent = array_cast<uint8_t, sizeof(index), index_offset>(bytes);
+    auto& left = array_cast<uint8_t, size, left_offset>(bytes);
+    auto& right = array_cast<uint8_t, size, right_offset>(bytes);
+    array_cast<uint8_t, left_offset>(bytes) =
+        to_address(height, index, kind::stateful_tree);
 
     for (size_t level{}; level < depth; ++level)
     {
         const auto child = shift_right(index, level);
-        const auto next = std::next(path, level * P::hash_size);
-        const auto& sibling = unsafe_array_cast<uint8_t, P::hash_size>(next);
-        const auto above = narrow_cast<uint8_t>(height + add1(level));
-        const auto parent = to_address(above, shift_right(child), type);
+        const auto next = std::next(path, level * size);
+        const auto& sibling = unsafe_array_cast<uint8_t, size>(next);
+        above = narrow_cast<uint8_t>(height + add1(level));
+        parent = to_big_endian(shift_right(child));
 
-        leaf = is_odd(child) ?
-            node(seed, parent, sibling, leaf) :
-            node(seed, parent, leaf, sibling);
+        if (is_odd(child))
+        {
+            left = sibling;
+            right = leaf;
+        }
+        else
+        {
+            left = leaf;
+            right = sibling;
+        }
+
+        const auto digest = sha256::hash(seed, bytes);
+        leaf = array_cast<uint8_t, size>(digest);
     }
 
     return leaf;
