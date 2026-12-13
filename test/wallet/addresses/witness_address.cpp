@@ -61,6 +61,11 @@ BC_AUTO_TEST_CASE(witness_address__string_construct__invalid_version0__invalid)
     BC_REQUIRE(!witness_address("split1checkupstagehandshakeupstreamerranterredcaperred2y9e3w"));
 }
 
+BC_AUTO_TEST_CASE(witness_address__string_construct__five_pad_bits__invalid)
+{
+    BC_REQUIRE(!witness_address("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kqkhhp9x"));
+}
+
 BC_AUTO_TEST_CASE(witness_address__string_construct__invalid_version0_lax__invalid)
 {
     BC_REQUIRE(!witness_address("split1checkupstagehandshakeupstreamerranterredcaperred2y9e3w", false));

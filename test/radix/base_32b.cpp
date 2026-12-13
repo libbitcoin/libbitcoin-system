@@ -235,4 +235,12 @@ BC_AUTO_TEST_CASE(base_32b__base32b_pack__vector5__expected)
     BC_REQUIRE_EQUAL(base32b_pack(unpacked), expected);
 }
 
+BC_AUTO_TEST_CASE(base_32b__base32b_pack__five_pad_bits__empty)
+{
+    // [11111][11111][00000]=>
+    // [11111111][1100000p]
+    const base32b_chunk unpacked{ 0x1f, 0x1f, 0x00 };
+    BC_REQUIRE(base32b_pack(unpacked).empty());
+}
+
 BC_AUTO_TEST_SUITE_END()
