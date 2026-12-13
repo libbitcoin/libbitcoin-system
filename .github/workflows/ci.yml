@@ -131,7 +131,8 @@ jobs:
               fi
             fi
 
-            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "sha-${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+
             echo "libbitcoin-${REPO} ${REF} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
@@ -274,7 +275,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
-          ref: ${{ needs.resolve.outputs.system }}
+          ref: ${{ needs.resolve.outputs.sha-system }}
           repository: ${{ github.repository }}
 
 
@@ -462,7 +463,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
-          ref: ${{ needs.resolve.outputs.system }}
+          ref: ${{ needs.resolve.outputs.sha-system }}
           repository: ${{ github.repository }}
 
 
@@ -643,7 +644,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
-          ref: ${{ needs.resolve.outputs.system }}
+          ref: ${{ needs.resolve.outputs.sha-system }}
           repository: ${{ github.repository }}
 
 
@@ -825,7 +826,7 @@ jobs:
         with:
           fetch-depth: 1
           path: 'libbitcoin-system'
-          ref: ${{ needs.resolve.outputs.system }}
+          ref: ${{ needs.resolve.outputs.sha-system }}
           repository: ${{ github.repository }}
 
       - name: Register warning matcher
