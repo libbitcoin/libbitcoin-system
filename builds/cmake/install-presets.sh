@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 ###############################################################################
 #  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
 #
@@ -66,6 +66,11 @@
 #
 # All unrecognized options provided shall be passed as configuration
 # options for all dependencies.
+
+if [ -z "${BASH_VERSION}" ]; then
+    echo "FATAL ERROR: This script requires bash." >&2
+    exit 1
+fi
 
 OPTS_ENABLE="set -eo pipefail"
 OPTS_DISABLE="set +e"
