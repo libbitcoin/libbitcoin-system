@@ -1634,12 +1634,18 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_combined_tree_opcode_leaf_flag_lea
 static transaction_accessor asset_tx(const script_asset& asset) NOEXCEPT
 {
     data_chunk tx{};
-    data_chunk prevout{};
     decode_base16(tx, asset.transaction);
-    decode_base16(prevout, asset.prevout);
     const transaction_accessor out{ tx, true };
-    if (out.is_valid())
-        out.inputs_ptr()->front()->prevout = to_shared<output>(prevout);
+    if (!out.is_valid() || out.inputs_ptr()->size() != asset.prevouts.size())
+        return {};
+
+    auto input = out.inputs_ptr()->begin();
+    for (const auto& prevout: asset.prevouts)
+    {
+        data_chunk bytes{};
+        decode_base16(bytes, prevout);
+        (*input++)->prevout = to_shared<output>(bytes);
+    }
 
     return out;
 }
@@ -1650,7 +1656,7 @@ BC_AUTO_TEST_CASE(script__connect__valid_script_assets__success)
     {
         const auto tx = asset_tx(asset);
         BC_REQUIRE_MESSAGE(tx.is_valid(), asset.description);
-        BC_CHECK_MESSAGE(tx.connect({ asset.rules }, 0) == error::script_success, asset.description);
+        BC_CHECK_MESSAGE(tx.connect({ asset.rules }, asset.index) == error::script_success, asset.description);
     }
 }
 
@@ -1660,7 +1666,7 @@ BC_AUTO_TEST_CASE(script__connect__invalid_script_assets__failure)
     {
         const auto tx = asset_tx(asset);
         BC_REQUIRE_MESSAGE(tx.is_valid(), asset.description);
-        BC_CHECK_MESSAGE(tx.connect({ asset.rules }, 0) != error::script_success, asset.description);
+        BC_CHECK_MESSAGE(tx.connect({ asset.rules }, asset.index) != error::script_success, asset.description);
     }
 }
 
