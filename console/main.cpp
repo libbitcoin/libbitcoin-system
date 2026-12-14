@@ -70,7 +70,9 @@ int main(int argc, char* argv[])
     const auto position = (bx || first == "bs") ? 2 : 1;
     const std::string option{ argc > position ? argv[position] : "" };
     const auto latest = (option == "--latest");
-    const auto name = build_name(bx ? "bx" : "bs", tags);
+
+    // bx releases are not built for build tags.
+    const auto name = bx ? build_name("bx", {}) : build_name("bs", tags);
     if (name.empty() || argc > (position + 1) ||
         (!latest && option.starts_with("-")))
     {
