@@ -386,9 +386,8 @@ jobs:
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-linux-x86_64.tar.gz
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-checksums.txt
-          grep -F coveralls-linux-x86_64.tar.gz coveralls-checksums.txt | sha256sum -c
+          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/download/v0.6.22/coveralls-linux-x86_64.tar.gz
+          echo "cd042b63bcb2c03fd0fd3372c040507331f5013a997828071e2ab7f9584fc7d6  coveralls-linux-x86_64.tar.gz" | sha256sum -c
           tar -xzf coveralls-linux-x86_64.tar.gz
           ./coveralls report --format lcov coverage.info
 
@@ -561,9 +560,8 @@ jobs:
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-linux-x86_64.tar.gz
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-checksums.txt
-          grep -F coveralls-linux-x86_64.tar.gz coveralls-checksums.txt | sha256sum -c
+          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/download/v0.6.22/coveralls-linux-x86_64.tar.gz
+          echo "cd042b63bcb2c03fd0fd3372c040507331f5013a997828071e2ab7f9584fc7d6  coveralls-linux-x86_64.tar.gz" | sha256sum -c
           tar -xzf coveralls-linux-x86_64.tar.gz
           ./coveralls report --format lcov coverage.info
 
@@ -737,9 +735,8 @@ jobs:
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-linux-x86_64.tar.gz
-          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/latest/download/coveralls-checksums.txt
-          grep -F coveralls-linux-x86_64.tar.gz coveralls-checksums.txt | sha256sum -c
+          curl -sLO https://github.com/coverallsapp/coverage-reporter/releases/download/v0.6.22/coveralls-linux-x86_64.tar.gz
+          echo "cd042b63bcb2c03fd0fd3372c040507331f5013a997828071e2ab7f9584fc7d6  coveralls-linux-x86_64.tar.gz" | sha256sum -c
           tar -xzf coveralls-linux-x86_64.tar.gz
           ./coveralls report --format lcov coverage.info
 
