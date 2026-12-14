@@ -18,6 +18,7 @@
  */
 #include <bitcoin/system/wallet/psbt/transaction.hpp>
 
+#include <set>
 #include <bitcoin/system/chain/chain.hpp>
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/data/data.hpp>
@@ -52,14 +53,10 @@ const uint32_t transaction::version_0 = 0;
 const uint32_t transaction::version_2 = 2;
 
 // The full key of each pair must be unique within the map.
-static bool is_duplicate(std::vector<data_chunk>& keys,
+static bool is_duplicate(std::set<data_chunk>& keys,
     const data_chunk& key) NOEXCEPT
 {
-    if (std::find(keys.cbegin(), keys.cend(), key) != keys.cend())
-        return true;
-
-    keys.push_back(key);
-    return false;
+    return !keys.insert(key).second;
 }
 
 static bool to_uint32(uint32_t& out, const data_chunk& value) NOEXCEPT
@@ -224,12 +221,12 @@ bool transaction::parse(reader& source) NOEXCEPT
 bool transaction::parse_global(reader& source, size_t& input_count,
     size_t& output_count) NOEXCEPT
 {
-    std::vector<data_chunk> keys{};
     entry entry{};
     bool has_tx{};
     bool has_tx_version{};
     bool has_input_count{};
     bool has_output_count{};
+    std::set<data_chunk> keys{};
 
     while (entry.from_data(source))
     {
