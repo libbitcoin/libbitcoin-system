@@ -192,8 +192,13 @@ constexpr bool is_multiple_sigop(opcode code) NOEXCEPT
 // static
 size_t script::signature_operations(reader& source, bool accurate) NOEXCEPT
 {
+    // Stream errors reset by set_position so trap here.
+    if (!source)
+        return zero;
+
     size_t total{};
     auto last = opcode::push_negative_1;
+    const auto start = source.get_read_position();
 
     while (!source.is_exhausted())
     {
@@ -212,6 +217,7 @@ size_t script::signature_operations(reader& source, bool accurate) NOEXCEPT
         last = code;
     }
 
+    source.set_position(start);
     return total;
 }
 

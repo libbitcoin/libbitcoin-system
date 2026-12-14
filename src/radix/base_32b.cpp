@@ -125,11 +125,13 @@ data_chunk base32b_pack(const base32b_chunk& unpacked) NOEXCEPT
     // then packed this always results in either no pad bits or full element of
     // zeros that is padding, apparent from number of used bits being unchanged.
     // Remainder indicates padding.
-    if (!is_zero((unpacked.size() * 5) % 8))
+    const auto padding = (unpacked.size() * 5) % 8;
+    if (!is_zero(padding))
     {
-        // If pad byte is non-zero, unpacking was not base32b_unpack,
-        // so return failure where condition is detectable.
-        packed.resize(packed.back() == 0x00 ? sub1(packed.size()) : 0);
+        // If pad byte is non-zero or padding exceeds four bits [bip173],
+        // unpacking was not base32b_unpack, so return failure.
+        const auto valid = padding < 5 && packed.back() == 0x00;
+        packed.resize(valid ? sub1(packed.size()) : 0);
     }
 
     return packed;

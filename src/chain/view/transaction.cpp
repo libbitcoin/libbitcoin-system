@@ -587,6 +587,7 @@ size_t transaction::signature_operations(bool bip16,
         source.set_limit(size);
         const auto sigops = script::signature_operations(source, false);
         source.set_limit();
+        source.skip_bytes(size);
         total = ceilinged_add(total, sigops * factor);
     }
 

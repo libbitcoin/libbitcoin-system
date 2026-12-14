@@ -18,7 +18,6 @@
  */
 #include <bitcoin/system/chain/view/output.hpp>
 
-#include <bitcoin/system/chain/enums/magic_numbers.hpp>
 #include <bitcoin/system/chain/enums/opcode.hpp>
 #include <bitcoin/system/chain/script.hpp>
 #include <bitcoin/system/data/data.hpp>
@@ -122,14 +121,6 @@ bool output::is_pay_op_return_pattern() const NOEXCEPT
 {
     BC_ASSERT(is_valid());
     return !is_zero(size_) && (*script_ == to_value(opcode::op_return));
-}
-
-size_t output::signature_operations(bool bip141) const NOEXCEPT
-{
-    const auto factor = bip141 ? heavy_sigops_factor : one;
-    stream::in::fast istream{ script_data() };
-    read::bytes::fast source{ istream };
-    return chain::script::signature_operations(source, false) * factor;
 }
 
 } // namespace view

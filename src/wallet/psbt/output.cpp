@@ -18,6 +18,7 @@
  */
 #include <bitcoin/system/wallet/psbt/output.hpp>
 
+#include <set>
 #include <bitcoin/system/chain/chain.hpp>
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/data/data.hpp>
@@ -38,21 +39,17 @@ BC_PUSH_WARNING(SMART_PTR_NOT_NEEDED)
 BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
 
 // The full key of each pair must be unique within the map.
-static bool is_duplicate(std::vector<data_chunk>& keys,
+static bool is_duplicate(std::set<data_chunk>& keys,
     const data_chunk& key) NOEXCEPT
 {
-    if (std::find(keys.cbegin(), keys.cend(), key) != keys.cend())
-        return true;
-
-    keys.push_back(key);
-    return false;
+    return !keys.insert(key).second;
 }
 
 bool output::from_data(reader& source, uint32_t version) NOEXCEPT
 {
     const auto version0 = (version == transaction::version_0);
-    std::vector<data_chunk> keys{};
     entry entry{};
+    std::set<data_chunk> keys{};
 
     while (entry.from_data(source))
     {

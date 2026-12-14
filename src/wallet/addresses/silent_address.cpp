@@ -20,6 +20,7 @@
 
 #include <bitcoin/system/crypto/crypto.hpp>
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/unicode/unicode.hpp>
 #include <bitcoin/system/wallet/addresses/silent_payment.hpp>
 #include <bitcoin/system/wallet/addresses/witness_address.hpp>
 
@@ -33,12 +34,17 @@ silent_address::silent_address() NOEXCEPT
 
 silent_address::silent_address(const std::string& address) NOEXCEPT
 {
-    const auto separator = address.rfind('1');
+    if (has_mixed_ascii_case(address))
+        return;
+
+    // Allow all upper case.
+    const auto lowered = ascii_to_lower(address);
+    const auto separator = lowered.rfind('1');
     if (separator == std::string::npos)
         return;
 
-    const auto prefix = address.substr(zero, separator);
-    if (silent_payment::from_address(scan_key_, spend_key_, address, prefix))
+    const auto prefix = lowered.substr(zero, separator);
+    if (silent_payment::from_address(scan_key_, spend_key_, lowered, prefix))
         prefix_ = prefix;
 }
 

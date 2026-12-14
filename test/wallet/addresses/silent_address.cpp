@@ -53,6 +53,19 @@ BC_AUTO_TEST_CASE(silent_address__construct__mainnet__expected_keys)
     BC_REQUIRE_EQUAL(instance.encoded(), SILENT);
 }
 
+BC_AUTO_TEST_CASE(silent_address__construct__upper_case__lower_prefix_and_encoding)
+{
+    const silent_address instance{ ascii_to_upper(SILENT) };
+    BC_REQUIRE(instance);
+    BC_REQUIRE_EQUAL(instance.prefix(), "sp");
+    BC_REQUIRE_EQUAL(instance.encoded(), SILENT);
+}
+
+BC_AUTO_TEST_CASE(silent_address__construct__mixed_case__invalid)
+{
+    BC_REQUIRE(!silent_address{ "SP" + std::string{ SILENT }.substr(2) });
+}
+
 BC_AUTO_TEST_CASE(silent_address__construct__testnet__expected_keys)
 {
     const silent_address instance{ TESTNET_SILENT };

@@ -60,7 +60,6 @@ public:
     /// Methods.
     hash_digest hash() const NOEXCEPT;
     bool is_pay_op_return_pattern() const NOEXCEPT;
-    size_t signature_operations(bool bip141) const NOEXCEPT;
 
 private:
     const uint8_t* data_{};

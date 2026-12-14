@@ -943,6 +943,21 @@ BC_AUTO_TEST_CASE(block_view__compute_filter__bip143__matches_block)
     BC_REQUIRE_EQUAL(actual, expected);
 }
 
+BC_AUTO_TEST_CASE(block_view__signature_operations__truncated_output_push__counts_later_outputs)
+{
+    const script truncated{ data_chunk{ 0x01 }, false };
+    const script checksig{ data_chunk{ 0xac }, false };
+    const operation push{ data_chunk{ 0x01, 0x02 }, false };
+    const inputs ins{ input{ point{}, script{ operations{ push } }, max_input_sequence } };
+    const transaction tx{ 1, ins, outputs{ output{ 0, truncated }, output{ 0, checksig } }, 0 };
+    chain::view::block view{ view_block_data({ tx }), true };
+    const auto& tx_view = view.views().front();
+    BC_REQUIRE_EQUAL(view.populate(no_rules_context, {}), error::block_success);
+    BC_REQUIRE_EQUAL(tx.signature_operations(false, false), 1u);
+    BC_REQUIRE_EQUAL(tx_view.signature_operations(false, false), tx.signature_operations(false, false));
+    BC_REQUIRE_EQUAL(tx_view.signature_operations(false, true), tx.signature_operations(false, true));
+}
+
 BC_AUTO_TEST_CASE(block_view__signature_hash__bip143_p2pk__matches_transaction)
 {
     const context ctx{ bip143_flags, 0, 0, 100, 0, 0, 0 };
