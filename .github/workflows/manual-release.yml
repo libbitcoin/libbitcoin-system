@@ -584,4 +584,4 @@ jobs:
 
             Built from:
             - ${{ github.repository_owner }}/libbitcoin-system [${{ github.event.inputs.tag-system }}](https://github.com/${{ github.repository_owner }}/libbitcoin-system/tree/${{ github.event.inputs.tag-system }})
-            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && 'Signed with .asc file below.' }}
+            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && 'Signed with public_key.asc file below.' }}
