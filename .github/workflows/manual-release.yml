@@ -522,7 +522,9 @@ jobs:
         with:
           if-no-files-found: error
           name: system-${{ github.event.inputs.tag-system }}-release-artifacts
-          path: artifacts/*/*
+          path: |
+            artifacts/*/*
+            artifacts/*.asc
           retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
 
   # ---------------------------------------------------------------------------
