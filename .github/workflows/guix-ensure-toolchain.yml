@@ -1,0 +1,246 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Guix Ensure Toolchain
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "Guix host triplet (e.g. x86_64-linux-gnu)"
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - x86_64-apple-darwin
+          - arm64-apple-darwin
+          - x86_64-pc-windows-msvc
+          - aarch64-pc-windows-msvc
+
+      toolchain:
+        description: "Toolchain name used in the cache key"
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - darwin
+          - windows
+
+      runner:
+        description: "Runner label for builder(s) (note that arch is part of the cache key)"
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+  workflow_call:
+    inputs:
+      host:
+        description: "Guix host triplet (e.g. x86_64-linux-gnu)"
+        type: string
+        required: true
+      toolchain:
+        description: "Toolchain name used in the cache key"
+        type: string
+        required: true
+      runner:
+        description: "Runner label for builder(s) (note that arch is part of the cache key)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ${{ inputs.runner }}
+    outputs:
+      cache-hit: ${{ steps.cache.outputs.cache-hit }}
+    steps:
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          sparse-checkout: |
+            .github/guix
+
+      - name: Restore toolchain cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+
+      - name: Report cache status
+        shell: bash
+        run: |
+          if [[ "${{ steps.cache.outputs.cache-hit }}" == "true" ]]; then
+            echo "Toolchain cache hit — skipping dual export." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Toolchain cache miss — running principle/cross-verify." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    needs: [ probe ]
+
+    if: needs.probe.outputs.cache-hit != 'true'
+
+    runs-on: ${{ inputs.runner }}
+
+    timeout-minutes: 360
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        builder: [ principle, cross-verify ]
+
+    steps:
+      - name: Checkout build defintion
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          sparse-checkout: |
+            .github/actions
+            .github/guix
+
+      - name: Setup Guix
+        uses: ./.definition/.github/actions/setup-guix
+
+      - name: Build toolchain and export closure
+        shell: bash
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          set -euo pipefail
+          GUIX_DIR="$(realpath .definition/.github/guix)"
+          ENVIRONMENT=$(guix time-machine --channels="${GUIX_DIR}/channels.scm" -- \
+            shell --no-grafts --load-path="${GUIX_DIR}" --manifest="${GUIX_DIR}/manifest.scm" -- \
+            printenv GUIX_ENVIRONMENT)
+          INFERIOR=$(find "/var/guix/profiles/per-user/${USER}/inferiors" -type l | head -1)
+
+          mkdir -p guix-cache
+          basename "${INFERIOR}" > guix-cache/inferior-key
+          readlink -f "${INFERIOR}" > guix-cache/inferior
+
+          ENV_REAL="$(readlink -f "${ENVIRONMENT}")"
+          find "${ENV_REAL}" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | \
+            awk '{ print $1 }' > guix-cache/closure.sha256
+
+          sudo guix archive --generate-key
+          cp /etc/guix/signing-key.pub guix-cache/
+          guix archive --export -r "$(cat guix-cache/inferior)" "${ENVIRONMENT}" | \
+            zstd -T0 -12 -o guix-cache/store.nar.zst
+
+          sha256sum guix-cache/store.nar.zst | awk '{ print $1 }' > guix-cache/nar.sha256
+          {
+            echo "builder: ${{ matrix.builder }}"
+            echo "runner: ${{ inputs.runner }}"
+            echo "arch: ${{ runner.arch }}"
+            echo "host: ${{ inputs.host }}"
+            echo "toolchain: ${{ inputs.toolchain }}"
+            echo "closure.sha256: $(cat guix-cache/closure.sha256)"
+            echo "nar.sha256: $(cat guix-cache/nar.sha256)"
+          } | tee guix-cache/toolchain.txt
+          ls -la guix-cache
+
+      - name: Upload export for comparison
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: toolchain-${{ runner.arch }}-${{ inputs.toolchain }}-${{ matrix.builder }}
+          path: guix-cache/
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+          if-no-files-found: error
+
+  compare:
+    needs: [ probe, build ]
+
+    if: needs.probe.outputs.cache-hit != 'true' && needs.build.result == 'success'
+
+    runs-on: ${{ inputs.runner }}
+
+    outputs:
+      matched: ${{ steps.compare.outputs.matched }}
+
+    steps:
+      - name: Download principle export
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: toolchain-${{ runner.arch }}-${{ inputs.toolchain }}-principle
+          path: principle
+
+      - name: Download cross-verify export
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: toolchain-${{ runner.arch }}-${{ inputs.toolchain }}-cross-verify
+          path: cross-verify
+
+      - name: Compare closures
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## Toolchain comparison" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| field | principle | cross-verify | status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+          for f in closure.sha256 nar.sha256; do
+            A=$(cat "principle/${f}")
+            B=$(cat "cross-verify/${f}")
+            if [[ "${A}" == "${B}" ]]; then
+              status="OK"
+            else
+              status="DIFFER"
+            fi
+            echo "| ${f} | \`${A}\` | \`${B}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          # Gate on content closure (NAR bytes may differ when exports are signed per-job)
+          if [[ "$(cat principle/closure.sha256)" != "$(cat cross-verify/closure.sha256)" ]]; then
+            echo "matched=false" >> "$GITHUB_OUTPUT"
+            echo "Toolchain closures differ" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "matched=true" >> "$GITHUB_OUTPUT"
+          echo "Toolchain closures match." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage principle export for cache
+        if: steps.compare.outputs.matched == 'true'
+        shell: bash
+        run: |
+          mkdir -p guix-cache
+          cp -a principle/. guix-cache/
+
+      - name: Checkout definition (for cache key hashFiles)
+        if: steps.compare.outputs.matched == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          sparse-checkout: |
+            .github/guix
+
+      - name: Save toolchain cache
+        if: steps.compare.outputs.matched == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+
+      - name: Fail on difference
+        if: steps.compare.outputs.matched != 'true'
+        shell: bash
+        run: |
+          echo "::error::Toolchain principle/cross-verify mismatch; cache not updated"
+          exit 1

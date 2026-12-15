@@ -1,0 +1,407 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Guix Trusted-Cache Verified Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      basename:
+        description: "Artifact / binary basename (e.g. selector-linux-x64)."
+        required: true
+        type: string
+
+      host:
+        description: "Guix host triplet."
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - x86_64-apple-darwin
+          - arm64-apple-darwin
+          - x86_64-pc-windows-msvc
+          - aarch64-pc-windows-msvc
+
+      toolchain:
+        description: "Toolchain name used for the cache key."
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - darwin
+          - windows
+
+      image-principle:
+        description: "Runner image for principle builder."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+      image-cross-verify:
+        description: "Runner image for cross-verify builder."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+      flags:
+        description: "Compiler flags (e.g. -march=x86-64 -mtune=generic)."
+        required: false
+        type: string
+
+      linkflags:
+        description: "Linker flags."
+        required: false
+        type: string
+
+      options:
+        description: "CMake/configure options (e.g. -Denable-avx2=ON)."
+        required: false
+        type: string
+
+      sdk:
+        description: "SDK kind to fetch. Leave empty if none."
+        required: false
+        type: choice
+        options:
+          - ""
+          - apple
+          - windows
+
+      project:
+        description: "Project name override (default: libbitcoin-system)."
+        required: false
+        type: string
+        default: libbitcoin-system
+
+      program:
+        description: "Program name override (used for selector builds)."
+        required: false
+        type: string
+        default: selector
+
+      deployment-target:
+        description: "macOS deployment target (e.g. 13.3)."
+        required: false
+        type: string
+
+      include-symbols:
+        description: "Whether to retain and upload debug symbols."
+        required: false
+        type: boolean
+        default: false
+
+      ref-system:
+        description: "libbitcoin-system branch, tag, or commit."
+        required: true
+        type: string
+
+  workflow_call:
+    inputs:
+      basename:
+        type: string
+        required: true
+      host:
+        type: string
+        required: true
+      toolchain:
+        type: string
+        required: true
+      image-principle:
+        type: string
+        required: true
+      image-cross-verify:
+        type: string
+        required: true
+      flags:
+        type: string
+        required: false
+      linkflags:
+        type: string
+        required: false
+      options:
+        type: string
+        required: false
+      sdk:
+        type: string
+        required: false
+      project:
+        type: string
+        required: false
+        default: libbitcoin-system
+      program:
+        type: string
+        required: false
+        default: selector
+      deployment-target:
+        type: string
+        required: false
+      include-symbols:
+        type: boolean
+        required: false
+        default: false
+      ref-system:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        builder: [principle, cross-verify]
+    runs-on: ${{ matrix.builder == 'principle' && inputs.image-principle || inputs.image-cross-verify }}
+    timeout-minutes: 360
+    steps:
+      - name: Checkout libbitcoin-system
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: "src/libbitcoin-system"
+          ref: ${{ inputs.ref-system }}
+          repository: ${{ github.repository_owner }}/libbitcoin-system
+
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          ref: ${{ inputs.ref-system }}
+          repository: ${{ github.repository_owner }}/libbitcoin-system
+          sparse-checkout: |
+            .github/actions
+            .github/guix
+
+      - name: Restore toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+          fail-on-cache-miss: true
+
+      - name: Setup Guix
+        uses: ./.definition/.github/actions/setup-guix
+        with:
+          cache: guix-cache
+
+      - name: Restore SDK
+        if: inputs.sdk != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sdk-cache
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: ${{ inputs.skip-ensure-sdk }}
+
+      - name: Unpack SDK
+        if: inputs.sdk != ''
+        shell: bash
+        run: |
+          mkdir -p sdk
+          zstd -dc sdk-cache/sdk.tar.zst | tar -x -C sdk
+          echo "SDK=$(realpath "sdk/$(ls sdk)")" >> "$GITHUB_ENV"
+          cat sdk-cache/sdk.txt
+
+      - name: Build
+        shell: bash
+        env:
+          HOST: ${{ inputs.host }}
+          BASENAME: ${{ inputs.basename }}
+          PROJECT: ${{ inputs.project }}
+          PROGRAM: ${{ inputs.program }}
+          FLAGS: ${{ inputs.flags }}
+          LINKFLAGS: ${{ inputs.linkflags }}
+          OPTIONS: ${{ inputs.options }}
+          DEPLOYMENT_TARGET: ${{ inputs.deployment-target }}
+        run: |
+          bash .definition/.github/guix/guix-build.sh src build ${PROJECT} ${PROGRAM}
+          mkdir candidate
+          cp "build/$(awk 'NR == 1 { print $2 }' build/SHA256SUMS)" candidate/
+          if [[ "${{ inputs.include-symbols }}" == "true" ]]; then
+            mkdir symbols
+            cp "build/$(awk 'NR == 2 { print $2 }' build/SHA256SUMS)" symbols/
+          fi
+
+      - name: Display binary information
+        if: ${{ (runner.arch == 'X64' && inputs.host == 'x86_64-linux-gnu') || (runner.arch == 'ARM64' && inputs.host == 'aarch64-linux-gnu') }}
+        continue-on-error: true
+        shell: bash
+        working-directory: candidate
+        run: |
+          ./${{ inputs.basename }} --version
+          ./${{ inputs.basename }} --hardware
+
+      - name: Display linkage
+        shell: bash
+        working-directory: candidate
+        run: |
+          file *
+          if [[ "${{ inputs.host }}" == *-linux-gnu ]]; then
+            readelf -d * | grep -E 'NEEDED|RPATH|RUNPATH|SONAME' || echo "(none)"
+            readelf -V --wide * | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          fi
+
+      - name: Record build
+        shell: bash
+        run: |
+          mkdir output
+          cp candidate/* output/
+          if [[ "${{ inputs.include-symbols }}" == "true" && -d symbols ]]; then
+            cp symbols/* output/
+          fi
+          {
+            echo "image: ${ImageOS} ${ImageVersion} ${RUNNER_ARCH}"
+            echo "guix: $(grep -o 'commit "[0-9a-f]*"' .definition/.github/guix/channels.scm)"
+            echo "host: ${{ inputs.host }}"
+            if [[ -f sdk-cache/sdk.txt ]]; then cat sdk-cache/sdk.txt; fi
+            echo "include-symbols: ${{ inputs.include-symbols }}"
+          } | tee output/toolchain.txt
+          cd output
+          FILES=$(ls | grep -v -x toolchain.txt)
+          sha256sum ${FILES} | tee SHA256SUMS
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.builder == 'principle' && inputs.basename || format('cv-{0}', inputs.basename) }}
+          path: candidate/*
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+          if-no-files-found: error
+
+      - name: Upload symbols artifact
+        if: inputs.include-symbols == true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.builder == 'principle' && format('symbols-{0}', inputs.basename) || format('cv-symbols-{0}', inputs.basename) }}
+          path: symbols/*
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+          if-no-files-found: warn
+
+      - name: Upload comparison material
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: compare-${{ inputs.basename }}-${{ matrix.builder }}
+          path: |
+            output/SHA256SUMS
+            output/toolchain.txt
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+  compare:
+    needs: [ build ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download comparison material
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: compare-${{ inputs.basename }}-*
+
+      - name: Compare hashes
+        id: compare
+        shell: bash
+        env:
+          BASENAME: ${{ inputs.basename }}
+        run: |
+          A="compare-${BASENAME}-principle"
+          B="compare-${BASENAME}-cross-verify"
+
+          echo "## Comparison for ${BASENAME}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| file | principle | cross-verify | status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ ! -f "${A}/SHA256SUMS" || ! -f "${B}/SHA256SUMS" ]]; then
+            echo "::error::Missing build artifacts for ${BASENAME}"
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+            echo "Missing pair artifacts" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          join -j 2 <(sort -k2 "${A}/SHA256SUMS") <(sort -k2 "${B}/SHA256SUMS") |
+            awk '{
+              status = ($2 == $3) ? "OK" : "DIFFER";
+              printf "| %s | `%s` | `%s` | %s |\n", $1, $2, $3, status
+            }' >> "$GITHUB_STEP_SUMMARY"
+
+          if ! cmp -s "${A}/SHA256SUMS" "${B}/SHA256SUMS"; then
+            echo "differ=true" >> "$GITHUB_OUTPUT"
+            echo "Builds differ for ${BASENAME}" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Builds are identical." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Download binaries for diffoscope
+        if: steps.compare.outputs.differ == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: "{${{ inputs.basename }},cv-${{ inputs.basename }},symbols-${{ inputs.basename }},cv-symbols-${{ inputs.basename }}}"
+          path: diffoscope-inputs
+          merge-multiple: false
+
+      - name: Explain differences
+        if: steps.compare.outputs.differ == 'true'
+        shell: bash
+        env:
+          BASENAME: ${{ inputs.basename }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends diffoscope-minimal binutils
+          mkdir report
+
+          PRINCIPLE="diffoscope-inputs/${BASENAME}"
+          CV="diffoscope-inputs/cv-${BASENAME}"
+          PRINCIPLE_SYM="diffoscope-inputs/symbols-${BASENAME}"
+          CV_SYM="diffoscope-inputs/cv-symbols-${BASENAME}"
+
+
+          # Binary (line 1 of SHA256SUMS)
+          BINARY=$(awk 'NR == 1 { print $2 }' "compare-${BASENAME}-principle/SHA256SUMS")
+          if [[ -n "${BINARY}" && -f "${PRINCIPLE}/${BINARY}" && -f "${CV}/${BINARY}" ]]; then
+            diffoscope --max-report-size 50000000 \
+              --text "report/${BINARY}.txt" --html "report/${BINARY}.html" \
+              "${PRINCIPLE}/${BINARY}" "${CV}/${BINARY}" || true
+          fi
+
+          # Symbols (line 2, when present)
+          SYMBOLS=$(awk 'NR == 2 { print $2 }' "compare-${BASENAME}-principle/SHA256SUMS")
+          if [[ -n "${SYMBOLS}" && -f "${PRINCIPLE_SYM}/${SYMBOLS}" && -f "${CV_SYM}/${SYMBOLS}" ]]; then
+            diffoscope --max-report-size 50000000 \
+              --text "report/${SYMBOLS}.txt" --html "report/${SYMBOLS}.html" \
+              "${PRINCIPLE_SYM}/${SYMBOLS}" "${CV_SYM}/${SYMBOLS}" || true
+          fi
+
+          head -c 30000 report/*.txt || true
+
+      - name: Upload diffoscope report
+        if: steps.compare.outputs.differ == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: diffoscope-${{ inputs.basename }}
+          path: report
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+      - name: Fail on difference or missing
+        if: steps.compare.outputs.differ == 'true' || steps.compare.outputs.missing == 'true'
+        shell: bash
+        run: |
+          echo "::error::Binary comparison failed for ${{ inputs.basename }}"
+          if [[ "${{ steps.compare.outputs.missing }}" == "true" ]]; then
+            echo "::error::Build artifacts missing"
+          fi
+          if [[ "${{ steps.compare.outputs.differ }}" == "true" ]]; then
+            echo "::error::Builds differ – see diffoscope artifact and step summary"
+          fi
+          exit 1

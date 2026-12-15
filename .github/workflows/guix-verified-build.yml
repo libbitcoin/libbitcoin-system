@@ -1,0 +1,267 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Guix Verified Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      basename:
+        description: "Artifact / binary basename (e.g. selector-linux-x64)."
+        required: true
+        type: string
+
+      host:
+        description: "Guix host triplet."
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - x86_64-apple-darwin
+          - arm64-apple-darwin
+          - x86_64-pc-windows-msvc
+          - aarch64-pc-windows-msvc
+
+      toolchain:
+        description: "Toolchain name used for the cache key."
+        required: true
+        type: choice
+        options:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - darwin
+          - windows
+
+      image-principle:
+        description: "Runner image for principle builder."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+      image-cross-verify:
+        description: "Runner image for cross-verify builder."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+      flags:
+        description: "Compiler flags (e.g. -march=x86-64 -mtune=generic)."
+        required: false
+        type: string
+
+      linkflags:
+        description: "Linker flags."
+        required: false
+        type: string
+
+      options:
+        description: "CMake/configure options (e.g. -Denable-avx2=ON)."
+        required: false
+        type: string
+
+      sdk:
+        description: "SDK kind to fetch. Leave empty if none."
+        required: false
+        type: choice
+        options:
+          - ""
+          - apple
+          - windows
+
+      project:
+        description: "Project name override (default: libbitcoin-system)."
+        required: false
+        type: string
+        default: libbitcoin-system
+
+      program:
+        description: "Program name override (used for selector builds)."
+        required: false
+        type: string
+        default: selector
+
+      deployment-target:
+        description: "macOS deployment target (e.g. 13.3)."
+        required: false
+        type: string
+
+      include-symbols:
+        description: "Whether to retain and upload debug symbols."
+        required: false
+        type: boolean
+        default: false
+
+      ref-system:
+        description: "libbitcoin-system branch, tag, or commit."
+        required: true
+        type: string
+
+      skip-resolve:
+        description: "Skip resolve job; treat ref-* as trusted SHAs."
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-toolchain:
+        description: "Skip ensure-toolchain; require cache hit."
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-sdk:
+        description: "Skip ensure-sdk; require SDK cache hit."
+        type: boolean
+        required: false
+        default: false
+
+  workflow_call:
+    inputs:
+      basename:
+        type: string
+        required: true
+      host:
+        type: string
+        required: true
+      toolchain:
+        type: string
+        required: true
+      image-principle:
+        type: string
+        required: true
+      image-cross-verify:
+        type: string
+        required: true
+      flags:
+        type: string
+        required: false
+      linkflags:
+        type: string
+        required: false
+      options:
+        type: string
+        required: false
+      sdk:
+        type: string
+        required: false
+      project:
+        type: string
+        required: false
+        default: libbitcoin-system
+      program:
+        type: string
+        required: false
+        default: selector
+      deployment-target:
+        type: string
+        required: false
+      include-symbols:
+        type: boolean
+        required: false
+        default: false
+      ref-system:
+        type: string
+        required: true
+      skip-resolve:
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-toolchain:
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-sdk:
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  resolve:
+    if: ${{ !inputs.skip-resolve }}
+    runs-on: ubuntu-24.04
+    outputs:
+      system: ${{ steps.resolve.outputs.system }}
+    steps:
+      - name: Resolve commits
+        id: resolve
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REF_system: ${{ inputs.ref-system }}
+        run: |
+          for REPO in system; do
+            NAME="REF_${REPO}"
+            REF="${!NAME}"
+            if [[ -z "${REF}" ]]; then
+              echo "No ref supplied for libbitcoin-${REPO}."
+              exit 1
+            fi
+
+            REFS=$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \
+              "refs/heads/${REF}" "refs/tags/${REF}" "refs/tags/${REF}^{}" 2>/dev/null || true)
+
+            SHA=$(echo "${REFS}" | awk '/\^\{\}$/ { print $1 }')
+            SHA=${SHA:-$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+
+            if [[ -z "${SHA}" ]]; then
+              if [[ "${REF}" =~ ^[0-9a-f]{40}$ ]]; then
+                SHA="${REF}"
+              else
+                echo "libbitcoin-${REPO} has no branch, tag, or commit '${REF}'."
+                exit 1
+              fi
+            fi
+
+            echo "libbitcoin-${REPO} ${REF} ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+          done
+
+  ensure-toolchain:
+    needs: [resolve]
+    if: ${{ !inputs.skip-ensure-toolchain && (inputs.skip-resolve || needs.resolve.result == 'success') }}
+    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    with:
+      host: ${{ inputs.host }}
+      toolchain: ${{ inputs.toolchain }}
+      runner: ${{ inputs.image-principle }}
+
+  ensure-sdk:
+    needs: [resolve]
+    if: ${{ !inputs.skip-ensure-sdk && inputs.sdk != '' && (inputs.skip-resolve || needs.resolve.result == 'success') }}
+    uses: ./.github/workflows/guix-ensure-sdk.yml
+    with:
+      sdk: ${{ inputs.sdk }}
+
+  build:
+    needs: [resolve, ensure-toolchain, ensure-sdk]
+    if: >
+      always() &&
+      (inputs.skip-resolve || needs.resolve.result == 'success') &&
+      (inputs.skip-ensure-toolchain || needs.ensure-toolchain.result == 'success') &&
+      (inputs.skip-ensure-sdk || needs.ensure-sdk.result == 'success' || needs.ensure-sdk.result == 'skipped')
+    uses: ./.github/workflows/guix-assume-cache-verified-build.yml
+    with:
+      basename:               ${{ inputs.basename }}
+      host:                   ${{ inputs.host }}
+      toolchain:              ${{ inputs.toolchain }}
+      image-principle:        ${{ inputs.image-principle }}
+      image-cross-verify:     ${{ inputs.image-cross-verify }}
+      flags:                  ${{ inputs.flags }}
+      linkflags:              ${{ inputs.linkflags }}
+      options:                ${{ inputs.options }}
+      sdk:                    ${{ inputs.sdk }}
+      project:                ${{ inputs.project }}
+      program:                ${{ inputs.program }}
+      deployment-target:      ${{ inputs.deployment-target }}
+      include-symbols:        ${{ inputs.include-symbols }}
+      ref-system:             ${{ inputs.skip-resolve && inputs.ref-system || needs.resolve.outputs.system }}
