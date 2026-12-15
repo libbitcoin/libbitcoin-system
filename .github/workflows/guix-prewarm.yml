@@ -1,0 +1,84 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Guix Cache Prewarm
+
+on: [ workflow_dispatch, workflow_call ]
+
+permissions:
+  contents: read
+
+jobs:
+
+  ensure-binaries:
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        runner: [ ubuntu-24.04, ubuntu-24.04-arm ]
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          sparse-checkout: |
+            .github/actions
+
+      - name: Setup Guix
+        uses: ./.definition/.github/actions/setup-guix
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm toolchains (optional but recommended)
+  # ---------------------------------------------------------------------------
+  ensure-toolchains:
+    needs: [ ensure-binaries ]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: x86_64-linux-gnu
+            toolchain: x86_64-linux-gnu
+            runner: ubuntu-24.04
+          - host: x86_64-linux-gnu
+            toolchain: x86_64-linux-gnu
+            runner: ubuntu-24.04-arm
+          - host: aarch64-linux-gnu
+            toolchain: aarch64-linux-gnu
+            runner: ubuntu-24.04
+          - host: aarch64-linux-gnu
+            toolchain: aarch64-linux-gnu
+            runner: ubuntu-24.04-arm
+          - host: x86_64-apple-darwin
+            toolchain: darwin
+            runner: ubuntu-24.04
+          - host: x86_64-pc-windows-msvc
+            toolchain: windows
+            runner: ubuntu-24.04
+    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    with:
+      host: ${{ matrix.host }}
+      toolchain: ${{ matrix.toolchain }}
+      runner: ${{ matrix.runner }}
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm SDKs
+  # ---------------------------------------------------------------------------
+  ensure-sdks:
+    needs: [ ensure-binaries ]
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [ apple, windows ]
+    uses: ./.github/workflows/guix-ensure-sdk.yml
+    with:
+      sdk: ${{ matrix.sdk }}
