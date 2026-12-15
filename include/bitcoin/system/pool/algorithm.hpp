@@ -341,11 +341,17 @@ public:
     static bool ancestry(totals_t& out, const graph_t& graph,
         const component_t& component, const totals_t& limit) NOEXCEPT;
 
-    /// Best outcome fee and chargeable size of present rows reached from rows
-    /// by parent, child and rival, false if size exceeds limit or component is
-    /// not resolvable within bounds.
+    /// Present rows, their ancestors and the components of any, in order
+    /// found, false if size exceeds limit or a component exceeds bounds.
+    static bool package(std::vector<link_t>& out, const graph_t& graph,
+        const std::span<const link_t>& rows, uint64_t limit,
+        uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// Package of rows covers them at rate, with its other present
+    /// descendants charging their shortfalls to the surplus of the rest,
+    /// false if size exceeds limit or a component is not resolvable.
     template <typename Word = xint512_t>
-    static bool family(uint64_t& fee, uint64_t& bytes, const graph_t& graph,
+    static bool paid(bool& out, const graph_t& graph,
         const std::span<const link_t>& rows, uint64_t limit, uint64_t rate,
         uint32_t bytes_per_sigop, size_t maximum_outcomes) NOEXCEPT;
 

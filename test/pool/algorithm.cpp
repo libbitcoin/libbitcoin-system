@@ -27,7 +27,8 @@ class accessor
 {
 public:
     using algorithm::best;
-    using algorithm::family;
+    using algorithm::package;
+    using algorithm::paid;
     using algorithm::greedy;
     using algorithm::index;
     using algorithm::losers;
@@ -474,6 +475,38 @@ struct descent_state
     std::array<link_t, 5> parents{ { none, none, 1, none, none } };
     std::array<link_t, 5> siblings{ { none, none, none, none, none } };
     std::array<link_t, 5> rivals{ { 1, 0, none, 4, 3 } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows: A=0, B=1 spends A:0, C=2 spends A:1 and E:0, E=3. A and E spend
+// confirmed outputs. Inputs: 0 A, 1 B, 2 C of A, 3 C of E, 4 E.
+struct package_state
+{
+    package_state(const std::array<totals_t, 4>& values) NOEXCEPT
+      : totals(stored(values))
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 4> cells
+    {
+        { unlabeled, unlabeled, unlabeled, unlabeled }
+    };
+    std::array<link_t, 4> children{ { 1, none, none, 3 } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 2 }, { 4, 1 } } };
+    std::array<totals_t, 4> totals{};
+    std::array<link_t, 5> parents{ { none, 0, 0, 3, none } };
+    std::array<link_t, 5> siblings{ { none, 2, none, none, none } };
+    std::array<link_t, 5> rivals{ { none, none, none, none, none } };
 
     columns_t columns() NOEXCEPT
     {
@@ -1819,46 +1852,128 @@ BC_AUTO_TEST_CASE(pool_algorithm__chargeable__component__sum_of_members)
 // template
 // ----------------------------------------------------------------------------
 
-BC_AUTO_TEST_CASE(pool_algorithm__family__connected__best_outcome_all_bytes)
+BC_AUTO_TEST_CASE(pool_algorithm__package__connected__all_rows)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
-    uint64_t fee{}, size{};
-    BC_REQUIRE(accessor::family<uint64_t>(fee, size, graph, rows, 500, 0, 20, 1'024));
-    BC_REQUIRE_EQUAL(fee, 650u);
-    BC_REQUIRE_EQUAL(size, 500u);
+    std::vector<link_t> out{};
+    BC_REQUIRE(accessor::package(out, graph, rows, 500, 20));
+    BC_REQUIRE_EQUAL(out.size(), 5u);
+    BC_REQUIRE(!accessor::package(out, graph, rows, 499, 20));
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__family__over_limit__false)
+BC_AUTO_TEST_CASE(pool_algorithm__package__child__self_and_ancestors)
+{
+    package_state scenario{ { { { 0, 100, 1 }, { 0, 100, 1 }, { 0, 100, 1 }, { 0, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    std::vector<link_t> out{};
+    BC_REQUIRE(accessor::package(out, graph, rows, max_uint64, 20));
+    BC_REQUIRE_EQUAL(out.size(), 3u);
+    BC_REQUIRE_EQUAL(out[0], 2u);
+    BC_REQUIRE(std::ranges::find(out, 1u) == out.end());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__component__best_outcome_all_bytes)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
-    uint64_t fee{}, size{};
-    BC_REQUIRE(!accessor::family<uint64_t>(fee, size, graph, rows, 499, 0, 20, 1'024));
+    bool at_rate{}, above_rate{};
+    BC_REQUIRE(accessor::paid<uint64_t>(at_rate, graph, rows, 500, 5'200, 20, 1'024));
+    BC_REQUIRE(accessor::paid<uint64_t>(above_rate, graph, rows, 500, 5'201, 20, 1'024));
+    BC_REQUIRE(at_rate);
+    BC_REQUIRE(!above_rate);
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__family__outcomes_over_bound__first_and_greedy)
+BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit__false)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
-    uint64_t fee{}, size{};
-    BC_REQUIRE(accessor::family<uint64_t>(fee, size, graph, rows, max_uint64, 0, 20, 1));
-    BC_REQUIRE_EQUAL(fee, 650u);
-    BC_REQUIRE_EQUAL(size, 500u);
+    bool out{};
+    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, 499, 0, 20, 1'024));
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__family__no_outcomes__false)
+BC_AUTO_TEST_CASE(pool_algorithm__paid__outcomes_over_bound__first_and_greedy)
 {
     auto labeled = label<link_t>();
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
-    uint64_t fee{}, size{};
-    BC_REQUIRE(!accessor::family<uint64_t>(fee, size, graph, rows, max_uint64, 0, 20, 0));
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'200, 20, 1));
+    BC_REQUIRE(out);
 }
 
+BC_AUTO_TEST_CASE(pool_algorithm__paid__no_outcomes__false)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    const std::array<link_t, 1> rows{ { 4 } };
+    bool out{};
+    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, max_uint64, 0, 20, 0));
+}
+
+// At rate 5,000 a row of weight 100 costs fee 125.
+BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_surplus__pays_child)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_shortfall__charged_to_child)
+{
+    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(!out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_shortfall__consumes_parent_surplus)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 0, 200, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(!out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_surplus__not_counted)
+{
+    package_state scenario{ { { { 0, 100, 1 }, { 1'000, 100, 1 }, { 200, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(!out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__coparent_surplus__pays_parent_shortfall)
+{
+    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 300, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit_with_descendants__false)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    const std::array<link_t, 1> rows{ { 2 } };
+    bool out{};
+    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, 300, 5'000, 20, 1'024));
+}
 
 BC_AUTO_TEST_CASE(pool_algorithm__best__scenario__highest_fee_index)
 {

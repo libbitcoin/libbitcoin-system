@@ -355,23 +355,21 @@ inline bool algorithm::ancestry(totals_t& out, const graph_t& graph,
     return true;
 }
 
-template <typename Word>
-inline bool algorithm::family(uint64_t& fee, uint64_t& bytes,
-    const graph_t& graph, const std::span<const link_t>& rows,
-    uint64_t limit, uint64_t rate, uint32_t bytes_per_sigop,
-    size_t maximum_outcomes) NOEXCEPT
+inline bool algorithm::package(std::vector<link_t>& out, const graph_t& graph,
+    const std::span<const link_t>& rows, uint64_t limit,
+    uint32_t bytes_per_sigop) NOEXCEPT
 {
-    fee = 0_u64;
-    bytes = 0_u64;
-    std::vector<link_t> found{};
+    out.clear();
+    uint64_t bytes{};
     std::unordered_set<link_t> visited{};
+    std::unordered_set<link_t> collected{};
     const auto push = [&](link_t row) NOEXCEPT
     {
         if (row == none || !is_present(cell(graph, row)) ||
             !visited.insert(row).second)
             return true;
 
-        found.push_back(row);
+        out.push_back(row);
         const auto size = chargeable(totals(graph, row), bytes_per_sigop);
         bytes = ceilinged_add(bytes, size);
         return bytes <= limit;
@@ -381,37 +379,80 @@ inline bool algorithm::family(uint64_t& fee, uint64_t& bytes,
         if (!push(row))
             return false;
 
-    for (size_t at{}; at < found.size(); ++at)
+    for (size_t at{}; at < out.size(); ++at)
     {
-        auto within = true;
-        const auto row = found[at];
+        const auto row = out[at];
+        if (is_labeled(cell(graph, row)) && !collected.contains(row))
+        {
+            component_t component{};
+            if (!collect(component, graph, row))
+                return false;
+
+            for (size_t member{}; member < component.count; ++member)
+            {
+                collected.insert(component.rows[member]);
+                if (!push(component.rows[member]))
+                    return false;
+            }
+        }
+
         const auto slice = edges(graph, row);
         for (auto input = slice.first; input < slice.first + slice.count;
             ++input)
-        {
-            within = within && push(parent(graph, input));
-            each_rival(graph, input, [&](link_t other) NOEXCEPT
-            {
-                within = within && push(owner(graph, other));
-            });
-        }
-
-        each_child(graph, row, [&](link_t down) NOEXCEPT
-        {
-            within = within && push(down);
-        });
-
-        if (!within)
-            return false;
+            if (!push(parent(graph, input)))
+                return false;
     }
 
-    // Each component pays its best outcome, then each other row its fee.
+    return true;
+}
+
+template <typename Word>
+inline bool algorithm::paid(bool& out, const graph_t& graph,
+    const std::span<const link_t>& rows, uint64_t limit, uint64_t rate,
+    uint32_t bytes_per_sigop, size_t maximum_outcomes) NOEXCEPT
+{
+    out = false;
+    std::vector<link_t> found{};
+    if (!package(found, graph, rows, limit, bytes_per_sigop))
+        return false;
+
+    // Rows pay their own cost, the rest offer surplus or add their shortfall.
+    uint64_t own{}, need{}, surplus{}, bytes{};
+    const std::unordered_set<link_t> measured(rows.begin(), rows.end());
+    const auto charge = [&](uint64_t fee, uint64_t weight, bool mine) NOEXCEPT
+    {
+        const auto value = ceilinged_multiply(fee, per_weight);
+        const auto cost = ceilinged_multiply(rate, weight);
+        if (mine)
+        {
+            own = ceilinged_add(own, value);
+            need = ceilinged_add(need, cost);
+        }
+        else if (value > cost)
+        {
+            surplus = ceilinged_add(surplus, value - cost);
+        }
+        else
+        {
+            need = ceilinged_add(need, cost - value);
+        }
+    };
+
     std::vector<mask_t> masks{};
     std::unordered_set<link_t> resolved{};
     for (const auto row: found)
     {
-        if (!is_labeled(cell(graph, row)) || resolved.contains(row))
+        const auto sum = totals(graph, row);
+        bytes = ceilinged_add(bytes, chargeable(sum, bytes_per_sigop));
+        if (resolved.contains(row))
             continue;
+
+        if (!is_labeled(cell(graph, row)))
+        {
+            charge(sum.fee, chargeable(sum, bytes_per_sigop),
+                measured.contains(row));
+            continue;
+        }
 
         component_t component{};
         if (!collect(component, graph, row) || !relate(component, graph))
@@ -422,15 +463,44 @@ inline bool algorithm::family(uint64_t& fee, uint64_t& bytes,
         if (masks.empty())
             return false;
 
-        fee = ceilinged_add(fee, evaluate<Word>(masks, component, graph));
+        auto mine = false;
         for (size_t member{}; member < component.count; ++member)
+        {
+            mine = mine || measured.contains(component.rows[member]);
             resolved.insert(component.rows[member]);
+        }
+
+        charge(evaluate<Word>(masks, component, graph),
+            chargeable(component, graph, bytes_per_sigop), mine);
     }
 
-    for (const auto row: found)
-        if (!resolved.contains(row))
-            fee = ceilinged_add(fee, totals(graph, row).fee);
+    // Other present descendants charge their shortfalls, surplus unused.
+    uint64_t claims{};
+    std::unordered_set<link_t> visited(found.begin(), found.end());
+    for (size_t at{}; at < found.size(); ++at)
+    {
+        auto within = true;
+        each_child(graph, found[at], [&](link_t down) NOEXCEPT
+        {
+            if (!within || !is_present(cell(graph, down)) ||
+                !visited.insert(down).second)
+                return;
 
+            found.push_back(down);
+            const auto sum = totals(graph, down);
+            const auto weight = chargeable(sum, bytes_per_sigop);
+            const auto value = ceilinged_multiply(sum.fee, per_weight);
+            const auto cost = ceilinged_multiply(rate, weight);
+            claims = ceilinged_add(claims, floored_subtract(cost, value));
+            bytes = ceilinged_add(bytes, weight);
+            within = bytes <= limit;
+        });
+
+        if (!within)
+            return false;
+    }
+
+    out = ceilinged_add(own, floored_subtract(surplus, claims)) >= need;
     return true;
 }
 
