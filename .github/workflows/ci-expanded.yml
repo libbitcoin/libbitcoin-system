@@ -66,6 +66,18 @@ jobs:
           echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
           echo "branch: ${BRANCH}" | tee -a "$GITHUB_STEP_SUMMARY"
 
+          # Default branch for empty ref-* on workflow_dispatch
+          DEFAULT_BRANCH="${{ github.event.repository.default_branch || 'master' }}"
+
+          # Choose fallback according to event type
+          if [ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]; then
+            FB_DEPS="${DEFAULT_BRANCH}"
+            FB_SELF="${DEFAULT_BRANCH}"
+          else
+            FB_DEPS="${BRANCH}"
+            FB_SELF="${GITHUB_SHA}"
+          fi
+
           resolve_one() {
             local REPO="$1"
             local REF="$2"
@@ -73,7 +85,7 @@ jobs:
 
             if [[ -z "${REF}" ]]; then
               echo "${REPO}=${FALLBACK}" >> "$GITHUB_OUTPUT"
-              echo "libbitcoin-${REPO} (fallback) ${FALLBACK}" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "libbitcoin-${REPO} (default) ${FALLBACK}" | tee -a "$GITHUB_STEP_SUMMARY"
               return
             fi
 
@@ -93,12 +105,11 @@ jobs:
               fi
             fi
 
-            echo "sha-${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
-
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
             echo "libbitcoin-${REPO} ${REF} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
-          resolve_one system    ${REF_system}     ${GITHUB_SHA}
+          resolve_one system    "${REF_system}"   "${FB_SELF}"
 
 
   gnu:
