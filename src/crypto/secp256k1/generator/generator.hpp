@@ -21,17 +21,21 @@
 
 // Generator table computed at compile time in slices, one translation unit
 // each, as compiler memory grows with arithmetic evaluated in a unit. Header
-// includes no library headers, as each unit otherwise pays for parsing them.
+// includes only library macros, as each unit otherwise pays for parsing them.
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <bitcoin/system/warnings.hpp>
 
 namespace libbitcoin {
 namespace system {
 namespace secp256k1 {
 namespace precompute {
+
+BC_PUSH_WARNING(NO_ARRAY_INDEXING)
+BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 
 using word = std::uint64_t;
 using size = std::size_t;
@@ -616,6 +620,9 @@ constexpr std::array<word, comb_part_words> comb() noexcept
 {
     return comb<Part>(std::make_index_sequence<comb_part_windows>{});
 }
+
+BC_POP_WARNING()
+BC_POP_WARNING()
 
 } // namespace precompute
 
