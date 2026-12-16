@@ -1,0 +1,11 @@
+Package: libbitcoin-system
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: libbitcoin developers <eric@voskuil.org>
+Section: utils
+Priority: optional
+Homepage: https://github.com/libbitcoin/libbitcoin-system
+Description: Libbitcoin Release Selector
+ The selector reports the build tags this processor supports, and the release
+ file name and download URL of bs or bx that best match the processor.

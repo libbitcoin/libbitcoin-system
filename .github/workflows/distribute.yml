@@ -1,0 +1,53 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+###############################################################################
+
+name: Distribute Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag whose packages are distributed."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+
+  publish:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        repository: [ "apt", "homebrew-tap" ]
+
+    steps:
+      - name: Verify release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE=$(gh release view "${{ github.event.inputs.tag }}" --repo "${{ github.repository }}" \
+            --json isDraft,isPrerelease,assets)
+          if jq -e '.isDraft or .isPrerelease' <<< "${RELEASE}" > /dev/null; then
+            echo "::error::Only a published release (not a prerelease) is distributed."
+            exit 1
+          fi
+          if ! jq -e 'any(.assets[]; .name == "packages-sha256.txt")' <<< "${RELEASE}" > /dev/null; then
+            echo "::error::The release has no packages, run Package Release first."
+            exit 1
+          fi
+
+      - name: Dispatch publication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DISTRIBUTE_TOKEN }}
+        run: >
+          gh workflow run publish.yml
+          --repo "${{ github.repository_owner }}/${{ matrix.repository }}"

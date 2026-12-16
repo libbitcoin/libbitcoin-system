@@ -1,0 +1,188 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+###############################################################################
+
+name: Package Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag whose signed binaries are packaged."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+
+  version:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Compute version
+        id: version
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  fetch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout packaging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: 'libbitcoin-system'
+
+      - name: Download release binaries
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+        run: >
+          bash libbitcoin-system/.github/packaging/fetch.sh
+          "${{ github.event.inputs.tag }}"
+          binaries
+          selector-linux-x64 selector-linux-arm64
+          selector-macos-arm64 selector-macos-x64
+
+      - name: Upload release binaries
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-binaries
+          path: binaries/*
+          retention-days: 1
+          if-no-files-found: error
+
+  debian:
+    needs: [ version, fetch ]
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - architecture: "amd64"
+            binary: "selector-linux-x64"
+
+          - architecture: "arm64"
+            binary: "selector-linux-arm64"
+
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
+    steps:
+      - name: Checkout packaging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: 'libbitcoin-system'
+
+      - name: Retrieve release binaries
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release-binaries
+          path: binaries
+
+      - name: Assemble package
+        shell: bash
+        run: |
+          PACKAGING="libbitcoin-system/.github/packaging/debian"
+          mkdir -p package/DEBIAN packages
+
+          install -D -m 0755 "binaries/${{ matrix.binary }}" package/usr/bin/selector
+
+          sed -e "s|@VERSION@|${VERSION}|" \
+              -e "s|@ARCHITECTURE@|${{ matrix.architecture }}|" \
+              -e "s|@INSTALLED_SIZE@|$(du -sk package/usr | cut -f1)|" \
+              "${PACKAGING}/control.in" > package/DEBIAN/control
+
+          dpkg-deb --root-owner-group --build package \
+            "packages/libbitcoin-system_${VERSION}_${{ matrix.architecture }}.deb"
+          dpkg-deb --info "packages/libbitcoin-system_${VERSION}_${{ matrix.architecture }}.deb"
+
+      - name: Upload package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-debian-${{ matrix.architecture }}
+          path: packages/*
+          retention-days: 1
+          if-no-files-found: error
+
+  manifests:
+    needs: [ version, fetch ]
+    runs-on: ubuntu-latest
+
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ github.event.inputs.tag }}
+
+    steps:
+      - name: Checkout packaging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: 'libbitcoin-system'
+
+      - name: Retrieve release binaries
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release-binaries
+          path: binaries
+
+      - name: Generate Homebrew formula
+        shell: bash
+        run: |
+          mkdir -p manifests
+          sed -e "s|@VERSION@|${VERSION}|" \
+              -e "s|@RELEASE_URL@|${RELEASE_URL}|" \
+              -e "s|@SHA256_ARM64@|$(sha256sum binaries/selector-macos-arm64 | cut -d' ' -f1)|" \
+              -e "s|@SHA256_X64@|$(sha256sum binaries/selector-macos-x64 | cut -d' ' -f1)|" \
+              libbitcoin-system/.github/packaging/homebrew/libbitcoin-system.rb.in \
+              > manifests/libbitcoin-system.rb
+
+      - name: Upload manifests
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package-manifests
+          path: manifests/*
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: [ debian, manifests ]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Retrieve packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: packages
+
+      - name: Compute checksums
+        shell: bash
+        working-directory: packages
+        run: |
+          sha256sum * > packages-sha256.txt
+          cat packages-sha256.txt
+
+      - name: Attach packages to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release upload "${{ github.event.inputs.tag }}"
+          --repo "${{ github.repository }}"
+          --clobber
+          packages/*
