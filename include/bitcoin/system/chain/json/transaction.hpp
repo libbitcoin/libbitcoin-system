@@ -27,19 +27,19 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-DECLARE_JSON_TAG_INVOKE(transaction);
-DECLARE_JSON_TAG_INVOKE(transaction::cptr);
+DECLARE_JSON_TAG_INVOKE(BC_API, transaction);
+DECLARE_JSON_TAG_INVOKE(BC_API, transaction::cptr);
 
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, transaction);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_hashed_tag, transaction);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_verbose_tag, transaction);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_embedded_tag, transaction);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, transaction);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_hashed_tag, transaction);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_verbose_tag, transaction);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_embedded_tag, transaction);
 
 // The tag wrapper masks the vector, so these must be explicit.
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, transaction_cptrs);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_hashed_tag, transaction_cptrs);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_verbose_tag, transaction_cptrs);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_embedded_tag, transaction_cptrs);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, transaction_cptrs);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_hashed_tag, transaction_cptrs);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_verbose_tag, transaction_cptrs);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_embedded_tag, transaction_cptrs);
 
 } // namespace chain
 } // namespace system

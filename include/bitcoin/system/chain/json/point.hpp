@@ -27,8 +27,8 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-DECLARE_JSON_TAG_INVOKE(point);
-DECLARE_JSON_TAG_INVOKE(point::cptr);
+DECLARE_JSON_TAG_INVOKE(BC_API, point);
+DECLARE_JSON_TAG_INVOKE(BC_API, point::cptr);
 
 } // namespace chain
 } // namespace system

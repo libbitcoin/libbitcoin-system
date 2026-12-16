@@ -27,11 +27,11 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-DECLARE_JSON_TAG_INVOKE(script);
-DECLARE_JSON_TAG_INVOKE(script::cptr);
+DECLARE_JSON_TAG_INVOKE(BC_API, script);
+DECLARE_JSON_TAG_INVOKE(BC_API, script::cptr);
 
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, script);
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_signature_tag, script);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, script);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_signature_tag, script);
 
 } // namespace chain
 } // namespace system

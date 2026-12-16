@@ -108,14 +108,14 @@ typedef system::json::value_from_tag from_tag;
 } // namespace libbitcoin
 
 // Declares ADL free functions for use with json (native/tagged).
-#define DECLARE_JSON_TAG_INVOKE(type) \
-    BC_API type tag_invoke(to_tag<type>, \
+#define DECLARE_JSON_TAG_INVOKE(api, type) \
+    api type tag_invoke(to_tag<type>, \
         const libbitcoin::system::json::value& value) THROWS; \
-    BC_API void tag_invoke(from_tag, libbitcoin::system::json::value& value, \
+    api void tag_invoke(from_tag, libbitcoin::system::json::value& value, \
         const type& instance) THROWS
 
-#define DECLARE_JSON_TAGGED_INVOKE(tag, type) \
-    BC_API void tag_invoke(from_tag, libbitcoin::system::json::value& value, \
+#define DECLARE_JSON_TAGGED_INVOKE(api, tag, type) \
+    api void tag_invoke(from_tag, libbitcoin::system::json::value& value, \
         const libbitcoin::wrapped<tag, type>& instance) THROWS
 
 // Defines ADL free from functions for use with json (native/tagged).

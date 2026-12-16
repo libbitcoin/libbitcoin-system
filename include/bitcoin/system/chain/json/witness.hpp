@@ -27,10 +27,10 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-DECLARE_JSON_TAG_INVOKE(witness);
-DECLARE_JSON_TAG_INVOKE(witness::cptr);
+DECLARE_JSON_TAG_INVOKE(BC_API, witness);
+DECLARE_JSON_TAG_INVOKE(BC_API, witness::cptr);
 
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, witness);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, witness);
 
 } // namespace chain
 } // namespace system

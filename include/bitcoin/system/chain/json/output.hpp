@@ -27,13 +27,13 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-DECLARE_JSON_TAG_INVOKE(output);
-DECLARE_JSON_TAG_INVOKE(output::cptr);
+DECLARE_JSON_TAG_INVOKE(BC_API, output);
+DECLARE_JSON_TAG_INVOKE(BC_API, output::cptr);
 
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, output);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, output);
 
 // The tag wrapper masks the vector, so this must be explicit.
-DECLARE_JSON_TAGGED_INVOKE(bitcoind_tag, output_cptrs);
+DECLARE_JSON_TAGGED_INVOKE(BC_API, bitcoind_tag, output_cptrs);
 
 } // namespace chain
 } // namespace system
