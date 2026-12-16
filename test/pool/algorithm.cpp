@@ -28,7 +28,11 @@ class accessor
 public:
     using algorithm::best;
     using algorithm::package;
-    using algorithm::paid;
+    using algorithm::coverage;
+    using algorithm::cell;
+    using algorithm::edges;
+    using algorithm::parent;
+    using algorithm::each_child;
     using algorithm::greedy;
     using algorithm::index;
     using algorithm::losers;
@@ -1852,6 +1856,43 @@ BC_AUTO_TEST_CASE(pool_algorithm__chargeable__component__sum_of_members)
 // template
 // ----------------------------------------------------------------------------
 
+// Coverage of rows in pools holding rows by marks, each at its rate.
+static accessor::coverage_t cover(std::vector<link_t>& ancestry,
+    const graph_t& graph, const std::vector<link_t>& rows,
+    const std::vector<uint64_t>& marks, const std::vector<uint64_t>& rates,
+    const totals_t& limit, size_t maximum_outcomes=1'024) NOEXCEPT
+{
+    const accessor::pools_t pools{ unmask_right<uint64_t>(rates.size()),
+        rates, limit, 20, maximum_outcomes };
+
+    auto out = accessor::coverage(graph, rows, pools,
+        [&](link_t row) NOEXCEPT
+        {
+            return marks[row];
+        });
+
+    ancestry = out.ancestry;
+    return out;
+}
+
+// Package of rows pays for them in a pool holding every other row, false if
+// beyond limit.
+static bool paid(bool& out, const graph_t& graph,
+    const std::span<const link_t>& rows, uint32_t limit, uint64_t rate,
+    size_t maximum_outcomes) NOEXCEPT
+{
+    std::vector<link_t> ancestry{};
+    std::vector<uint64_t> marks(graph.table.cells.size(), 1);
+    for (const auto row: rows)
+        marks[row] = 0;
+
+    const auto coverage = cover(ancestry, graph, { rows.begin(), rows.end() },
+        marks, { rate }, { 0, limit, max_uint32 }, maximum_outcomes);
+
+    out = is_nonzero(bit_and(coverage.bounded, coverage.covered));
+    return is_nonzero(coverage.bounded);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__package__connected__all_rows)
 {
     auto labeled = label<link_t>();
@@ -1881,8 +1922,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__component__best_outcome_all_bytes)
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
     bool at_rate{}, above_rate{};
-    BC_REQUIRE(accessor::paid<uint64_t>(at_rate, graph, rows, 500, 5'200, 20, 1'024));
-    BC_REQUIRE(accessor::paid<uint64_t>(above_rate, graph, rows, 500, 5'201, 20, 1'024));
+    BC_REQUIRE(paid(at_rate, graph, rows, 500, 5'200, 1'024));
+    BC_REQUIRE(paid(above_rate, graph, rows, 500, 5'201, 1'024));
     BC_REQUIRE(at_rate);
     BC_REQUIRE(!above_rate);
 }
@@ -1893,7 +1934,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit__false)
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
     bool out{};
-    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, 499, 0, 20, 1'024));
+    BC_REQUIRE(!paid(out, graph, rows, 499, 0, 1'024));
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__paid__outcomes_over_bound__first_and_greedy)
@@ -1902,7 +1943,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__outcomes_over_bound__first_and_greedy)
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'200, 20, 1));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'200, 1));
     BC_REQUIRE(out);
 }
 
@@ -1912,7 +1953,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__no_outcomes__false)
     const graph_t graph{ labeled.columns() };
     const std::array<link_t, 1> rows{ { 4 } };
     bool out{};
-    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, max_uint64, 0, 20, 0));
+    BC_REQUIRE(!paid(out, graph, rows, max_uint32, 0, 0));
 }
 
 // At rate 5,000 a row of weight 100 costs fee 125.
@@ -1922,7 +1963,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_surplus__pays_child)
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
     BC_REQUIRE(out);
 }
 
@@ -1932,7 +1973,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_shortfall__charged_to_child)
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
     BC_REQUIRE(!out);
 }
 
@@ -1942,7 +1983,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_shortfall__consumes_parent_surpl
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
     BC_REQUIRE(!out);
 }
 
@@ -1952,7 +1993,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_surplus__not_counted)
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
     BC_REQUIRE(!out);
 }
 
@@ -1962,7 +2003,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__coparent_surplus__pays_parent_shortfall)
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(accessor::paid<uint64_t>(out, graph, rows, max_uint64, 5'000, 20, 1'024));
+    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
     BC_REQUIRE(out);
 }
 
@@ -1972,7 +2013,110 @@ BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit_with_descendants__false)
     const graph_t graph{ scenario.columns() };
     const std::array<link_t, 1> rows{ { 2 } };
     bool out{};
-    BC_REQUIRE(!accessor::paid<uint64_t>(out, graph, rows, 300, 5'000, 20, 1'024));
+    BC_REQUIRE(!paid(out, graph, rows, 300, 5'000, 1'024));
+}
+
+constexpr totals_t unlimited{ 0, max_uint32, max_uint32 };
+
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__parent_held__surplus_pays_child)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 1, 0, 0, 1 }, { 5'000 }, unlimited);
+    BC_REQUIRE_EQUAL(out.covered, 1u);
+    BC_REQUIRE_EQUAL(out.bounded, 1u);
+    BC_REQUIRE_EQUAL(out.limited, 0u);
+    BC_REQUIRE_EQUAL(ancestry.size(), 3u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__parent_held_without_surplus__child_not_covered)
+{
+    package_state scenario{ { { { 125, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 1, 0, 0, 1 }, { 5'000 }, unlimited);
+    BC_REQUIRE_EQUAL(out.covered, 0u);
+    BC_REQUIRE_EQUAL(out.bounded, 1u);
+}
+
+// Pool 0 holds the sibling whose shortfall of 250 exceeds the parent's surplus of 175.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__sibling_held__shortfall_consumes_surplus)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 0, 200, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0b01, 0, 0b11 }, { 5'000, 5'000 }, unlimited);
+    BC_REQUIRE_EQUAL(out.covered, 0b10u);
+    BC_REQUIRE_EQUAL(out.bounded, 0b11u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__sibling_surplus_held__not_counted)
+{
+    package_state scenario{ { { { 125, 100, 1 }, { 1'000, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 1, 1, 0, 1 }, { 5'000 }, unlimited);
+    BC_REQUIRE_EQUAL(out.covered, 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__same_rows_held__each_pool_at_own_rate)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0, 0, 0b11 }, { 5'000, 20'000 }, unlimited);
+    BC_REQUIRE_EQUAL(out.covered, 0b01u);
+}
+
+// The pool lacks the parents, so is sent them and the three fees of 375 pay for the three rows.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__parents_lacked__paid_with_child)
+{
+    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 175, 100, 1 }, { 100, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> at_rate{}, above_rate{};
+    const auto at = cover(at_rate, graph, { 2 }, { 0, 0, 0, 0 }, { 5'000 }, unlimited);
+    const auto above = cover(above_rate, graph, { 2 }, { 0, 0, 0, 0 }, { 5'001 }, unlimited);
+    BC_REQUIRE_EQUAL(at.covered, 1u);
+    BC_REQUIRE_EQUAL(above.covered, 0u);
+    BC_REQUIRE_EQUAL(at_rate.size(), 3u);
+}
+
+// Pool 0 holds the sibling, which puts its package beyond the limit of 300.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__pool_beyond_limit__lacked_pays_own)
+{
+    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0b01, 0, 0b11 }, { 5'000, 5'000 }, { 0, 300, max_uint32 });
+    BC_REQUIRE_EQUAL(out.bounded, 0b10u);
+    BC_REQUIRE_EQUAL(out.covered, 0b10u);
+    BC_REQUIRE_EQUAL(out.limited, 0u);
+}
+
+// Pool 0 lacks the parent of fee 50, which with its child of 150 does not pay for both.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__lacked_beyond_limit__each_component_pays_own)
+{
+    package_state scenario{ { { { 50, 100, 1 }, { 125, 100, 1 }, { 150, 100, 1 }, { 300, 100, 1 } } } };
+    const graph_t graph{ scenario.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 2 }, { 0b10, 0, 0, 0b10 }, { 5'000, 5'000 }, { 0, 200, max_uint32 });
+    BC_REQUIRE_EQUAL(out.limited, 0u);
+    BC_REQUIRE_EQUAL(out.covered, 0b10u);
+    BC_REQUIRE_EQUAL(out.bounded, 0u);
+}
+
+// Pool 0 holds the rivals, so is charged for all five rows; pool 1 holds only the parent.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_held__charged_to_that_pool)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> at_rate{}, above_rate{};
+    const auto at = cover(at_rate, graph, { 4 }, { 0b11, 0b01, 0b01, 0b01, 0 }, { 5'200, 5'200 }, unlimited);
+    const auto above = cover(above_rate, graph, { 4 }, { 0b11, 0b01, 0b01, 0b01, 0 }, { 5'201, 5'201 }, unlimited);
+    BC_REQUIRE_EQUAL(at.covered, 0b11u);
+    BC_REQUIRE_EQUAL(above.covered, 0b10u);
+    BC_REQUIRE_EQUAL(above.bounded, 0b11u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__best__scenario__highest_fee_index)
@@ -3094,6 +3238,253 @@ BC_AUTO_TEST_CASE(pool_algorithm__confirm__random__same_as_columns)
     BC_REQUIRE(walks_random_as_columns(2));
     BC_REQUIRE(walks_random_as_columns(3));
     BC_REQUIRE(walks_random_as_columns(4));
+}
+
+// Coverage of rows in one pool, decided on the columns of that pool alone.
+static void covers_alone(bool& bounded, bool& covered, bool& limited,
+    random_state pool, const std::vector<link_t>& rows,
+    const std::vector<uint64_t>& marks, size_t view, uint64_t rate,
+    const totals_t& limit, size_t maximum_outcomes) NOEXCEPT
+{
+    constexpr uint32_t bytes_per_sigop = 20;
+    bounded = covered = limited = false;
+    const auto count = possible_narrow_cast<link_t>(pool.cells.size());
+    const auto in = [](const std::vector<link_t>& set, link_t row) NOEXCEPT
+    {
+        return std::ranges::find(set, row) != set.end();
+    };
+
+    const graph_t table{ pool.columns() };
+    std::vector<link_t> ancestry{};
+    const auto ascend = [&](link_t row) NOEXCEPT
+    {
+        if (row != none && accessor::is_present(cell(pool.cells, row)) &&
+            !in(ancestry, row))
+            ancestry.push_back(row);
+    };
+
+    for (const auto row: rows)
+        ascend(row);
+
+    for (size_t at{}; at < ancestry.size(); ++at)
+    {
+        const auto slice = accessor::edges(table, ancestry[at]);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+            ascend(accessor::parent(table, input));
+    }
+
+    std::vector<link_t> present{};
+    std::vector<link_t> sent{};
+    for (link_t row{}; row < count; ++row)
+    {
+        const auto here = accessor::is_present(cell(pool.cells, row));
+        const auto held = get_right(marks[row], view);
+        if (here && (held || in(ancestry, row)))
+            present.push_back(row);
+
+        if (in(ancestry, row) && !held)
+            sent.push_back(row);
+    }
+
+    for (auto& value: pool.cells)
+        value = accessor::to_column(absent);
+
+    const graph_t graph{ pool.columns() };
+    accessor::initialize(graph, present);
+    auto each = true;
+    std::vector<mask_t> masks{};
+    std::vector<component_t> components{};
+    for (const auto row: sent)
+    {
+        const std::array<link_t, 1> self{ { row } };
+        const auto seen = [&](const component_t& component) NOEXCEPT
+        {
+            return is_nonzero(accessor::members(component, self));
+        };
+
+        if (std::ranges::any_of(components, seen))
+            continue;
+
+        totals_t sum{};
+        component_t component{};
+        limited = !accessor::collect(component, graph, row) ||
+            !accessor::relate(component, graph) ||
+            (is_nonzero(component.contests) &&
+                !accessor::ancestry(sum, graph, component, limit));
+
+        if (limited)
+            return;
+
+        accessor::leaves(masks, component, graph, maximum_outcomes, rate,
+            bytes_per_sigop);
+
+        limited = masks.empty();
+        if (limited)
+            return;
+
+        each = each && accessor::covered(accessor::evaluate(masks, component,
+            graph), accessor::chargeable(component, graph, bytes_per_sigop),
+            rate);
+
+        components.push_back(component);
+    }
+
+    uint64_t own{}, need{}, surplus{}, claims{}, bytes{};
+    const auto charge = [&](uint64_t fee, uint64_t weight, bool mine) NOEXCEPT
+    {
+        const auto value = ceilinged_multiply(fee, accessor::per_weight);
+        const auto cost = ceilinged_multiply(rate, weight);
+        if (mine)
+        {
+            own = ceilinged_add(own, value);
+            need = ceilinged_add(need, cost);
+        }
+        else if (value > cost)
+        {
+            surplus = ceilinged_add(surplus, value - cost);
+        }
+        else
+        {
+            need = ceilinged_add(need, cost - value);
+        }
+    };
+
+    std::vector<link_t> found{};
+    std::vector<link_t> resolved{};
+    bounded = accessor::package(found, graph, sent, limit.weight,
+        bytes_per_sigop);
+
+    for (size_t at{}; bounded && at < found.size(); ++at)
+    {
+        const auto row = found[at];
+        const auto sum = accessor::totals(graph, row);
+        bytes += accessor::chargeable(sum, bytes_per_sigop);
+        if (in(resolved, row))
+            continue;
+
+        if (!accessor::is_labeled(cell(pool.cells, row)))
+        {
+            charge(sum.fee, accessor::chargeable(sum, bytes_per_sigop),
+                in(sent, row));
+            continue;
+        }
+
+        component_t component{};
+        bounded = accessor::collect(component, graph, row) &&
+            accessor::relate(component, graph);
+
+        if (!bounded)
+            break;
+
+        accessor::leaves(masks, component, graph, maximum_outcomes, rate,
+            bytes_per_sigop);
+
+        auto mine = false;
+        for (size_t member{}; member < component.count; ++member)
+        {
+            mine = mine || in(sent, component.rows[member]);
+            resolved.push_back(component.rows[member]);
+        }
+
+        charge(accessor::evaluate(masks, component, graph),
+            accessor::chargeable(component, graph, bytes_per_sigop), mine);
+    }
+
+    auto visited = found;
+    for (size_t at{}; bounded && at < visited.size(); ++at)
+    {
+        accessor::each_child(graph, visited[at], [&](link_t down) NOEXCEPT
+        {
+            if (!accessor::is_present(cell(pool.cells, down)) ||
+                in(visited, down))
+                return;
+
+            visited.push_back(down);
+            const auto sum = accessor::totals(graph, down);
+            const auto weight = accessor::chargeable(sum, bytes_per_sigop);
+            claims += floored_subtract(ceilinged_multiply(rate, weight),
+                ceilinged_multiply(sum.fee, accessor::per_weight));
+
+            bytes += weight;
+        });
+
+        bounded = bytes <= limit.weight;
+    }
+
+    covered = bounded ? (own + floored_subtract(surplus, claims)) >= need :
+        each;
+}
+
+// Random table, totals, rates and marks (held with ancestors): pools decided
+// together as each decided alone.
+static bool covers_random_as_alone(uint32_t seed) NOEXCEPT
+{
+    constexpr size_t rows = 60;
+    constexpr size_t pools = 8;
+    std::mt19937 generator(add1(seed));
+    random_state table{ rows, seed };
+    for (auto& sum: table.totals)
+        sum = accessor::to_column(totals_t{ generator() % 400u,
+            possible_narrow_cast<uint32_t>(100u + generator() % 300u), 1u });
+
+    // Parents precede children.
+    const graph_t graph{ table.columns() };
+    std::vector<uint64_t> marks(rows);
+    for (auto row = possible_narrow_cast<link_t>(rows); is_nonzero(row--);)
+    {
+        marks[row] |= generator() & generator() & unmask_right<uint64_t>(pools);
+        const auto slice = accessor::edges(graph, row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+            if (accessor::parent(graph, input) != none)
+                marks[accessor::parent(graph, input)] |= marks[row];
+    }
+
+    std::vector<uint64_t> rates(pools);
+    for (auto& rate: rates)
+        rate = 2'000u + generator() % 6'000u;
+
+    const auto wide = is_zero(generator() % 2u);
+    const totals_t limit{ 0, wide ? max_uint32 :
+        possible_narrow_cast<uint32_t>(300u + generator() % 2'000u),
+        max_uint32 };
+
+    const size_t outcomes = is_zero(generator() % 4u) ? 2u : 1'024u;
+    const auto sent = random_rows(generator, 2, rows);
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, sent, marks, rates, limit,
+        outcomes);
+
+    for (size_t view{}; view < pools; ++view)
+    {
+        bool bounded{}, covered{}, limited{};
+        covers_alone(bounded, covered, limited, table, sent, marks, view,
+            rates[view], limit, outcomes);
+
+        if (limited != get_right(out.limited, view) ||
+            covered != get_right(out.covered, view) ||
+            (!limited && bounded != get_right(out.bounded, view)))
+            return false;
+    }
+
+    return true;
+}
+
+// Seeds decided, by all pools.
+static size_t covers_random_as_alone(uint32_t first, uint32_t count) NOEXCEPT
+{
+    size_t same{};
+    for (auto seed = first; seed < first + count; ++seed)
+        if (covers_random_as_alone(seed))
+            ++same;
+
+    return same;
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__random__pools_together_as_alone)
+{
+    BC_REQUIRE_EQUAL(covers_random_as_alone(1, 2'000), 2'000u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__rivals__q__a)
