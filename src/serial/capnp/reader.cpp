@@ -465,8 +465,10 @@ struct_reader message::read_struct(const location& at,
     const auto section = bytes(to.segment, to.word * word_size,
         data * word_size);
 
-    return { this, to.segment, section, to.word + data, pointers,
-        sub1(depth) };
+    return
+    {
+        this, to.segment, section, to.word + data, pointers, sub1(depth)
+    };
 }
 
 list_reader message::read_list(const location& at, element expected,
@@ -552,8 +554,11 @@ list_reader message::read_list(const location& at, element expected,
         if (!charge(add1(count)) || (is_zero(step) && !charge(elements)))
             return {};
 
-        return { this, to.segment, add1(to.word), elements, encoding,
-            step * word_bits, data * word_bits, pointers, sub1(depth) };
+        return
+        {
+            this, to.segment, add1(to.word), elements, encoding,
+            step * word_bits, data * word_bits, pointers, sub1(depth)
+        };
     }
 
     if ((encoding == element::bit) != (expected == element::bit))
@@ -586,8 +591,11 @@ list_reader message::read_list(const location& at, element expected,
     if (!charge(is_zero(size) ? count : size))
         return {};
 
-    return { this, to.segment, to.word, count, encoding, bits, data, pointers,
-        sub1(depth) };
+    return
+    {
+        this, to.segment, to.word, count, encoding, bits, data, pointers,
+        sub1(depth)
+    };
 }
 
 // Bytes of a byte list, false if null or faulted.

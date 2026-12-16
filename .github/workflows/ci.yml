@@ -554,7 +554,7 @@ jobs:
       - name: Environmental Computation
         shell: bash
         run: |
-          if [[ "${{ matrix.link }}" == "dynamic" ]]; then
+          if [[ "${{ matrix.link }}" == "dynamic" && "${{ matrix.image }}" != macos* ]]; then
               echo "LDFLAGS=-Wl,-rpath,${{ github.workspace }}/prefix/lib" >> $GITHUB_ENV
           fi
 

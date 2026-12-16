@@ -154,9 +154,14 @@ account account::from_master(const hd_private& master, script_type type,
 account::list account::candidates(const hd_private& master, uint32_t index,
     const context& context) NOEXCEPT
 {
+    static constexpr std::array types
+    {
+        script_type::p2pkh, script_type::p2sh_p2wpkh, script_type::p2wpkh,
+        script_type::p2tr
+    };
+
     list out{};
-    for (const auto type: { script_type::p2pkh, script_type::p2sh_p2wpkh,
-        script_type::p2wpkh, script_type::p2tr })
+    for (const auto type: types)
     {
         auto candidate = from_master(master, type, index, context);
         if (!candidate)
@@ -194,15 +199,17 @@ account::list account::candidates(const electrum& words,
     {
         case electrum::seed_prefix::standard:
         {
-            return { { script_type::p2pkh, key{ master.to_public(), {} },
-                context } };
+            return
+            {
+                { script_type::p2pkh, key{ master.to_public(), {} }, context }
+            };
         }
         case electrum::seed_prefix::witness:
         {
             const hd_path path{ hardened };
             const psbt::key_origin origin{ to_fingerprint(master), path };
-            return { { script_type::p2wpkh, key{ master.derive_public(path),
-                origin }, context } };
+            const key derived{ master.derive_public(path), origin };
+            return { { script_type::p2wpkh, derived, context } };
         }
         default:
         {
@@ -231,9 +238,14 @@ account::list account::candidates(const std::string& encoded,
     if (type != script_type::p2pkh)
         return { { type, key{ extended, {} }, context } };
 
+    static constexpr std::array singles
+    {
+        script_type::p2pkh, script_type::p2sh_p2wpkh, script_type::p2wpkh,
+        script_type::p2tr
+    };
+
     list out{};
-    for (const auto single: { script_type::p2pkh, script_type::p2sh_p2wpkh,
-        script_type::p2wpkh, script_type::p2tr })
+    for (const auto single: singles)
         out.emplace_back(single, key{ extended, {} }, context);
 
     return out;

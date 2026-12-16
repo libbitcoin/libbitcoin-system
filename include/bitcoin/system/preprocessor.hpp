@@ -97,32 +97,39 @@
 #if defined(HAVE_WINDOWS_LIBS)
     #define BC_HELPER_DLL_IMPORT __declspec(dllimport)
     #define BC_HELPER_DLL_EXPORT __declspec(dllexport)
+    #define BC_HELPER_DLL_EXTERN
     #define BC_HELPER_DLL_LOCAL
 #elif defined(HAVE_NX_LIBS)
     #define BC_HELPER_DLL_IMPORT __attribute__((visibility("default")))
     #define BC_HELPER_DLL_EXPORT __attribute__((visibility("default")))
+    #define BC_HELPER_DLL_EXTERN __attribute__((visibility("default")))
     #define BC_HELPER_DLL_LOCAL  __attribute__((visibility("internal")))
 #else
     #define BC_HELPER_DLL_IMPORT
     #define BC_HELPER_DLL_EXPORT
+    #define BC_HELPER_DLL_EXTERN
     #define BC_HELPER_DLL_LOCAL
 #endif
 
-/// Generic helper definitions above define BC_API and BC_INTERNAL. BC_API is
-/// for public API symbols, either DLL imports or DLL exports (or nothing for
-/// static build). BC_INTERNAL is for non-api symbols.
+/// Generic helper definitions above define BC_API, BC_EXTERN and BC_INTERNAL.
+/// BC_API is for public API symbols, either DLL imports or DLL exports (or
+/// nothing for static build). BC_EXTERN is for public explicit instantiation
+/// declarations. BC_INTERNAL is for non-api symbols.
 #if defined BC_STATIC
     #define BC_API
+    #define BC_EXTERN
     #define BC_INTERNAL
 #elif defined BC_DLL
     #define BC_API      BC_HELPER_DLL_EXPORT
+    #define BC_EXTERN   BC_HELPER_DLL_EXTERN
     #define BC_INTERNAL BC_HELPER_DLL_LOCAL
 #else
     #define BC_API      BC_HELPER_DLL_IMPORT
+    #define BC_EXTERN   BC_HELPER_DLL_IMPORT
     #define BC_INTERNAL BC_HELPER_DLL_LOCAL
 #endif
 
-/// Applies api to an explicit instantiation definition (NX exports by declaration).
+/// Applies api to explicit instantiation define (NX exports by declaration).
 #if defined(HAVE_WINDOWS_LIBS)
     #define BC_INSTANCE(api) api
 #else

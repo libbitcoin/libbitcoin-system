@@ -21,17 +21,21 @@
 
 // Generator table computed at compile time in slices, one translation unit
 // each, as compiler memory grows with arithmetic evaluated in a unit. Header
-// includes no library headers, as each unit otherwise pays for parsing them.
+// includes only library macros, as each unit otherwise pays for parsing them.
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <bitcoin/system/warnings.hpp>
 
 namespace libbitcoin {
 namespace system {
 namespace secp256k1 {
 namespace precompute {
+
+BC_PUSH_WARNING(NO_ARRAY_INDEXING)
+BC_PUSH_WARNING(NO_DYNAMIC_ARRAY_INDEXING)
 
 using word = std::uint64_t;
 using size = std::size_t;
@@ -65,27 +69,35 @@ struct jacobian
 };
 
 constexpr element prime
-{
-    { 0xfffffffefffffc2f, 0xffffffffffffffff, 0xffffffffffffffff,
-      0xffffffffffffffff }
-};
+{{
+    0xfffffffefffffc2f, 0xffffffffffffffff,
+    0xffffffffffffffff, 0xffffffffffffffff
+}};
 
 constexpr word fold = 0x00000001000003d1;
 
 constexpr affine generator
 {
-    { { 0x59f2815b16f81798, 0x029bfcdb2dce28d9, 0x55a06295ce870b07,
-        0x79be667ef9dcbbac } },
-    { { 0x9c47d08ffb10d4b8, 0xfd17b448a6855419, 0x5da4fbfc0e1108a8,
-        0x483ada7726a3c465 } }
+    {{
+        0x59f2815b16f81798, 0x029bfcdb2dce28d9,
+        0x55a06295ce870b07, 0x79be667ef9dcbbac
+    }},
+    {{
+        0x9c47d08ffb10d4b8, 0xfd17b448a6855419,
+        0x5da4fbfc0e1108a8, 0x483ada7726a3c465
+    }}
 };
 
 constexpr affine twice
 {
-    { { 0xabac09b95c709ee5, 0x5c778e4b8cef3ca7, 0x3045406e95c07cd8,
-        0xc6047f9441ed7d6d } },
-    { { 0x236431a950cfe52a, 0xf7f632653266d0e1, 0xa3c58419466ceaee,
-        0x1ae168fea63dc339 } }
+    {{
+        0xabac09b95c709ee5, 0x5c778e4b8cef3ca7,
+        0x3045406e95c07cd8, 0xc6047f9441ed7d6d
+    }},
+    {{
+        0x236431a950cfe52a, 0xf7f632653266d0e1,
+        0xa3c58419466ceaee, 0x1ae168fea63dc339
+    }}
 };
 
 // Field arithmetic.
@@ -232,10 +244,10 @@ constexpr element square(const element& a) noexcept
 constexpr element inverse(const element& a) noexcept
 {
     constexpr element exponent
-    {
-        { 0xfffffffefffffc2d, 0xffffffffffffffff, 0xffffffffffffffff,
-          0xffffffffffffffff }
-    };
+    {{
+        0xfffffffefffffc2d, 0xffffffffffffffff, 0xffffffffffffffff,
+        0xffffffffffffffff
+    }};
 
     element r{ { 1 } };
     for (size i = 4; i-- > 0;)
@@ -616,6 +628,9 @@ constexpr std::array<word, comb_part_words> comb() noexcept
 {
     return comb<Part>(std::make_index_sequence<comb_part_windows>{});
 }
+
+BC_POP_WARNING()
+BC_POP_WARNING()
 
 } // namespace precompute
 

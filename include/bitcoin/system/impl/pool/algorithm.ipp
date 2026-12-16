@@ -21,6 +21,7 @@
 
 #include <ranges>
 #include <span>
+#include <unordered_map>
 #include <unordered_set>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
@@ -355,23 +356,21 @@ inline bool algorithm::ancestry(totals_t& out, const graph_t& graph,
     return true;
 }
 
-template <typename Word>
-inline bool algorithm::family(uint64_t& fee, uint64_t& bytes,
-    const graph_t& graph, const std::span<const link_t>& rows,
-    uint64_t limit, uint64_t rate, uint32_t bytes_per_sigop,
-    size_t maximum_outcomes) NOEXCEPT
+inline bool algorithm::package(std::vector<link_t>& out, const graph_t& graph,
+    const std::span<const link_t>& rows, uint64_t limit,
+    uint32_t bytes_per_sigop) NOEXCEPT
 {
-    fee = 0_u64;
-    bytes = 0_u64;
-    std::vector<link_t> found{};
+    out.clear();
+    uint64_t bytes{};
     std::unordered_set<link_t> visited{};
+    std::unordered_set<link_t> collected{};
     const auto push = [&](link_t row) NOEXCEPT
     {
         if (row == none || !is_present(cell(graph, row)) ||
             !visited.insert(row).second)
             return true;
 
-        found.push_back(row);
+        out.push_back(row);
         const auto size = chargeable(totals(graph, row), bytes_per_sigop);
         bytes = ceilinged_add(bytes, size);
         return bytes <= limit;
@@ -381,57 +380,50 @@ inline bool algorithm::family(uint64_t& fee, uint64_t& bytes,
         if (!push(row))
             return false;
 
-    for (size_t at{}; at < found.size(); ++at)
+    for (size_t at{}; at < out.size(); ++at)
     {
-        auto within = true;
-        const auto row = found[at];
+        const auto row = out[at];
+        if (is_labeled(cell(graph, row)) && !collected.contains(row))
+        {
+            component_t component{};
+            if (!collect(component, graph, row))
+                return false;
+
+            for (size_t member{}; member < component.count; ++member)
+            {
+                collected.insert(component.rows[member]);
+                if (!push(component.rows[member]))
+                    return false;
+            }
+        }
+
         const auto slice = edges(graph, row);
         for (auto input = slice.first; input < slice.first + slice.count;
             ++input)
-        {
-            within = within && push(parent(graph, input));
-            each_rival(graph, input, [&](link_t other) NOEXCEPT
-            {
-                within = within && push(owner(graph, other));
-            });
-        }
-
-        each_child(graph, row, [&](link_t down) NOEXCEPT
-        {
-            within = within && push(down);
-        });
-
-        if (!within)
-            return false;
+            if (!push(parent(graph, input)))
+                return false;
     }
-
-    // Each component pays its best outcome, then each other row its fee.
-    std::vector<mask_t> masks{};
-    std::unordered_set<link_t> resolved{};
-    for (const auto row: found)
-    {
-        if (!is_labeled(cell(graph, row)) || resolved.contains(row))
-            continue;
-
-        component_t component{};
-        if (!collect(component, graph, row) || !relate(component, graph))
-            return false;
-
-        leaves(masks, component, graph, maximum_outcomes, rate,
-            bytes_per_sigop);
-        if (masks.empty())
-            return false;
-
-        fee = ceilinged_add(fee, evaluate<Word>(masks, component, graph));
-        for (size_t member{}; member < component.count; ++member)
-            resolved.insert(component.rows[member]);
-    }
-
-    for (const auto row: found)
-        if (!resolved.contains(row))
-            fee = ceilinged_add(fee, totals(graph, row).fee);
 
     return true;
+}
+
+template <typename Held, typename Word>
+inline algorithm::coverage_t algorithm::coverage(const graph_t& graph,
+    const std::span<const link_t>& rows, const pools_t& pools,
+    const Held& held) NOEXCEPT
+{
+    coverage_t out{};
+    covering_t<Held> state{ graph, pools, held, pools.views };
+    reach(out, state, rows);
+    account<Word>(state, out.ancestry);
+    claim(state);
+
+    const auto each = assess<Word>(out.limited, state, out.ancestry);
+    out.bounded = state.open;
+    out.covered = bit_and(bit_not(out.limited), bit_or(
+        bit_and(state.open, paid(state)), bit_and(bit_not(state.open), each)));
+
+    return out;
 }
 
 // Outcomes.
@@ -1267,6 +1259,574 @@ constexpr bool algorithm::worth(uint64_t fee, uint64_t weight,
     const auto other = ceilinged_add(ceilinged_multiply(other_fee, per_weight),
         ceilinged_multiply(rate, weight));
     return value > other;
+}
+
+template <typename Held>
+inline algorithm::views_t algorithm::lacking(const covering_t<Held>& state,
+    link_t row) NOEXCEPT
+{
+    const auto it = state.reached.find(row);
+    return it == state.reached.end() ? views_t{} : bit_and(it->second,
+        bit_not(state.held(row)));
+}
+
+template <typename Held>
+inline algorithm::views_t algorithm::present(const covering_t<Held>& state,
+    link_t row) NOEXCEPT
+{
+    if (!is_present(cell(state.graph, row)))
+        return {};
+
+    return bit_or(bit_and(state.pools.views, state.held(row)),
+        lacking(state, row));
+}
+
+template <typename Held>
+inline void algorithm::reach(coverage_t& out, covering_t<Held>& state,
+    const std::span<const link_t>& rows) NOEXCEPT
+{
+    std::vector<std::pair<link_t, views_t>> ups{};
+    for (const auto row: rows)
+        ups.emplace_back(row, state.pools.views);
+
+    while (!ups.empty())
+    {
+        const auto row = ups.back().first;
+        auto to = ups.back().second;
+        ups.pop_back();
+        if (row == none || !is_present(cell(state.graph, row)))
+            continue;
+
+        const auto found = state.reached.try_emplace(row);
+        if (found.second)
+            out.ancestry.push_back(row);
+
+        to = bit_and(to, bit_not(found.first->second));
+        found.first->second = bit_or(found.first->second, to);
+        to = bit_and(to, bit_not(state.held(row)));
+        if (is_zero(to))
+            continue;
+
+        const auto slice = edges(state.graph, row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+            ups.emplace_back(parent(state.graph, input), to);
+    }
+
+    for (const auto row: out.ancestry)
+        out.lacks.push_back(lacking(state, row));
+}
+
+template <typename Held>
+inline bool algorithm::label_pools(covering_t<Held>& state, link_t row) NOEXCEPT
+{
+    auto& family = state.families.emplace_back();
+    auto& component = family.component;
+    if (!collect(component, state.graph, row))
+    {
+        state.families.pop_back();
+        state.unresolved.insert(row);
+        return false;
+    }
+
+    std::array<mask_t, maximum_members> parents{};
+    std::array<mask_t, maximum_members> rivals{};
+    std::array<views_t, maximum_members> here{};
+    for (size_t member{}; member < component.count; ++member)
+    {
+        const auto own = component.rows[member];
+        here[member] = present(state, own);
+        state.members[own] = { sub1(state.families.size()), member };
+        const auto slice = edges(state.graph, own);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+        {
+            const auto up = index(component, parent(state.graph, input));
+            if (up != maximum_members)
+                set_right_into(parents[member], up);
+
+            each_rival(state.graph, input, [&](link_t other) NOEXCEPT
+            {
+                const auto rival = index(component,
+                    owner(state.graph, other));
+
+                if (rival != maximum_members)
+                    set_right_into(rivals[member], rival);
+            });
+        }
+    }
+
+    for (auto changed = true; changed;)
+    {
+        changed = false;
+        for (size_t member{}; member < component.count; ++member)
+        {
+            views_t relevant{};
+            for (auto bits = rivals[member]; is_nonzero(bits);
+                bits &= sub1(bits))
+                relevant |= here[right_zeros(bits)];
+
+            for (auto bits = parents[member]; is_nonzero(bits);
+                bits &= sub1(bits))
+                relevant |= family.labeled[right_zeros(bits)];
+
+            const auto value = bit_and(here[member], relevant);
+            if (value != family.labeled[member])
+            {
+                family.labeled[member] = value;
+                changed = true;
+            }
+        }
+    }
+
+    return true;
+}
+
+template <typename Held>
+inline bool algorithm::labeled(views_t& out, covering_t<Held>& state,
+    link_t row) NOEXCEPT
+{
+    out = {};
+    auto it = state.members.find(row);
+    if (it == state.members.end())
+    {
+        if (!is_labeled(cell(state.graph, row)))
+            return true;
+
+        if (state.unresolved.contains(row) || !label_pools(state, row))
+            return false;
+
+        it = state.members.find(row);
+    }
+
+    out = state.families[it->second.first].labeled[it->second.second];
+    return true;
+}
+
+template <typename Held>
+inline bool algorithm::collect(component_t& out, views_t& same,
+    covering_t<Held>& state, size_t view, link_t row) NOEXCEPT
+{
+    out = {};
+    same = state.pools.views;
+    auto whole = true;
+    const auto agree = [&](views_t in) NOEXCEPT
+    {
+        const auto is = get_right(in, view);
+        same = bit_and(same, is ? in : bit_not(in));
+        return is;
+    };
+
+    const auto add = [&](link_t found) NOEXCEPT
+    {
+        const auto end = std::next(out.rows.begin(), out.count);
+        if (std::find(out.rows.begin(), end, found) != end)
+            return;
+
+        if (out.count == maximum_members)
+            whole = false;
+        else
+            out.rows[out.count++] = found;
+    };
+
+    add(row);
+    for (size_t at{}; whole && at < out.count; ++at)
+    {
+        const auto member = out.rows[at];
+        const auto slice = edges(state.graph, member);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+        {
+            views_t labels{};
+            const auto up = parent(state.graph, input);
+            if (up != none && !labeled(labels, state, up))
+                whole = false;
+            else if (up != none && agree(labels))
+                add(up);
+
+            each_rival(state.graph, input, [&](link_t other) NOEXCEPT
+            {
+                const auto rival = owner(state.graph, other);
+                if (agree(present(state, rival)))
+                    add(rival);
+            });
+        }
+
+        each_child(state.graph, member, [&](link_t down) NOEXCEPT
+        {
+            if (agree(present(state, down)))
+                add(down);
+        });
+    }
+
+    std::sort(out.rows.begin(), std::next(out.rows.begin(), out.count));
+    return whole;
+}
+
+template <typename Word, typename Held>
+inline size_t algorithm::to_unit(covering_t<Held>& state,
+    const component_t& component) NOEXCEPT
+{
+    auto& units = state.units;
+    const auto& pools = state.pools;
+    const auto end = std::next(component.rows.begin(), component.count);
+    for (size_t at{}; at < units.size(); ++at)
+        if (units[at].component.count == component.count && std::equal(
+            component.rows.begin(), end, units[at].component.rows.begin()))
+            return at;
+
+    auto& unit = units.emplace_back();
+    unit.component = component;
+    unit.resolved = is_nonzero(pools.maximum_outcomes) &&
+        relate(unit.component, state.graph);
+
+    if (!unit.resolved)
+        return sub1(units.size());
+
+    unit.weight = chargeable(unit.component, state.graph,
+        pools.bytes_per_sigop);
+
+    unit.fixed = outcomes(unit.component) <= pools.maximum_outcomes;
+    if (unit.fixed)
+    {
+        leaves(state.masks, unit.component, state.graph,
+            pools.maximum_outcomes, zero, pools.bytes_per_sigop);
+
+        unit.fee = evaluate<Word>(state.masks, unit.component, state.graph);
+    }
+
+    return sub1(units.size());
+}
+
+template <typename Word, typename Held>
+inline uint64_t algorithm::to_fee(covering_t<Held>& state, const unit_t& unit,
+    uint64_t rate) NOEXCEPT
+{
+    if (unit.fixed)
+        return unit.fee;
+
+    leaves(state.masks, unit.component, state.graph,
+        state.pools.maximum_outcomes, rate, state.pools.bytes_per_sigop);
+
+    return evaluate<Word>(state.masks, unit.component, state.graph);
+}
+
+template <typename Word, typename Held>
+inline bool algorithm::part(size_t& unit, views_t& group,
+    covering_t<Held>& state, views_t parts, link_t row) NOEXCEPT
+{
+    views_t same{};
+    component_t component{};
+    const auto whole = collect(component, same, state, right_zeros(parts),
+        row);
+
+    group = bit_and(same, parts);
+    if (!whole)
+        return false;
+
+    unit = to_unit<Word>(state, component);
+    return state.units[unit].resolved;
+}
+
+template <typename Held>
+inline void algorithm::charge(covering_t<Held>& state, views_t to,
+    views_t mine, uint64_t fee, uint64_t weight) NOEXCEPT
+{
+    const auto value = ceilinged_multiply(fee, per_weight);
+    for (auto bits = to; is_nonzero(bits); bits &= sub1(bits))
+    {
+        const auto view = right_zeros(bits);
+        const auto cost = ceilinged_multiply(state.pools.rates[view], weight);
+        if (get_right(mine, view))
+        {
+            state.own[view] = ceilinged_add(state.own[view], value);
+            state.need[view] = ceilinged_add(state.need[view], cost);
+        }
+        else if (value > cost)
+        {
+            state.surplus[view] = ceilinged_add(state.surplus[view],
+                value - cost);
+        }
+        else
+        {
+            state.need[view] = ceilinged_add(state.need[view], cost - value);
+        }
+    }
+}
+
+template <typename Held>
+inline void algorithm::spend(covering_t<Held>& state, views_t to,
+    uint64_t weight) NOEXCEPT
+{
+    for (auto bits = to; is_nonzero(bits); bits &= sub1(bits))
+    {
+        const auto view = right_zeros(bits);
+        state.bytes[view] = ceilinged_add(state.bytes[view], weight);
+        if (state.bytes[view] > state.pools.limit.weight)
+            set_right_into(state.open, view, false);
+    }
+}
+
+template <typename Held>
+inline size_t algorithm::place(covering_t<Held>& state, link_t row) NOEXCEPT
+{
+    const auto found = state.places.try_emplace(row, state.nodes.size());
+    if (found.second)
+        state.nodes.push_back({ row });
+
+    return found.first->second;
+}
+
+template <typename Word, typename Held>
+inline void algorithm::apportion(steps_t& pending, covering_t<Held>& state,
+    link_t row, views_t parts) NOEXCEPT
+{
+    while (is_nonzero(parts))
+    {
+        size_t unit{};
+        views_t group{};
+        const auto whole = part<Word>(unit, group, state, parts, row);
+        parts = bit_and(parts, bit_not(group));
+        if (!whole)
+        {
+            state.open = bit_and(state.open, bit_not(group));
+            continue;
+        }
+
+        views_t mine{};
+        const auto& component = state.units[unit].component;
+        for (size_t member{}; member < component.count; ++member)
+            mine = bit_or(mine, lacking(state, component.rows[member]));
+
+        for (auto bits = group; is_nonzero(bits); bits &= sub1(bits))
+        {
+            const auto view = right_zeros(bits);
+            charge(state, bit_right<views_t>(view), mine, to_fee<Word>(state,
+                state.units[unit], state.pools.rates[view]),
+                state.units[unit].weight);
+        }
+
+        for (size_t member{}; member < component.count; ++member)
+        {
+            const auto there = place(state, component.rows[member]);
+            state.nodes[there].parted = bit_or(state.nodes[there].parted,
+                group);
+
+            pending.emplace_back(there, group);
+        }
+    }
+}
+
+template <typename Word, typename Held>
+inline void algorithm::account(covering_t<Held>& state,
+    const std::span<const link_t>& ancestry) NOEXCEPT
+{
+    // Components of labeled rows are known before any row is accounted.
+    views_t labels{};
+    for (const auto row: ancestry)
+        labeled(labels, state, row);
+
+    steps_t pending{};
+    for (const auto row: ancestry)
+        pending.emplace_back(place(state, row), lacking(state, row));
+
+    while (!pending.empty())
+    {
+        const auto at = pending.back().first;
+        auto to = pending.back().second;
+        pending.pop_back();
+        const auto row = state.nodes[at].row;
+        to = bit_and(bit_and(to, state.open), bit_and(present(state, row),
+            bit_not(state.nodes[at].packaged)));
+
+        if (is_zero(to))
+            continue;
+
+        state.nodes[at].packaged = bit_or(state.nodes[at].packaged, to);
+        const auto sum = totals(state.graph, row);
+        const auto weight = chargeable(sum, state.pools.bytes_per_sigop);
+        spend(state, to, weight);
+        to = bit_and(to, state.open);
+        if (!labeled(labels, state, row))
+        {
+            state.open = bit_and(state.open, bit_not(to));
+            continue;
+        }
+
+        charge(state, bit_and(to, bit_not(labels)), lacking(state, row),
+            sum.fee, weight);
+
+        apportion<Word>(pending, state, row, bit_and(bit_and(to, labels),
+            bit_not(state.nodes[at].parted)));
+
+        const auto slice = edges(state.graph, row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+        {
+            const auto up = parent(state.graph, input);
+            if (up != none && is_present(cell(state.graph, up)))
+                pending.emplace_back(place(state, up), to);
+        }
+    }
+}
+
+template <typename Held>
+inline void algorithm::claim(covering_t<Held>& state) NOEXCEPT
+{
+    steps_t pending{};
+    const auto follow = [&](link_t row, views_t to) NOEXCEPT
+    {
+        each_child(state.graph, row, [&](link_t down) NOEXCEPT
+        {
+            const auto next = bit_and(to, present(state, down));
+            if (is_nonzero(next))
+                pending.emplace_back(place(state, down), next);
+        });
+    };
+
+    const auto packaged = state.nodes.size();
+    for (size_t at{}; at < packaged; ++at)
+    {
+        const auto to = bit_and(state.nodes[at].packaged, state.open);
+        if (is_nonzero(to))
+            follow(state.nodes[at].row, to);
+    }
+
+    while (!pending.empty())
+    {
+        const auto at = pending.back().first;
+        auto to = pending.back().second;
+        pending.pop_back();
+        const auto row = state.nodes[at].row;
+        to = bit_and(bit_and(to, state.open), bit_not(bit_or(
+            state.nodes[at].packaged, state.nodes[at].claimed)));
+
+        if (is_zero(to))
+            continue;
+
+        state.nodes[at].claimed = bit_or(state.nodes[at].claimed, to);
+        const auto sum = totals(state.graph, row);
+        const auto weight = chargeable(sum, state.pools.bytes_per_sigop);
+        const auto value = ceilinged_multiply(sum.fee, per_weight);
+        for (auto bits = to; is_nonzero(bits); bits &= sub1(bits))
+        {
+            const auto view = right_zeros(bits);
+            const auto cost = ceilinged_multiply(state.pools.rates[view],
+                weight);
+
+            state.claims[view] = ceilinged_add(state.claims[view],
+                floored_subtract(cost, value));
+        }
+
+        spend(state, to, weight);
+        follow(row, to);
+    }
+}
+
+template <typename Held>
+inline algorithm::views_t algorithm::paid(
+    const covering_t<Held>& state) NOEXCEPT
+{
+    views_t out{};
+    for (auto bits = state.open; is_nonzero(bits); bits &= sub1(bits))
+    {
+        const auto view = right_zeros(bits);
+        if (ceilinged_add(state.own[view], floored_subtract(
+            state.surplus[view], state.claims[view])) >= state.need[view])
+            set_right_into(out, view);
+    }
+
+    return out;
+}
+
+template <typename Held>
+inline bool algorithm::within(const covering_t<Held>& state, size_t view,
+    const component_t& component) NOEXCEPT
+{
+    totals_t sum{};
+    std::vector<link_t> ups{};
+    std::unordered_set<link_t> visited{};
+    const auto& limit = state.pools.limit;
+    for (size_t member{}; member < component.count; ++member)
+    {
+        visited.insert(component.rows[member]);
+        ups.push_back(component.rows[member]);
+    }
+
+    while (!ups.empty())
+    {
+        const auto row = ups.back();
+        ups.pop_back();
+        const auto add = totals(state.graph, row);
+        sum.weight = ceilinged_add(sum.weight, add.weight);
+        sum.sigops = ceilinged_add(sum.sigops, add.sigops);
+        if (sum.weight > limit.weight || sum.sigops > limit.sigops)
+            return false;
+
+        const auto slice = edges(state.graph, row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+        {
+            const auto up = parent(state.graph, input);
+            if (up != none && get_right(present(state, up), view) &&
+                visited.insert(up).second)
+                ups.push_back(up);
+        }
+    }
+
+    return true;
+}
+
+template <typename Word, typename Held>
+inline algorithm::views_t algorithm::assess(views_t& limited,
+    covering_t<Held>& state, const std::span<const link_t>& ancestry) NOEXCEPT
+{
+    auto each = state.pools.views;
+
+    // Parents first.
+    std::vector<link_t> sorted(ancestry.begin(), ancestry.end());
+    std::sort(sorted.begin(), sorted.end());
+    for (const auto row: sorted)
+    {
+        const auto at = place(state, row);
+        auto tests = bit_and(lacking(state, row),
+            bit_not(state.nodes[at].tested));
+
+        while (is_nonzero(tests))
+        {
+            size_t unit{};
+            views_t group{};
+            const auto whole = part<Word>(unit, group, state, tests, row);
+            tests = bit_and(tests, bit_not(group));
+            if (!whole)
+            {
+                limited = bit_or(limited, group);
+                continue;
+            }
+
+            const auto& component = state.units[unit].component;
+            for (size_t member{}; member < component.count; ++member)
+            {
+                const auto there = place(state, component.rows[member]);
+                state.nodes[there].tested = bit_or(state.nodes[there].tested,
+                    group);
+            }
+
+            const auto contested = is_nonzero(component.contests);
+            for (auto bits = group; is_nonzero(bits); bits &= sub1(bits))
+            {
+                const auto view = right_zeros(bits);
+                if (contested && !within(state, view, component))
+                    set_right_into(limited, view);
+                else if (!covered(to_fee<Word>(state, state.units[unit],
+                    state.pools.rates[view]), state.units[unit].weight,
+                    state.pools.rates[view]))
+                    set_right_into(each, view, false);
+            }
+        }
+    }
+
+    return each;
 }
 
 inline void algorithm::discard(std::vector<link_t>& pending,

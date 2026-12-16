@@ -20,6 +20,8 @@
 #define LIBBITCOIN_SYSTEM_POOL_ALGORITHM_HPP
 
 #include <span>
+#include <unordered_map>
+#include <unordered_set>
 #include <bitcoin/system/chain/enums/enums.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
@@ -44,6 +46,9 @@ public:
     /// Members of a component, one bit each.
     using mask_t = uint64_t;
 
+    /// Pools holding or lacking row, one bit each.
+    using views_t = uint64_t;
+
     /// Fee, weight and sigops of a row.
     struct totals_t
     {
@@ -65,6 +70,27 @@ public:
         uint32_t flags{};
         uint32_t height{};
         uint32_t median{};
+    };
+
+    /// Pools where rows are within bounds, paid for, refused by bound, with
+    /// rows and ancestors reached and pools lacking each.
+    struct coverage_t
+    {
+        views_t bounded{};
+        views_t covered{};
+        views_t limited{};
+        std::vector<link_t> ancestry{};
+        std::vector<views_t> lacks{};
+    };
+
+    /// Pools of views, rate of each, and bounds coverage is decided within.
+    struct pools_t
+    {
+        views_t views{};
+        std::span<const uint64_t> rates{};
+        totals_t limit{};
+        uint32_t bytes_per_sigop{};
+        size_t maximum_outcomes{};
     };
 
     /// An edge from a table row or input to a candidate input.
@@ -341,13 +367,18 @@ public:
     static bool ancestry(totals_t& out, const graph_t& graph,
         const component_t& component, const totals_t& limit) NOEXCEPT;
 
-    /// Best outcome fee and chargeable size of present rows reached from rows
-    /// by parent, child and rival, false if size exceeds limit or component is
-    /// not resolvable within bounds.
-    template <typename Word = xint512_t>
-    static bool family(uint64_t& fee, uint64_t& bytes, const graph_t& graph,
-        const std::span<const link_t>& rows, uint64_t limit, uint64_t rate,
-        uint32_t bytes_per_sigop, size_t maximum_outcomes) NOEXCEPT;
+    /// Present rows, their ancestors and the components of any, in order
+    /// found, false if size exceeds limit or a component exceeds bounds.
+    static bool package(std::vector<link_t>& out, const graph_t& graph,
+        const std::span<const link_t>& rows, uint64_t limit,
+        uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// Coverage of rows per pool at its rate, pool holding rows held(row)
+    /// names (with ancestors) and lacking rest of rows and their ancestry.
+    template <typename Held, typename Word = xint512_t>
+    static coverage_t coverage(const graph_t& graph,
+        const std::span<const link_t>& rows, const pools_t& pools,
+        const Held& held) NOEXCEPT;
 
     /// Outcomes.
     /// -----------------------------------------------------------------------
@@ -567,6 +598,165 @@ protected:
     /// The first fee and weight are worth more than the second at the rate.
     static constexpr bool worth(uint64_t fee, uint64_t weight, uint64_t other_fee,
         uint64_t other_weight, uint64_t rate) NOEXCEPT;
+
+    /// Row with pools it is packaged in, parted in, claims in, is tested in.
+    struct node_t
+    {
+        link_t row{};
+        views_t packaged{};
+        views_t parted{};
+        views_t claimed{};
+        views_t tested{};
+    };
+
+    /// Component of graph, with pools each member is labeled in.
+    struct family_t
+    {
+        component_t component{};
+        std::array<views_t, maximum_members> labeled{};
+    };
+
+    /// Component of pool, with highest fee if same at any rate.
+    struct unit_t
+    {
+        component_t component{};
+        uint64_t weight{};
+        uint64_t fee{};
+        bool fixed{};
+        bool resolved{};
+    };
+
+    /// Places of rows left to walk, and pools to walk each in.
+    using steps_t = std::vector<std::pair<size_t, views_t>>;
+
+    /// Coverage as decided, pools holding row named by held(row).
+    template <typename Held>
+    struct covering_t
+    {
+        const graph_t& graph;
+        const pools_t& pools;
+        const Held& held;
+
+        /// Pools within bounds.
+        views_t open{};
+
+        /// Pools each row is reached in.
+        std::unordered_map<link_t, views_t> reached{};
+
+        /// Components of graph, rows of those over bounds, and family and
+        /// member of each row.
+        std::vector<family_t> families{};
+        std::unordered_set<link_t> unresolved{};
+        std::unordered_map<link_t, std::pair<size_t, size_t>> members{};
+
+        /// Components of pools, and outcomes of last evaluated.
+        std::vector<unit_t> units{};
+        std::vector<mask_t> masks{};
+
+        /// Rows accounted, and place of each.
+        std::vector<node_t> nodes{};
+        std::unordered_map<link_t, size_t> places{};
+
+        /// By pool: value of rows lacked, cost to cover, surplus of rows
+        /// held, shortfall of descendants, and weight of package.
+        std::array<uint64_t, bits<views_t>> own{};
+        std::array<uint64_t, bits<views_t>> need{};
+        std::array<uint64_t, bits<views_t>> surplus{};
+        std::array<uint64_t, bits<views_t>> claims{};
+        std::array<uint64_t, bits<views_t>> bytes{};
+    };
+
+    /// Pools row is reached in and not held by.
+    template <typename Held>
+    static views_t lacking(const covering_t<Held>& state,
+        link_t row) NOEXCEPT;
+
+    /// Pools row is present in, held or lacked.
+    template <typename Held>
+    static views_t present(const covering_t<Held>& state,
+        link_t row) NOEXCEPT;
+
+    /// Rows and ancestors sought through rows lacked, with pools lacking each.
+    template <typename Held>
+    static void reach(coverage_t& out, covering_t<Held>& state,
+        const std::span<const link_t>& rows) NOEXCEPT;
+
+    /// Component of row labeled by pool, member labeled where present with
+    /// present rival or labeled parent, false if over bounds.
+    template <typename Held>
+    static bool label_pools(covering_t<Held>& state, link_t row) NOEXCEPT;
+
+    /// Pools row is labeled in, false if its component is over bounds.
+    template <typename Held>
+    static bool labeled(views_t& out, covering_t<Held>& state,
+        link_t row) NOEXCEPT;
+
+    /// Component of row in pool of view, ascending, and pools of same
+    /// component, false if over bounds.
+    template <typename Held>
+    static bool collect(component_t& out, views_t& same,
+        covering_t<Held>& state, size_t view, link_t row) NOEXCEPT;
+
+    /// Unit of component, added if new.
+    template <typename Word, typename Held>
+    static size_t to_unit(covering_t<Held>& state,
+        const component_t& component) NOEXCEPT;
+
+    /// Highest fee over outcomes of unit at rate.
+    template <typename Word, typename Held>
+    static uint64_t to_fee(covering_t<Held>& state, const unit_t& unit,
+        uint64_t rate) NOEXCEPT;
+
+    /// Unit of component of row in first pool of parts, and pools of parts
+    /// with same component, false if over bounds.
+    template <typename Word, typename Held>
+    static bool part(size_t& unit, views_t& group, covering_t<Held>& state,
+        views_t parts, link_t row) NOEXCEPT;
+
+    /// Fee and weight charged in pools, paying cost where lacked (mine), else
+    /// offering surplus or adding shortfall.
+    template <typename Held>
+    static void charge(covering_t<Held>& state, views_t to, views_t mine,
+        uint64_t fee, uint64_t weight) NOEXCEPT;
+
+    /// Weight added to packages of pools, those over limit closed.
+    template <typename Held>
+    static void spend(covering_t<Held>& state, views_t to,
+        uint64_t weight) NOEXCEPT;
+
+    /// Place of row among nodes, added if new.
+    template <typename Held>
+    static size_t place(covering_t<Held>& state, link_t row) NOEXCEPT;
+
+    /// Components of row in pools of parts charged, members left pending.
+    template <typename Word, typename Held>
+    static void apportion(steps_t& pending, covering_t<Held>& state,
+        link_t row, views_t parts) NOEXCEPT;
+
+    /// Package of each pool charged: rows it lacks, components of its labeled
+    /// rows and present parents of any.
+    template <typename Word, typename Held>
+    static void account(covering_t<Held>& state,
+        const std::span<const link_t>& ancestry) NOEXCEPT;
+
+    /// Shortfalls of other present descendants of packages claimed.
+    template <typename Held>
+    static void claim(covering_t<Held>& state) NOEXCEPT;
+
+    /// Pools within bounds whose packages pay their cost.
+    template <typename Held>
+    static views_t paid(const covering_t<Held>& state) NOEXCEPT;
+
+    /// Totals of members and their outside ancestors in pool within limit.
+    template <typename Held>
+    static bool within(const covering_t<Held>& state, size_t view,
+        const component_t& component) NOEXCEPT;
+
+    /// Pools where each component of rows lacked pays for itself, with pools
+    /// where one is over bounds added to limited.
+    template <typename Word, typename Held>
+    static views_t assess(views_t& limited, covering_t<Held>& state,
+        const std::span<const link_t>& ancestry) NOEXCEPT;
 
     /// The row and its descendants marked excluded.
     static void discard(std::vector<link_t>& pending, std::span<mark> marks,

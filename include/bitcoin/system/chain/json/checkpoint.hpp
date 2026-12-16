@@ -27,8 +27,8 @@ namespace libbitcoin {
 namespace system {
 namespace chain {
 
-////DECLARE_JSON_TAG_INVOKE(hash_digest);
-DECLARE_JSON_TAG_INVOKE(checkpoint);
+////DECLARE_JSON_TAG_INVOKE(BC_API, hash_digest);
+DECLARE_JSON_TAG_INVOKE(BC_API, checkpoint);
 
 } // namespace chain
 } // namespace system

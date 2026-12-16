@@ -86,8 +86,13 @@ prefix::hds to_prefixes(script_type type, const context& context) NOEXCEPT
 
 script_type to_script_type(uint32_t version, const context& context) NOEXCEPT
 {
-    for (const auto type: { script_type::p2pkh, script_type::p2sh_p2wpkh,
-        script_type::p2wpkh, script_type::p2sh_p2wsh, script_type::p2wsh })
+    static constexpr std::array types
+    {
+        script_type::p2pkh, script_type::p2sh_p2wpkh, script_type::p2wpkh,
+        script_type::p2sh_p2wsh, script_type::p2wsh
+    };
+
+    for (const auto type: types)
     {
         const auto prefixes = to_prefixes(type, context);
         if (prefixes != prefix::hd::undefined &&
