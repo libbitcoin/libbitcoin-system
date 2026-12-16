@@ -69,27 +69,35 @@ struct jacobian
 };
 
 constexpr element prime
-{
-    { 0xfffffffefffffc2f, 0xffffffffffffffff, 0xffffffffffffffff,
-      0xffffffffffffffff }
-};
+{{
+    0xfffffffefffffc2f, 0xffffffffffffffff, 0xffffffffffffffff,
+    0xffffffffffffffff
+}};
 
 constexpr word fold = 0x00000001000003d1;
 
 constexpr affine generator
 {
-    { { 0x59f2815b16f81798, 0x029bfcdb2dce28d9, 0x55a06295ce870b07,
-        0x79be667ef9dcbbac } },
-    { { 0x9c47d08ffb10d4b8, 0xfd17b448a6855419, 0x5da4fbfc0e1108a8,
-        0x483ada7726a3c465 } }
+    {{
+        0x59f2815b16f81798, 0x029bfcdb2dce28d9, 0x55a06295ce870b07,
+        0x79be667ef9dcbbac
+    }},
+    {{
+        0x9c47d08ffb10d4b8, 0xfd17b448a6855419, 0x5da4fbfc0e1108a8,
+        0x483ada7726a3c465
+    }}
 };
 
 constexpr affine twice
 {
-    { { 0xabac09b95c709ee5, 0x5c778e4b8cef3ca7, 0x3045406e95c07cd8,
-        0xc6047f9441ed7d6d } },
-    { { 0x236431a950cfe52a, 0xf7f632653266d0e1, 0xa3c58419466ceaee,
-        0x1ae168fea63dc339 } }
+    {{
+        0xabac09b95c709ee5, 0x5c778e4b8cef3ca7, 0x3045406e95c07cd8,
+        0xc6047f9441ed7d6d
+    }},
+    {{
+        0x236431a950cfe52a, 0xf7f632653266d0e1, 0xa3c58419466ceaee,
+        0x1ae168fea63dc339
+    }}
 };
 
 // Field arithmetic.
@@ -236,10 +244,10 @@ constexpr element square(const element& a) noexcept
 constexpr element inverse(const element& a) noexcept
 {
     constexpr element exponent
-    {
-        { 0xfffffffefffffc2d, 0xffffffffffffffff, 0xffffffffffffffff,
-          0xffffffffffffffff }
-    };
+    {{
+        0xfffffffefffffc2d, 0xffffffffffffffff, 0xffffffffffffffff,
+        0xffffffffffffffff
+    }};
 
     element r{ { 1 } };
     for (size i = 4; i-- > 0;)

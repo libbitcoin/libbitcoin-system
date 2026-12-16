@@ -690,8 +690,11 @@ bool transaction::join(const transaction& other) NOEXCEPT
     {
         return (version_ == version_0) ?
             tx_.inputs_ptr()->at(index)->point() :
-            chain::point{ inputs_.at(index).previous_txid.value_or(
-                null_hash), inputs_.at(index).output_index.value_or(0) };
+            chain::point
+            {
+                inputs_.at(index).previous_txid.value_or(null_hash),
+                inputs_.at(index).output_index.value_or(0)
+            };
     };
 
     const auto other_point = [&other](size_t index) NOEXCEPT

@@ -71,8 +71,7 @@ static const option_description& declared_option(const std::string& name,
 {
     const auto option = options.find_nothrow(name, abbreviated);
     if (is_null(option))
-        throw validation_exception{ "unrecognised option '" + argument +
-            "'" };
+        throw validation_exception{ "unrecognised option '" + argument + "'" };
 
     return *option;
 }
@@ -283,8 +282,7 @@ parsed_options parse_config_file(std::istream& stream,
         const auto name = section + trim_copy(line.substr(zero, equals));
         const auto value = trim_copy(line.substr(add1(equals)));
         if (is_null(options.find_nothrow(name, false)))
-            throw validation_exception{ "unrecognised option '" + name +
-                "'" };
+            throw validation_exception{ "unrecognised option '" + name + "'" };
 
         parsed.push_back({ name, { value } });
     }

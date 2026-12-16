@@ -3752,9 +3752,11 @@ static code run_hashcover(const script& leaf, const data_stack& stack) NOEXCEPT
         leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr,
-        hashcover_rules, script_version::taproot, execution, tapleaf,
-        capture };
+    interpreter_accessor<contiguous_stack, mocked> accessor
+    {
+        tx, in, leaf_ptr, hashcover_rules, script_version::taproot, execution,
+        tapleaf, capture
+    };
 
     for (const auto& element: stack)
         accessor.push_chunk(data_chunk{ element });

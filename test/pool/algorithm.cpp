@@ -3425,8 +3425,12 @@ static bool covers_random_as_alone(uint32_t seed) NOEXCEPT
     std::mt19937 generator(add1(seed));
     random_state table{ rows, seed };
     for (auto& sum: table.totals)
-        sum = accessor::to_column(totals_t{ generator() % 400u,
-            possible_narrow_cast<uint32_t>(100u + generator() % 300u), 1u });
+        sum = accessor::to_column(totals_t
+        {
+            generator() % 400u,
+            possible_narrow_cast<uint32_t>(100u + generator() % 300u),
+            1u
+        });
 
     // Parents precede children.
     const graph_t graph{ table.columns() };
@@ -3446,9 +3450,9 @@ static bool covers_random_as_alone(uint32_t seed) NOEXCEPT
         rate = 2'000u + generator() % 6'000u;
 
     const auto wide = is_zero(generator() % 2u);
-    const totals_t limit{ 0, wide ? max_uint32 :
-        possible_narrow_cast<uint32_t>(300u + generator() % 2'000u),
-        max_uint32 };
+    const auto weight = wide ? max_uint32 :
+        possible_narrow_cast<uint32_t>(300u + generator() % 2'000u);
+    const totals_t limit{ 0, weight, max_uint32 };
 
     const size_t outcomes = is_zero(generator() % 4u) ? 2u : 1'024u;
     const auto sent = random_rows(generator, 2, rows);

@@ -155,9 +155,9 @@ verify_schnorr_signature(const data_chunk& key, const hash_digest& hash,
         signature.size() != ec_signature_size)
         return false;
 
-    return verify_schnorr_signature(data_chunk{ std::next(key.begin()),
-        key.end() }, hash, unsafe_array_cast<uint8_t, ec_signature_size>(
-            signature.data()));
+    const data_chunk point{ std::next(key.begin()), key.end() };
+    return verify_schnorr_signature(point, hash,
+        unsafe_array_cast<uint8_t, ec_signature_size>(signature.data()));
 }
 
 TEMPLATE
