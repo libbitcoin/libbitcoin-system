@@ -45,7 +45,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+          PGP_PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
         run: >
           bash libbitcoin-system/.github/packaging/fetch.sh
           "${{ github.event.inputs.tag }}"
