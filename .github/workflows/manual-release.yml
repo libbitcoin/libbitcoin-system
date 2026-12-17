@@ -105,7 +105,7 @@ jobs:
 
       matrix:
         include:
-          # ----- Selectors -----
+          # ----- Linux x64 -----
           - basename: selector-linux-x64
             host: x86_64-linux-gnu
             toolchain: x86_64-linux-gnu
@@ -116,6 +116,7 @@ jobs:
             linkflags: -static-libstdc++ -static-libgcc
             include-symbols: false
 
+          # ----- Linux arm64 -----
           - basename: selector-linux-arm64
             host: aarch64-linux-gnu
             toolchain: aarch64-linux-gnu
@@ -126,6 +127,7 @@ jobs:
             linkflags: -static-libstdc++ -static-libgcc
             include-symbols: false
 
+          # ----- macOS x64 -----
           - basename: selector-macos-x64
             host: x86_64-apple-darwin
             toolchain: darwin
@@ -137,6 +139,7 @@ jobs:
             program: selector
             include-symbols: false
 
+          # ----- macOS arm64 -----
           - basename: selector-macos-arm64
             host: arm64-apple-darwin
             toolchain: darwin
@@ -148,6 +151,7 @@ jobs:
             program: selector
             include-symbols: false
 
+          # ----- Windows x64 -----
           - basename: selector-windows-x64
             host: x86_64-pc-windows-msvc
             toolchain: windows
@@ -158,6 +162,7 @@ jobs:
             program: selector
             include-symbols: false
 
+          # ----- Windows arm64 -----
           - basename: selector-windows-arm64
             host: aarch64-pc-windows-msvc
             toolchain: windows

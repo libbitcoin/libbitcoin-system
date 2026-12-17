@@ -1,0 +1,25 @@
+class LibbitcoinSystem < Formula
+  desc "Libbitcoin Release Selector"
+  homepage "https://github.com/libbitcoin/libbitcoin-system"
+  version "@VERSION@"
+  license "AGPL-3.0-or-later"
+
+  on_macos do
+    on_arm do
+      url "@RELEASE_URL@/selector-macos-arm64"
+      sha256 "@SHA256_ARM64@"
+    end
+    on_intel do
+      url "@RELEASE_URL@/selector-macos-x64"
+      sha256 "@SHA256_X64@"
+    end
+  end
+
+  def install
+    bin.install Dir["selector-macos-*"].first => "selector"
+  end
+
+  test do
+    system bin/"selector", "--tags"
+  end
+end
