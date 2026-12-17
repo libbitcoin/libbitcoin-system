@@ -19,8 +19,6 @@
 #ifndef LIBBITCOIN_SYSTEM_INTRINSICS_DETECTION_HPP
 #define LIBBITCOIN_SYSTEM_INTRINSICS_DETECTION_HPP
 
-#include <cstdio>
-#include <cstdlib>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/intrinsics/cpuid.hpp>
 
@@ -400,46 +398,7 @@ BASELINE inline bool try_compiled() NOEXCEPT
         && (!(arm && have_lse) || try_lse<Arm>());
 }
 
-/// Exit with the message if the processor lacks a compiled extension.
-BASELINE inline void hardware_check(const char* message) NOEXCEPT
-{
-    if (try_compiled())
-        return;
-
-    std::fputs(message, stderr);
-    std::fputs("\n", stderr);
-    std::_Exit(EXIT_FAILURE);
-}
-
 } // namespace system
 } // namespace libbitcoin
-
-/// Exit with message before static initialization if processor lacks compiled
-/// extension. Use once, at file scope, in first object linked into executable
-/// (macOS runs initializers in link order).
-#if defined(_MSC_VER)
-    #if defined(HAVE_X32)
-        #define BC_HARDWARE_CHECK_SYMBOL "_bc_hardware_check_entry"
-    #else
-        #define BC_HARDWARE_CHECK_SYMBOL "bc_hardware_check_entry"
-    #endif
-    #define BC_USE_HARDWARE_CHECK(message) \
-        BASELINE static int bc_hardware_check() NOEXCEPT \
-        { \
-            libbitcoin::system::hardware_check(message); \
-            return 0; \
-        } \
-        __pragma(section(".CRT$XIU", long, read)) \
-        extern "C" __declspec(allocate(".CRT$XIU")) \
-            int(*bc_hardware_check_entry)() = &bc_hardware_check; \
-        __pragma(comment(linker, "/include:" BC_HARDWARE_CHECK_SYMBOL))
-#else
-    #define BC_USE_HARDWARE_CHECK(message) \
-        __attribute__((constructor(101))) BASELINE \
-        static void bc_hardware_check() NOEXCEPT \
-        { \
-            libbitcoin::system::hardware_check(message); \
-        }
-#endif
 
 #endif
