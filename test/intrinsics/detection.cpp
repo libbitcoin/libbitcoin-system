@@ -393,7 +393,7 @@ BC_AUTO_TEST_CASE(intrinsics_detection__try_neon__faked_half__false)
 
 static std::string suffix(const build_tags& tags) NOEXCEPT
 {
-    return join(build_suffix(tags), "-");
+    return build_suffix(tags).text;
 }
 
 BC_AUTO_TEST_CASE(intrinsics_detection__detected_tags__faked_none__none)
@@ -460,5 +460,13 @@ BC_AUTO_TEST_CASE(intrinsics_detection__build_suffix__arm64__canonical)
     BC_CHECK_EQUAL(suffix({ .sha2 = true }), "sha2");
     BC_CHECK_EQUAL(suffix({ .sha2 = true, .sha3 = true }), "sha3");
 }
+
+#if defined(HAVE_LINUX) && defined(HAVE_X64)
+BC_AUTO_TEST_CASE(intrinsics_detection__build_name__linux_x64__expected)
+{
+    BC_CHECK_EQUAL(build_name("bs", {}), "bs-linux-x64");
+    BC_CHECK_EQUAL(build_name("bs", { .avx2 = true, .shani = true }), "bs-linux-x64-avx2-shani");
+}
+#endif
 
 BC_AUTO_TEST_SUITE_END()
