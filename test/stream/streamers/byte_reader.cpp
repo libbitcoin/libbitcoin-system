@@ -217,6 +217,15 @@ BC_AUTO_TEST_CASE(byte_reader__skip_bytes__past_end__invalid)
     BC_REQUIRE(!reader);
 }
 
+BC_AUTO_TEST_CASE(byte_reader__skip_bytes__above_maximum__invalid)
+{
+    std::istringstream stream{ "**" };
+    stream.get();
+    read::bytes::istream reader(stream);
+    reader.skip_bytes(max_size_t);
+    BC_REQUIRE(!reader);
+}
+
 BC_AUTO_TEST_CASE(byte_reader__skip_variable__empty__invalid)
 {
     std::istringstream stream;
@@ -315,6 +324,14 @@ BC_AUTO_TEST_CASE(byte_reader__rewind__past_begin__invalid)
     read::bytes::istream reader(stream);
     reader.skip_bytes(size);
     reader.rewind_bytes(add1(size));
+    BC_REQUIRE(!reader);
+}
+
+BC_AUTO_TEST_CASE(byte_reader__rewind__above_maximum__invalid)
+{
+    std::istringstream stream{ "**" };
+    read::bytes::istream reader(stream);
+    reader.rewind_bytes(max_size_t);
     BC_REQUIRE(!reader);
 }
 

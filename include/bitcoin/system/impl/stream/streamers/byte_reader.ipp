@@ -741,8 +741,13 @@ void byte_reader<IStream>::do_skip_bytes(size_t size) NOEXCEPT
     if (limiter(size))
         return;
 
-    // Skip past stream end invalidates stream unless size exceeds maximum.
-    BC_ASSERT(size <= maximum);
+    // Skip past stream end invalidates stream, as does size above maximum.
+    if (size > maximum)
+    {
+        invalid();
+        return;
+    }
+
     seeker(possible_narrow_and_sign_cast<typename IStream::pos_type>(size));
 }
 
@@ -755,8 +760,13 @@ void byte_reader<IStream>::do_rewind_bytes(size_t size) NOEXCEPT
     // case this constraint does not affect limiting behavior.
     remaining_ = ceilinged_add(remaining_, size);
 
-    // Rewind past stream start invalidates stream unless size exceeds maximum.
-    BC_ASSERT(size <= maximum);
+    // Rewind past stream start invalidates stream, as does size above maximum.
+    if (size > maximum)
+    {
+        invalid();
+        return;
+    }
+
     seeker(-possible_narrow_and_sign_cast<typename IStream::pos_type>(size));
 }
 
