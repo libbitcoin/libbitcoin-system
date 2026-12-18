@@ -518,7 +518,7 @@ BC_AUTO_TEST_CASE(byte_writer__write_bytes3__multiple_buffers__expected)
     BC_REQUIRE(reader);
 }
 
-BC_AUTO_TEST_CASE(byte_writer__write_bytes3__exhausted_reader__invalid_reader)
+BC_AUTO_TEST_CASE(byte_writer__write_bytes3__exhausted_reader__invalid_nothing_written)
 {
     std::istringstream in{ "abc" };
     read::bytes::istream reader(in);
@@ -526,6 +526,34 @@ BC_AUTO_TEST_CASE(byte_writer__write_bytes3__exhausted_reader__invalid_reader)
     write::bytes::ostream writer(stream);
     writer.write_bytes(reader, 4);
     BC_REQUIRE(!reader);
+    BC_REQUIRE(!writer);
+    BC_REQUIRE(stream.str().empty());
+}
+
+BC_AUTO_TEST_CASE(byte_writer__write_bytes3__limited_reader__invalid_nothing_written)
+{
+    std::istringstream in{ "abcdef" };
+    read::bytes::istream reader(in);
+    reader.set_limit(2);
+    std::ostringstream stream;
+    write::bytes::ostream writer(stream);
+    writer.write_bytes(reader, 4);
+    BC_REQUIRE(!reader);
+    BC_REQUIRE(!writer);
+    BC_REQUIRE(stream.str().empty());
+}
+
+BC_AUTO_TEST_CASE(byte_writer__write_bytes3__reader_exhausted_after_first_buffer__invalid_first_buffer_written)
+{
+    const std::string data(300, '*');
+    std::istringstream in{ data };
+    read::bytes::istream reader(in);
+    std::ostringstream stream;
+    write::bytes::ostream writer(stream);
+    writer.write_bytes(reader, 600);
+    BC_REQUIRE(!reader);
+    BC_REQUIRE(!writer);
+    BC_REQUIRE_EQUAL(stream.str(), std::string(256, '*'));
 }
 
 #endif // BYTE_WRITER_BYTES
