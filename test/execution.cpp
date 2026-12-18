@@ -43,6 +43,49 @@ static std::vector<size_t> scrambled(size_t size) NOEXCEPT
     return out;
 }
 
+struct throw_state
+{
+    std::atomic_bool thrown{};
+    std::atomic_size_t completed{};
+};
+
+// The first chunk throws, the others complete once it has thrown.
+static void throw_first(const std::shared_ptr<throw_state>& state,
+    size_t index) THROWS
+{
+    if (is_zero(index))
+    {
+        state->thrown = true;
+        state->thrown.notify_all();
+        throw std::runtime_error{ "chunk" };
+    }
+
+    state->thrown.wait(false);
+    ++state->completed;
+}
+
+// Values of the first two runs of a descending sequence meet only in their
+// merge, where comparing them throws.
+static bool less_merge_first(size_t left, size_t right, size_t low,
+    size_t high) THROWS
+{
+    if ((left < high) != (right < high) && std::min(left, right) >= low)
+        throw std::runtime_error{ "merge" };
+
+    return left < right;
+}
+
+// Each pair of runs after the first pair is merged.
+template <typename Edges>
+static bool later_pairs_merged(const Edges& edges) NOEXCEPT
+{
+    for (auto at = 4u; at < edges.size(); at += two)
+        if (!std::is_sorted(edges.at(at - two), edges.at(at)))
+            return false;
+
+    return true;
+}
+
 static size_t drained(size_t tasks) NOEXCEPT
 {
     std::atomic_size_t ran{};
@@ -396,6 +439,15 @@ BC_AUTO_TEST_CASE(execution__chunked__throwing_task__rethrows)
     BC_REQUIRE_THROW(chunked(par, values.cbegin(), values.cend(), [](auto, auto, size_t) { throw std::runtime_error{ "chunk" }; }), std::runtime_error);
 }
 
+BC_AUTO_TEST_CASE(execution__chunked__throwing_task__others_complete_before_rethrow)
+{
+    const auto values = sequence(count);
+    const auto tasks = sub1(bounds(par, values.cbegin(), values.cend()).size());
+    const auto state = std::make_shared<throw_state>();
+    BC_REQUIRE_THROW(chunked(par, values.cbegin(), values.cend(), [state](auto, auto, size_t index) { throw_first(state, index); }), std::runtime_error);
+    BC_REQUIRE_EQUAL(state->completed.load(), sub1(tasks));
+}
+
 // for_each
 
 BC_AUTO_TEST_CASE(execution__for_each__policies__same_as_serial)
@@ -520,6 +572,18 @@ BC_AUTO_TEST_CASE(execution__sort__odd_task_counts__sorted)
     BC_REQUIRE(sorts(17));
     BC_REQUIRE(sorts(100));
     BC_REQUIRE(sorts(101));
+}
+
+BC_AUTO_TEST_CASE(execution__sort__throwing_merge__others_complete_before_rethrow)
+{
+    auto values = sequence(count);
+    std::reverse(values.begin(), values.end());
+    const auto edges = bounds(par, values.begin(), values.end());
+    const auto high = add1(count) - width(edges, 0);
+    const auto low = high - width(edges, 1);
+    const auto compare = [=](size_t left, size_t right) { return less_merge_first(left, right, low, high); };
+    BC_REQUIRE_THROW(std::sort(par, values.begin(), values.end(), compare), std::runtime_error);
+    BC_REQUIRE(later_pairs_merged(edges));
 }
 
 BC_AUTO_TEST_CASE(execution__sort__empty__empty)
