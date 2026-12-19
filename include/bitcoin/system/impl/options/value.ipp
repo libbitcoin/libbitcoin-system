@@ -155,9 +155,15 @@ void typed_value<Type>::parse(std::any& value, const string_list& tokens,
         if (!value.has_value())
             value = Type{};
 
-        auto& list = std::any_cast<Type&>(value);
+        const auto list = std::any_cast<Type>(&value);
+        if (is_null(list))
+            throw validation_exception
+            {
+                "option '" + option + "' is declared with another type"
+            };
+
         for (const auto& token: tokens)
-            list.push_back(parse_token<element>(token, option));
+            list->push_back(parse_token<element>(token, option));
     }
     else
     {

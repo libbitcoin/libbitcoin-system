@@ -117,6 +117,18 @@ BC_AUTO_TEST_CASE(store__composing__accumulates_across_sources)
     BC_REQUIRE_EQUAL(variables["name"].as<string_list>(), (string_list{ "a", "b" }));
 }
 
+BC_AUTO_TEST_CASE(store__composing_other_type_across_sources__throws)
+{
+    options_description strings{};
+    strings.add_options()("name", value<string_list>()->composing(), "");
+    options_description numbers{};
+    numbers.add_options()("name", value<std::vector<int32_t>>()->composing(), "");
+
+    variables_map variables{};
+    store(make(strings, { { "name", { "a" } } }), variables);
+    BC_REQUIRE_EXCEPTION(store(make(numbers, { { "name", { "1" } } }), variables), validation_exception, [](const validation_exception& ex) { return std::string{ ex.what() } == "option '--name' is declared with another type"; });
+}
+
 BC_AUTO_TEST_CASE(store__repeated_vector__accumulates_within_source)
 {
     options_description options{};
