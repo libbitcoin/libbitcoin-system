@@ -139,6 +139,21 @@ BC_AUTO_TEST_CASE(cast__to_integer__fractional_whole__false)
     BC_REQUIRE(!to_integer(value, 42.0001, true));
 }
 
+BC_AUTO_TEST_CASE(cast__to_integer__domain_bounds__expected)
+{
+    uint32_t value32{};
+    uint64_t value64{};
+    int64_t signed64{};
+    BC_REQUIRE(to_integer(value32, 4294967295.0));
+    BC_REQUIRE_EQUAL(value32, max_uint32);
+    BC_REQUIRE(!to_integer(value32, 4294967296.0));
+    BC_REQUIRE(!to_integer(value32, 4294967296.0f));
+    BC_REQUIRE(!to_integer(value64, 18446744073709551616.0));
+    BC_REQUIRE(!to_integer(signed64, 9223372036854775808.0));
+    BC_REQUIRE(to_integer(signed64, -9223372036854775808.0));
+    BC_REQUIRE_EQUAL(signed64, min_int64);
+}
+
 // to_ceilinged_integer
 
 BC_AUTO_TEST_CASE(cast__to_ceilinged_integer__non_finites__max)
@@ -263,6 +278,16 @@ BC_AUTO_TEST_CASE(cast__to_truncated_integer__finites__expected)
     BC_REQUIRE_EQUAL(to_truncated_integer<signed_size_t>(-1.0), -1);
     BC_REQUIRE_EQUAL(to_truncated_integer<signed_size_t>(-1.1), -1);
     BC_REQUIRE_EQUAL(to_truncated_integer<signed_size_t>(-1.9), -1);
+}
+
+BC_AUTO_TEST_CASE(cast__to_truncated_integer__domain_bounds__expected)
+{
+    BC_REQUIRE_EQUAL(to_truncated_integer<uint32_t>(4294967295.0), max_uint32);
+    BC_REQUIRE_EQUAL(to_truncated_integer<uint32_t>(4294967296.0), max_uint32);
+    BC_REQUIRE_EQUAL(to_truncated_integer<uint32_t>(4294967296.0f), max_uint32);
+    BC_REQUIRE_EQUAL(to_truncated_integer<uint64_t>(18446744073709551616.0), max_uint64);
+    BC_REQUIRE_EQUAL(to_truncated_integer<int64_t>(9223372036854775808.0), max_int64);
+    BC_REQUIRE_EQUAL(to_truncated_integer<int64_t>(-9223372036854775808.0), min_int64);
 }
 
 BC_AUTO_TEST_SUITE_END()
