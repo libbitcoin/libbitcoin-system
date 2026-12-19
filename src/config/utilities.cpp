@@ -61,7 +61,7 @@ inline bool make_address(ip::address& out, const std::string& host) NOEXCEPT
 // Schemes of p2p network and our zeromq endpoints.
 #define SCHEME "(tcp|udp|http|https|inproc):\\/\\/"
 #define IPV4   "([0-9.]+)"
-#define IPV6   "\\[([0-9a-f:]+)\\]"
+#define IPV6   "\\[([0-9a-fA-F:]+)\\]"
 #define HOST   "([^:?/\\\\]+)"
 #define PORT   ":([1-9][0-9]{0,4})"
 #define CIDR   "\\/([1-9][0-9]{0,2})"
