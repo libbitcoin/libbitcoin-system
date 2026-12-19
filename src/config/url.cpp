@@ -59,7 +59,7 @@ url::url(const ip::endpoint& uri) NOEXCEPT
 }
 
 url::url(const ip::address& ip, uint16_t port) NOEXCEPT
-  : url(ip::to_host(ip), port)
+  : url(ip::to_literal(ip), port)
 {
 }
 
