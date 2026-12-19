@@ -245,10 +245,16 @@ template <typename OStream>
 void byte_writer<OStream>::write_bytes(bytereader& in, size_t size) NOEXCEPT
 {
     data_array<256> buffer{};
-    while (!is_zero(size) && in)
+    while (!is_zero(size))
     {
         const auto part = std::min(size, buffer.size());
         in.read_bytes(buffer.data(), part);
+        if (!in)
+        {
+            invalid();
+            return;
+        }
+
         do_write_bytes(buffer.data(), part);
         size -= part;
     }
