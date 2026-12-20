@@ -47,17 +47,6 @@ protected:
     template <typename Word>
     using field_t = aligned_array<Word, 5>;
 
-    /// Unsigned 128 bit accumulator, native where available.
-#if defined(__SIZEOF_INT128__)
-    using unsigned128_t = unsigned __int128;
-#else
-    struct unsigned128_t
-    {
-        uint64_t high{};
-        uint64_t low{};
-    };
-#endif
-
     /// Field product, ten columns of 52 bit limb products.
     template <typename Word>
     using product_t = aligned_array<Word, 10>;
@@ -287,12 +276,7 @@ protected:
     INLINE static constexpr void reduce(field_t<Word>& r,
         product_t<Word>& c) NOEXCEPT;
 
-    INLINE static constexpr void multiply_add(unsigned128_t& r, uint64_t a,
-        uint64_t b) NOEXCEPT;
-    INLINE static constexpr void add(unsigned128_t& r, uint64_t a) NOEXCEPT;
     INLINE static constexpr uint64_t take(unsigned128_t& a) NOEXCEPT;
-    INLINE static constexpr uint64_t low(const unsigned128_t& a) NOEXCEPT;
-    INLINE static constexpr void shift_word(unsigned128_t& a) NOEXCEPT;
 
     template <typename Word>
     static constexpr void powers(field_t<Word>& x2, field_t<Word>& x22,
@@ -458,17 +442,6 @@ protected:
 
     using signed62_t = std::array<int64_t, 5>;
 
-    /// Signed 128 bit accumulator, native where available.
-#if defined(__SIZEOF_INT128__)
-    using signed128_t = __int128;
-#else
-    struct signed128_t
-    {
-        uint64_t high{};
-        uint64_t low{};
-    };
-#endif
-
     /// Transition matrix of 62 divsteps.
     struct transition_t
     {
@@ -508,11 +481,6 @@ protected:
         size_t length, const transition_t& t) NOEXCEPT;
     static constexpr void normalize(signed62_t& r, int64_t sign,
         const modulus_t& m) NOEXCEPT;
-
-    INLINE static constexpr void multiply_add(signed128_t& r, int64_t a,
-        int64_t b) NOEXCEPT;
-    INLINE static constexpr void shift(signed128_t& r) NOEXCEPT;
-    INLINE static constexpr uint64_t low(const signed128_t& a) NOEXCEPT;
 
     static constexpr void to_signed62(signed62_t& r,
         const field_t<uint64_t>& a) NOEXCEPT;

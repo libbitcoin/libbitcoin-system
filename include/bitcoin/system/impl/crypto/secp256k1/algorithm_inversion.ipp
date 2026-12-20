@@ -159,35 +159,35 @@ constexpr void algorithm::update_de(signed62_t& d, signed62_t& e,
     auto me = (t.q & sign_d) + (t.r & sign_e);
 
     signed128_t cd{}, ce{};
-    multiply_add(cd, t.u, d[0]);
-    multiply_add(cd, t.v, e[0]);
-    multiply_add(ce, t.q, d[0]);
-    multiply_add(ce, t.r, e[0]);
+    madd128(cd, t.u, d[0]);
+    madd128(cd, t.v, e[0]);
+    madd128(ce, t.q, d[0]);
+    madd128(ce, t.r, e[0]);
 
-    md -= to_signed(bit_and(m.inverse * low(cd) + to_unsigned(md), mask));
-    me -= to_signed(bit_and(m.inverse * low(ce) + to_unsigned(me), mask));
+    md -= to_signed(bit_and(m.inverse * lo128(cd) + to_unsigned(md), mask));
+    me -= to_signed(bit_and(m.inverse * lo128(ce) + to_unsigned(me), mask));
 
-    multiply_add(cd, m.value[0], md);
-    multiply_add(ce, m.value[0], me);
-    shift(cd);
-    shift(ce);
+    madd128(cd, m.value[0], md);
+    madd128(ce, m.value[0], me);
+    shr128(cd, 62);
+    shr128(ce, 62);
 
     for (auto limb = one; limb < d.size(); ++limb)
     {
-        multiply_add(cd, t.u, d[limb]);
-        multiply_add(cd, t.v, e[limb]);
-        multiply_add(ce, t.q, d[limb]);
-        multiply_add(ce, t.r, e[limb]);
-        multiply_add(cd, m.value[limb], md);
-        multiply_add(ce, m.value[limb], me);
-        d[sub1(limb)] = to_signed(bit_and(low(cd), mask));
-        e[sub1(limb)] = to_signed(bit_and(low(ce), mask));
-        shift(cd);
-        shift(ce);
+        madd128(cd, t.u, d[limb]);
+        madd128(cd, t.v, e[limb]);
+        madd128(ce, t.q, d[limb]);
+        madd128(ce, t.r, e[limb]);
+        madd128(cd, m.value[limb], md);
+        madd128(ce, m.value[limb], me);
+        d[sub1(limb)] = to_signed(bit_and(lo128(cd), mask));
+        e[sub1(limb)] = to_signed(bit_and(lo128(ce), mask));
+        shr128(cd, 62);
+        shr128(ce, 62);
     }
 
-    d[4] = to_signed(low(cd));
-    e[4] = to_signed(low(ce));
+    d[4] = to_signed(lo128(cd));
+    e[4] = to_signed(lo128(ce));
 }
 
 constexpr void algorithm::update_fg(signed62_t& f, signed62_t& g,
@@ -196,27 +196,27 @@ constexpr void algorithm::update_fg(signed62_t& f, signed62_t& g,
     constexpr auto mask = unmask_right<uint64_t>(62);
 
     signed128_t cf{}, cg{};
-    multiply_add(cf, t.u, f[0]);
-    multiply_add(cf, t.v, g[0]);
-    multiply_add(cg, t.q, f[0]);
-    multiply_add(cg, t.r, g[0]);
-    shift(cf);
-    shift(cg);
+    madd128(cf, t.u, f[0]);
+    madd128(cf, t.v, g[0]);
+    madd128(cg, t.q, f[0]);
+    madd128(cg, t.r, g[0]);
+    shr128(cf, 62);
+    shr128(cg, 62);
 
     for (auto limb = one; limb < length; ++limb)
     {
-        multiply_add(cf, t.u, f[limb]);
-        multiply_add(cf, t.v, g[limb]);
-        multiply_add(cg, t.q, f[limb]);
-        multiply_add(cg, t.r, g[limb]);
-        f[sub1(limb)] = to_signed(bit_and(low(cf), mask));
-        g[sub1(limb)] = to_signed(bit_and(low(cg), mask));
-        shift(cf);
-        shift(cg);
+        madd128(cf, t.u, f[limb]);
+        madd128(cf, t.v, g[limb]);
+        madd128(cg, t.q, f[limb]);
+        madd128(cg, t.r, g[limb]);
+        f[sub1(limb)] = to_signed(bit_and(lo128(cf), mask));
+        g[sub1(limb)] = to_signed(bit_and(lo128(cg), mask));
+        shr128(cf, 62);
+        shr128(cg, 62);
     }
 
-    f[sub1(length)] = to_signed(low(cf));
-    g[sub1(length)] = to_signed(low(cg));
+    f[sub1(length)] = to_signed(lo128(cf));
+    g[sub1(length)] = to_signed(lo128(cg));
 }
 
 // From (-2m, m) to [0, m), negated if sign is negative.
@@ -249,54 +249,6 @@ constexpr void algorithm::normalize(signed62_t& r, int64_t sign,
         r[limb] = bit_and(r[limb], mask);
     }
 }
-
-BC_PUSH_WARNING(NO_CASTS_FOR_ARITHMETIC_CONVERSION)
-
-// r = a * b + r, as signed 128 bit values.
-INLINE constexpr void algorithm::multiply_add(signed128_t& r, int64_t a,
-    int64_t b) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    r += signed128_t{ a } * b;
-#else
-    const auto left = to_unsigned(a);
-    const auto right = to_unsigned(b);
-
-    uint64_t upper{}, lower{};
-    mul_wide(upper, lower, left, right);
-    if (is_negative(a))
-        upper -= right;
-
-    if (is_negative(b))
-        upper -= left;
-
-    const auto carry = add_carry(r.low, r.low, lower, false);
-    add_carry(r.high, r.high, upper, carry);
-#endif
-}
-
-// r = r / 2^62, rounded toward negative infinity.
-INLINE constexpr void algorithm::shift(signed128_t& r) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    r >>= 62;
-#else
-    r.low = bit_or(shift_right(r.low, 62), shift_left(r.high, 2));
-    r.high = to_unsigned(to_signed(r.high) >> 62);
-#endif
-}
-
-// Low 64 bits of a.
-INLINE constexpr uint64_t algorithm::low(const signed128_t& a) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    return static_cast<uint64_t>(a);
-#else
-    return a.low;
-#endif
-}
-
-BC_POP_WARNING()
 
 constexpr void algorithm::to_signed62(signed62_t& r,
     const field_t<uint64_t>& a) NOEXCEPT
