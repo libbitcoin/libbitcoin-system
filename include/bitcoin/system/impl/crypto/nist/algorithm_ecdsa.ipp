@@ -44,7 +44,10 @@ sign(signature_t& out, const secret_t& secret, const_byte_span digest) NOEXCEPT
 
     auto d = to_limbs(secret);
     if (!is_scalar(d))
+    {
+        wipe(d);
         return false;
+    }
 
     const auto e = to_scalar(digest);
     const auto h1 = to_bytes(e);

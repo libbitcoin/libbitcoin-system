@@ -33,7 +33,10 @@ public_key(point_t& out, const secret_t& secret) NOEXCEPT
     static const auto table = generator_table();
     auto d = to_limbs(secret);
     if (!is_scalar(d))
+    {
+        wipe(d);
         return false;
+    }
 
     limbs_t x{}, y{};
     to_affine(x, y, multiply(table, d));
@@ -98,7 +101,10 @@ agree(shared_t& out, const secret_t& secret, const point_t& point) NOEXCEPT
 
     auto d = to_limbs(secret);
     if (!is_scalar(d))
+    {
+        wipe(d);
         return false;
+    }
 
     limbs_t x{}, y{};
     const auto valid = to_affine(x, y, multiply(make_table(q), d));
