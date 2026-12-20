@@ -54,7 +54,7 @@ TEMPLATE
 bool CLASS::
 is_valid(const key_t& key) NOEXCEPT
 {
-    projective_t unused{};
+    affine_t unused{};
     return parse(unused, key);
 }
 
@@ -114,25 +114,26 @@ bool CLASS::
 verify(const signature_t& signature, const key_t& key,
     const data_slice& message) NOEXCEPT
 {
-    static const auto generators = base::generator_table();
     constexpr auto n = base::scalar();
     const auto r = slice<zero, size>(signature);
     const auto s = base::to_limbs(slice<size, two * size>(signature));
     if (!base::is_less(s, n.value))
         return false;
 
-    projective_t point{};
-    if (!parse(point, key))
+    affine_t point{}, nonce{};
+    if (!parse(point, key) || !parse(nonce, r))
         return false;
 
-    // s * G - e * P must encode to r, which only a point can.
+    // s * G - e * P - R is infinity only if a nonzero multiple of it is,
+    // as v * s * G - u * P - v * R, where u is v * e.
+    limbs_t u{}, v{};
     const auto e = to_scalar(challenge_tag, r, key, message);
-    const auto negated = base::subtract(limbs_t{}, e, n);
-    const auto combined = base::multiply(s, generators, negated,
-        base::make_table(point));
+    const auto negative = fast::shorten(u, v, e);
+    const auto g = base::multiply(base::to_montgomery(v, n), s, n);
+    const auto combined = fast::multiply(g, u,
+        negative ? point : fast::negate(point), v, fast::negate(nonce));
 
-    limbs_t x{}, y{};
-    return base::to_affine(x, y, combined) && serialize(x, y) == r;
+    return combined.infinite;
 }
 
 // protected
@@ -179,18 +180,16 @@ to_scalar(const data_slice& tag, const Parts&... parts) NOEXCEPT
 
 TEMPLATE
 bool CLASS::
-parse(projective_t& out, const key_t& key) NOEXCEPT
+parse(affine_t& out, const key_t& key) NOEXCEPT
 {
     if (!is_zero(bit_and(key.front(), reserved)))
         return false;
 
-    auto compressed = splice(data_array<one>{ 0x02 }, key);
-    compressed[1] = bit_and(compressed[1], high);
-    if (get_left(key.front()))
-        compressed.front() = 0x03;
-
-    point_t point{};
-    return base::decompress(point, compressed) && base::parse(out, point);
+    auto bytes = key;
+    bytes.front() = bit_and(bytes.front(), high);
+    const auto x = base::to_limbs(bytes);
+    return base::is_less(x, base::field().value) &&
+        fast::lift(out, x, get_left(key.front()));
 }
 
 TEMPLATE

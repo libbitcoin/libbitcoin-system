@@ -1472,6 +1472,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\algorithm.hpp">
       <Filter>include\bitcoin\system\crypto\nist</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\mersenne.hpp">
+      <Filter>include\bitcoin\system\crypto\nist</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\nist.hpp">
       <Filter>include\bitcoin\system\crypto\nist</Filter>
     </ClInclude>
@@ -2572,6 +2575,12 @@
       <Filter>include\bitcoin\system\impl\crypto\nist</Filter>
     </None>
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_points.ipp">
+      <Filter>include\bitcoin\system\impl\crypto\nist</Filter>
+    </None>
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\mersenne_field.ipp">
+      <Filter>include\bitcoin\system\impl\crypto\nist</Filter>
+    </None>
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\mersenne_group.ipp">
       <Filter>include\bitcoin\system\impl\crypto\nist</Filter>
     </None>
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\schnorr.ipp">

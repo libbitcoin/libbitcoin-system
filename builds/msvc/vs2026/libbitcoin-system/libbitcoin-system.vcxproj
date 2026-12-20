@@ -604,6 +604,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\mlkem\algorithm.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\mlkem\mlkem.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\algorithm.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\mersenne.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\nist.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\schnorr.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\poly1305.hpp" />
@@ -970,6 +971,8 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_modular.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_multiply.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_points.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\mersenne_field.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\mersenne_group.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\schnorr.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\secp256k1\algorithm_batch.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\secp256k1\algorithm_ellswift.ipp" />

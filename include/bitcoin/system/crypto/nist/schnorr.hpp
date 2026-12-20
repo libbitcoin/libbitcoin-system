@@ -20,6 +20,7 @@
 #define LIBBITCOIN_SYSTEM_CRYPTO_NIST_SCHNORR_HPP
 
 #include <bitcoin/system/crypto/nist/algorithm.hpp>
+#include <bitcoin/system/crypto/nist/mersenne.hpp>
 #include <bitcoin/system/crypto/nist/nist.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
@@ -81,9 +82,8 @@ protected:
 
     using limbs_t = typename base::limbs_t;
     using bytes_t = typename base::bytes_t;
-    using projective_t = typename base::projective_t;
-    using point_t = typename base::point_t;
-    using compressed_t = typename base::compressed_t;
+    using fast = mersenne<Curve>;
+    using affine_t = typename fast::affine_t;
 
     /// Leading byte of a packed point: y parity, reserved and x bits.
     static constexpr auto spare = size * byte_bits - Curve::strength;
@@ -111,7 +111,7 @@ protected:
     /// Points.
     /// -----------------------------------------------------------------------
 
-    static bool parse(projective_t& out, const key_t& key) NOEXCEPT;
+    static bool parse(affine_t& out, const key_t& key) NOEXCEPT;
     static constexpr key_t serialize(const limbs_t& x,
         const limbs_t& y) NOEXCEPT;
 };

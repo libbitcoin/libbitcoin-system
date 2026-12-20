@@ -523,6 +523,14 @@ BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_verify__invalid_vectors__false)
     }
 }
 
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_verify__order_s__false)
+{
+    const auto& vector = p521_signed_vectors.at(1);
+    auto signature = vector.signature;
+    std::copy(nist::p521::order.begin(), nist::p521::order.end(), std::next(signature.begin(), nist::p521::order.size()));
+    BC_REQUIRE(!secp521r1_schnorr::verify(signature, vector.key, vector.message));
+}
+
 BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_public_key__zero_or_order__false)
 {
     constexpr secp521r1_schnorr::secret_t zero{};
@@ -557,6 +565,237 @@ BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_sign__libp521_example__verified)
     BC_REQUIRE(secp521r1_schnorr::sign(signature, secret, to_chunk("libp521"), auxiliary));
     BC_REQUIRE(secp521r1_schnorr::verify(signature, key, to_chunk("libp521")));
     BC_REQUIRE(!secp521r1_schnorr::verify(signature, key, to_chunk("libp522")));
+}
+
+// p-521 mersenne
+
+struct fast
+  : nist::mersenne<nist::p521>
+{
+    static constexpr limbs_t zero{};
+    static constexpr limbs_t single{ 1 };
+    static constexpr limbs_t pair{ 2 };
+    static constexpr limbs_t gx = base::to_limbs(nist::p521::gx);
+    static constexpr limbs_t gy = base::to_limbs(nist::p521::gy);
+    static constexpr limbs_t reduced_x = base::reduce(gx);
+    static constexpr limbs_t reduced_y = base::reduce(gy);
+
+    static limbs_t order_less_one() NOEXCEPT
+    {
+        auto order = base::scalar().value;
+        order.front() = sub1(order.front());
+        return order;
+    }
+
+    static bool same(const jacobian_t& a, const jacobian_t& b) NOEXCEPT
+    {
+        limbs_t ax{}, ay{}, bx{}, by{};
+        return to_affine(ax, ay, a) && to_affine(bx, by, b) && ax == bx &&
+            ay == by;
+    }
+
+    static limbs_t prime_less_one() NOEXCEPT
+    {
+        auto prime = base::field().value;
+        prime.front() = sub1(prime.front());
+        return prime;
+    }
+
+    static field_t prime_limbs() NOEXCEPT
+    {
+        field_t out{};
+        out.fill(mask);
+        out.back() = high_mask;
+        return out;
+    }
+
+    static limbs_t field_product(const limbs_t& a, const limbs_t& b) NOEXCEPT
+    {
+        constexpr auto p = base::field();
+        const auto am = base::to_montgomery(a, p);
+        const auto bm = base::to_montgomery(b, p);
+        return base::from_montgomery(base::multiply(am, bm, p), p);
+    }
+
+    // a * a / R folded from the full product, then multiplied by R.
+    static limbs_t folded_square(const limbs_t& a) NOEXCEPT
+    {
+        constexpr auto p = base::field();
+        const auto folded = base::fold(base::product(a, a), p);
+        return base::multiply(folded, p.squared, p);
+    }
+
+    static jacobian_t shifted() NOEXCEPT
+    {
+        auto out = to_jacobian(generator);
+        for (size_t bit{}; bit < half; ++bit)
+            out = twice(out);
+
+        return out;
+    }
+
+    static bool recombines(const limbs_t& value) NOEXCEPT
+    {
+        limbs_t lower{}, upper{}, out{};
+        split(lower, upper, value);
+        base::sum(out, lower, raise(upper, half));
+        return out == value && length(lower) <= half;
+    }
+
+    static bool shortens(const limbs_t& e) NOEXCEPT
+    {
+        constexpr auto n = base::scalar();
+        limbs_t u{}, v{};
+        const auto negative = shorten(u, v, e);
+        const auto product = base::multiply(base::to_montgomery(v, n), e, n);
+        const auto expected = negative ? base::subtract({}, u, n) : u;
+        return product == expected && length(u) <= half &&
+            length(v) <= half && v != limbs_t{};
+    }
+};
+
+BC_AUTO_TEST_CASE(nist__mersenne_to_limbs__generator__round_trip)
+{
+    BC_REQUIRE(fast::to_limbs(fast::to_field(fast::gx)) == fast::gx);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_square__generator__multiply)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::to_limbs(fast::square(x)) == fast::to_limbs(fast::multiply(x, x)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_subtract__self__zero)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::is_zero(fast::subtract(x, x)));
+    BC_REQUIRE(fast::is_zero(fast::add(x, fast::negate(x))));
+    BC_REQUIRE(!fast::is_zero(x));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_normalize__prime__zero)
+{
+    BC_REQUIRE(fast::normalize(fast::prime_limbs()) == fast::field_t{});
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_fold__prime_less_one_squared__one)
+{
+    BC_REQUIRE(fast::folded_square(fast::prime_less_one()) == fast::single);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_fold__edge_products__expected)
+{
+    const auto top = fast::prime_less_one();
+    BC_REQUIRE(fast::field_product(top, top) == fast::single);
+    BC_REQUIRE(fast::field_product(top, fast::single) == top);
+    BC_REQUIRE(fast::field_product(fast::single, fast::single) == fast::single);
+    BC_REQUIRE(fast::field_product(fast::zero, top) == fast::zero);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_invert__generator__unit)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::to_limbs(fast::multiply(x, fast::invert(x))) == fast::single);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_root__square__squares_to_square)
+{
+    const auto square = fast::square(fast::generator.y);
+    BC_REQUIRE(fast::to_limbs(fast::square(fast::root(square))) == fast::to_limbs(square));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_lift__generator__expected)
+{
+    fast::affine_t even{}, odd{};
+    BC_REQUIRE(fast::lift(even, fast::gx, false));
+    BC_REQUIRE(fast::lift(odd, fast::gx, true));
+    BC_REQUIRE(fast::to_limbs(is_odd(fast::gy.front()) ? odd.y : even.y) == fast::gy);
+    BC_REQUIRE(fast::is_zero(fast::add(even.y, odd.y)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_lift__not_on_curve__false)
+{
+    fast::affine_t out{};
+    BC_REQUIRE(!fast::lift(out, fast::limbs_t{ 3 }, false));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__same_point__twice)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto doubled = fast::twice(point);
+    BC_REQUIRE(fast::same(fast::add(point, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::add(point, point), doubled));
+    BC_REQUIRE(fast::same(fast::add(doubled, fast::twice(doubled)), fast::add(fast::add(doubled, doubled), doubled)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__negated_point__infinite)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    BC_REQUIRE(fast::add(point, fast::negate(fast::generator)).infinite);
+    BC_REQUIRE(fast::add(point, fast::negate(point)).infinite);
+    BC_REQUIRE(fast::twice(fast::jacobian_t{}).infinite);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__infinite__other)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    BC_REQUIRE(fast::same(fast::add(fast::jacobian_t{}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::add(fast::jacobian_t{}, point), point));
+    BC_REQUIRE(fast::same(fast::add(point, fast::jacobian_t{}), point));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_split__values__recombines)
+{
+    BC_REQUIRE(fast::recombines({}));
+    BC_REQUIRE(fast::recombines(fast::single));
+    BC_REQUIRE(fast::recombines(fast::order_less_one()));
+    BC_REQUIRE(fast::recombines(fast::raise(fast::single, fast::half)));
+    BC_REQUIRE(fast::recombines(fast::raise(fast::single, sub1(fast::half))));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_shorten__values__short_multiple)
+{
+    BC_REQUIRE(fast::shortens({}));
+    BC_REQUIRE(fast::shortens(fast::single));
+    BC_REQUIRE(fast::shortens(fast::pair));
+    BC_REQUIRE(fast::shortens(fast::order_less_one()));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, fast::half)));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, sub1(fast::half))));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, sub1(fast::strength))));
+    BC_REQUIRE(fast::shortens(fast::reduced_x));
+    BC_REQUIRE(fast::shortens(fast::reduced_y));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__small_scalars__expected)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto doubled = fast::twice(point);
+    BC_REQUIRE(fast::multiply({}, {}, fast::generator, {}, fast::generator).infinite);
+    BC_REQUIRE(fast::same(fast::multiply(fast::single, {}, fast::generator, {}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::single, fast::generator, {}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, fast::single, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply(fast::pair, {}, fast::generator, {}, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::pair, fast::generator, {}, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, fast::pair, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::single, fast::generator, fast::single, fast::generator), doubled));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__order_less_one__negated)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto less = fast::order_less_one();
+    BC_REQUIRE(fast::same(fast::multiply(less, {}, fast::generator, {}, fast::generator), fast::negate(point)));
+    BC_REQUIRE(fast::multiply(less, fast::single, fast::generator, {}, fast::generator).infinite);
+    BC_REQUIRE(fast::multiply(less, {}, fast::generator, fast::single, fast::generator).infinite);
+    BC_REQUIRE(fast::multiply(less, fast::pair, fast::generator, fast::single, fast::negate(fast::generator)).infinite);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__half_bit__shifted_generator)
+{
+    const auto value = fast::raise(fast::single, fast::half);
+    BC_REQUIRE(fast::same(fast::multiply(value, {}, fast::generator, {}, fast::generator), fast::shifted()));
+    BC_REQUIRE(fast::same(fast::multiply({}, value, fast::generator, {}, fast::generator), fast::shifted()));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, value, fast::generator), fast::shifted()));
 }
 
 BC_AUTO_TEST_SUITE_END()
