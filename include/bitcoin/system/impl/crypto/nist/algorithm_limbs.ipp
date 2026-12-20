@@ -61,27 +61,22 @@ to_bytes(const limbs_t& limbs) NOEXCEPT
     return bytes;
 }
 
-// The carry is the high bit of the majority of a, b and not out.
 TEMPLATE
 INLINE constexpr uint64_t CLASS::
 add_carry(uint64_t& out, uint64_t a, uint64_t b, uint64_t carry) NOEXCEPT
 {
-    out = a + b + carry;
-    const auto both = bit_and(a, b);
-    const auto either = bit_and(bit_or(a, b), bit_not(out));
-    return shift_right(bit_or(both, either), sub1(bits<uint64_t>));
+    const auto over = system::add_carry(out, a, b, to_bool(carry));
+    return to_int<uint64_t>(over);
 }
 
-// The borrow is the high bit of the majority of not a, b and out.
+// a - b - borrow is a + not b + not borrow, borrowing if that does not carry.
 TEMPLATE
 INLINE constexpr uint64_t CLASS::
 subtract_borrow(uint64_t& out, uint64_t a, uint64_t b,
     uint64_t borrow) NOEXCEPT
 {
-    out = a - b - borrow;
-    const auto under = bit_and(bit_not(a), b);
-    const auto equal = bit_and(bit_not(bit_xor(a, b)), out);
-    return shift_right(bit_or(under, equal), sub1(bits<uint64_t>));
+    const auto over = system::add_carry(out, a, bit_not(b), !to_bool(borrow));
+    return to_int<uint64_t>(!over);
 }
 
 // t + a * b + carry, low word returned and high word to carry (no overflow).
@@ -91,10 +86,8 @@ multiply_add(uint64_t t, uint64_t a, uint64_t b, uint64_t& carry) NOEXCEPT
 {
     uint64_t hi{}, lo{};
     mul_wide(hi, lo, a, b);
-    lo += t;
-    hi += to_int<uint64_t>(lo < t);
-    lo += carry;
-    hi += to_int<uint64_t>(lo < carry);
+    hi += add_carry(lo, lo, t, 0_u64);
+    hi += add_carry(lo, lo, carry, 0_u64);
     carry = hi;
     return lo;
 }

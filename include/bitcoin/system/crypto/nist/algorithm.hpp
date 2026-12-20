@@ -103,9 +103,12 @@ protected:
     /// Little-endian 64 bit limbs.
     static constexpr auto words = ceilinged_divide(size, sizeof(uint64_t));
     using limbs_t = std::array<uint64_t, words>;
+    using wide_t = std::array<uint64_t, two * words>;
     using bytes_t = data_array<size>;
 
     /// A modulus with its Montgomery constants (R = 2^(64 * words)).
+    /// Slack is the count of limb bits above a modulus of 2^strength - 1,
+    /// which reduces by folding, and is otherwise zero.
     struct modulus_t
     {
         limbs_t value{};
@@ -114,6 +117,7 @@ protected:
         limbs_t inverse_exponent{};
         limbs_t root_exponent{};
         uint64_t inverse{};
+        size_t slack{};
     };
 
     /// Homogeneous projective point (x / z, y / z), Montgomery coordinates,
@@ -167,6 +171,13 @@ protected:
     static constexpr limbs_t subtract(const limbs_t& a, const limbs_t& b,
         const modulus_t& m) NOEXCEPT;
     static constexpr limbs_t multiply(const limbs_t& a, const limbs_t& b,
+        const modulus_t& m) NOEXCEPT;
+    static constexpr limbs_t montgomery(const limbs_t& a, const limbs_t& b,
+        const modulus_t& m) NOEXCEPT;
+    static constexpr wide_t product(const limbs_t& a,
+        const limbs_t& b) NOEXCEPT;
+    static constexpr wide_t square(const limbs_t& a) NOEXCEPT;
+    static constexpr limbs_t fold(const wide_t& t,
         const modulus_t& m) NOEXCEPT;
     static constexpr limbs_t power(const limbs_t& a, const limbs_t& exponent,
         const modulus_t& m) NOEXCEPT;
