@@ -127,6 +127,9 @@ protected:
     virtual INLINE op_iterator end() const NOEXCEPT;
     virtual INLINE const transaction& tx() const NOEXCEPT;
     virtual INLINE const input_t& input() const NOEXCEPT;
+    virtual INLINE bool is_p521_key(const data_chunk& key) const NOEXCEPT;
+
+    // INLINE (always_inline) breaks arm-linux and s390x debug builds.
     virtual bool is_enabled(flags flag) const NOEXCEPT;
 
     /// Primary stack.
@@ -214,6 +217,10 @@ protected:
     virtual INLINE data_slice shrincs_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
+    /// Parse P-521 endorsement into signature and signature hash flags.
+    virtual INLINE data_slice p521_split(uint8_t& sighash_flags,
+        const data_chunk& endorsement) const NOEXCEPT;
+
     /// Parse ecdsa endorsement into der signature and signature hash flags.
     virtual INLINE data_slice ecdsa_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
@@ -266,12 +273,14 @@ protected:
         const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
     virtual inline bool verify_shrincs_signature(const data_slice& point,
         const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
+    virtual inline bool verify_p521_signature(const data_slice& point,
+        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
 
 private:
     static constexpr auto relaxed = std::memory_order_relaxed;
     static constexpr auto leaf_mask = bit_not<uint32_t>(
         flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule |
-        flags::bip_hashcover_rule);
+        flags::bip_hashcover_rule | flags::bip_p521_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

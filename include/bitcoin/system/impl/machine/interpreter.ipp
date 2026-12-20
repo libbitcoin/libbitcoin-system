@@ -946,7 +946,11 @@ op_check_sig() NOEXCEPT
         ec == error::op_check_sig_multiplex1 ||
         ec == error::op_check_sig_multiplex2 ||
         ec == error::op_check_sig_multiplex3 ||
-        ec == error::op_check_sig_multiplex4))
+        ec == error::op_check_sig_multiplex4 ||
+        ec == error::op_check_p521_signature1 ||
+        ec == error::op_check_p521_signature2 ||
+        ec == error::op_check_p521_signature3 ||
+        ec == error::op_check_p521_signature4))
         return ec;
 
     this->push_bool(ec == error::op_success);
@@ -975,6 +979,10 @@ op_check_sig_verify() NOEXCEPT
         // Public key is scheme flag and data [csmux].
         if (this->is_enabled(flags::bip_csmux_rule))
             return op_check_sig_multiplex(*key, *endorsement);
+
+        // If public key is 66 bytes it is P-521 schnorr key [p521].
+        if (this->is_p521_key(*key))
+            return op_check_p521_signature(*key, *endorsement);
 
         // If public key is 32 bytes it is bip340 schnorr key.
         // If signature is not empty, it is validated against public key.
@@ -1316,6 +1324,16 @@ op_check_sig_add() NOEXCEPT
         return error::op_success;
     }
 
+    // Public key is P-521 schnorr key [p521].
+    if (this->is_p521_key(*key))
+    {
+        if (const auto ec = op_check_p521_signature(*key, *endorsement))
+            return ec;
+
+        this->push_signed64(add1<int64_t>(number));
+        return error::op_success;
+    }
+
     if (key->size() == ec_xonly_size)
     {
         // Split endorsement into schnorr signature and signature hash flags.
@@ -1476,6 +1494,35 @@ op_check_shrincs_signature(const data_chunk& key,
     // Verify shrincs signature against public key and signature hash.
     if (!this->verify_shrincs_signature(key, hash, sig))
         return error::op_check_shrincs_signature4;
+
+    return error::op_success;
+}
+
+TEMPLATE
+error::op_error_t CLASS::
+op_check_p521_signature(const data_chunk& key,
+    const data_chunk& endorsement) NOEXCEPT
+{
+    BC_ASSERT(!key.empty() && !endorsement.empty());
+
+    // Signature cost is counted toward sigops budget before verification.
+    if (!this->sigops_increment(chain::p521_signature_cost))
+        return error::op_check_p521_signature1;
+
+    // Split endorsement into P-521 signature and signature hash flags.
+    uint8_t sighash_flags;
+    const auto sig = this->p521_split(sighash_flags, endorsement);
+    if (sighash_flags == chain::coverage::invalid)
+        return error::op_check_p521_signature2;
+
+    // Generate signature hash.
+    hash_digest hash{};
+    if (!this->signature_hash(hash, sighash_flags, chain::key_version::p521))
+        return error::op_check_p521_signature3;
+
+    // Verify P-521 signature against public key and signature hash.
+    if (!this->verify_p521_signature(key, hash, sig))
+        return error::op_check_p521_signature4;
 
     return error::op_success;
 }

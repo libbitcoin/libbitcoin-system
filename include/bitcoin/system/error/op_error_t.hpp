@@ -156,7 +156,12 @@ enum op_error_t : uint8_t
     op_check_shrincs_signature1,
     op_check_shrincs_signature2,
     op_check_shrincs_signature3,
-    op_check_shrincs_signature4
+    op_check_shrincs_signature4,
+
+    op_check_p521_signature1,
+    op_check_p521_signature2,
+    op_check_p521_signature3,
+    op_check_p521_signature4
 };
 
 DECLARE_ERROR_T_CODE_CATEGORY(op_error, BC_API);

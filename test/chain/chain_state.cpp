@@ -556,6 +556,22 @@ BC_AUTO_TEST_CASE(chain_state__activation__regtest_bit4_forks__no_bip_hashcover_
     BC_REQUIRE(!to_bool(state.flags() & flags::bip_hashcover_rule));
 }
 
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip_p521__bip_p521_rule)
+{
+    settings settings(selection::regtest);
+    settings.forks.bip_p521 = true;
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(to_bool(state.flags() & flags::bip_p521_rule));
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_hashcover_rule));
+}
+
+BC_AUTO_TEST_CASE(chain_state__activation__regtest_bit4_forks__no_bip_p521_rule)
+{
+    const auto settings = panic_settings(selection::regtest);
+    const chain_state state{ signaled_values(1), settings };
+    BC_REQUIRE(!to_bool(state.flags() & flags::bip_p521_rule));
+}
+
 BC_AUTO_TEST_CASE(chain_state__activation__regtest_bip360_disabled__no_bip360_rule)
 {
     auto settings = panic_settings(selection::regtest);
@@ -1832,9 +1848,15 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
 
 BC_AUTO_TEST_CASE(chain_state__fork_categories__soft_forks__covered)
 {
-    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule | flags::bip360_rule | flags::bip_csmux_rule | flags::bip_panic_rule | flags::bip_hashcover_rule;
+    constexpr uint32_t soft_forks = flags::bip16_rule | flags::bip30_rule | flags::bip34_rule | flags::bip42_rule | flags::bip65_rule | flags::bip66_rule | flags::bip68_rule | flags::bip112_rule | flags::bip113_rule | flags::bip141_rule | flags::bip143_rule | flags::bip147_rule | flags::bip341_rule | flags::bip342_rule | flags::bip54_timewarp_rule | flags::bip54_timespan_rule | flags::bip54_sigops_rule | flags::bip54_txsize_rule | flags::bip54_coinbase_rule | flags::bip360_rule | flags::bip_csmux_rule | flags::bip_panic_rule | flags::bip_hashcover_rule | flags::bip_p521_rule;
     constexpr uint32_t categories = flags::header_rules | flags::block_rules | flags::input_rules | flags::script_rules | flags::confirm_rules | flags::flag_rules;
     BC_REQUIRE_EQUAL(categories, soft_forks);
+}
+
+BC_AUTO_TEST_CASE(chain_state__fork_categories__flags__distinct_bits)
+{
+    constexpr auto sum = uint64_t{ flags::difficult } + uint64_t{ flags::retarget } + uint64_t{ flags::bip16_rule } + uint64_t{ flags::bip30_rule } + uint64_t{ flags::bip34_rule } + uint64_t{ flags::bip66_rule } + uint64_t{ flags::bip65_rule } + uint64_t{ flags::bip68_rule } + uint64_t{ flags::bip112_rule } + uint64_t{ flags::bip113_rule } + uint64_t{ flags::bip141_rule } + uint64_t{ flags::bip143_rule } + uint64_t{ flags::bip147_rule } + uint64_t{ flags::bip42_rule } + uint64_t{ flags::bip341_rule } + uint64_t{ flags::bip342_rule } + uint64_t{ flags::bip54_timewarp_rule } + uint64_t{ flags::bip54_timespan_rule } + uint64_t{ flags::bip54_sigops_rule } + uint64_t{ flags::bip54_txsize_rule } + uint64_t{ flags::bip54_coinbase_rule } + uint64_t{ flags::bip360_rule } + uint64_t{ flags::bip_csmux_rule } + uint64_t{ flags::bip_panic_rule } + uint64_t{ flags::bip_hashcover_rule } + uint64_t{ flags::bip_p521_rule } + uint64_t{ flags::signet_rule } + uint64_t{ flags::time_warp_patch } + uint64_t{ flags::block_storm_patch } + uint64_t{ flags::ltc_time_warp_patch } + uint64_t{ flags::ltc_retarget_overflow_patch } + uint64_t{ flags::ltc_scrypt_proof_of_work };
+    BC_REQUIRE_EQUAL(sum, uint64_t{ flags::all_rules });
 }
 
 BC_AUTO_TEST_CASE(chain_state__fork_categories__intersection__bip68_only)

@@ -145,6 +145,22 @@ verify_shrincs_signature(const data_slice& point, const hash_digest& hash,
         chain::shrincs_tapscript_context);
 }
 
+TEMPLATE
+inline bool CLASS::
+verify_p521_signature(const data_slice& point, const hash_digest& hash,
+    const data_slice& signature) const NOEXCEPT
+{
+    constexpr auto key_size = array_count<secp521r1_schnorr::key_t>;
+    constexpr auto sig_size = array_count<secp521r1_schnorr::signature_t>;
+    if (point.size() != key_size || signature.size() != sig_size)
+        return false;
+
+    const auto& key = unsafe_array_cast<uint8_t, key_size>(point.data());
+    const auto& sig = unsafe_array_cast<uint8_t, sig_size>(signature.data());
+
+    return secp521r1_schnorr::verify(sig, key, hash);
+}
+
 // Key is scheme flag and bip340 public key.
 TEMPLATE
 inline bool CLASS::

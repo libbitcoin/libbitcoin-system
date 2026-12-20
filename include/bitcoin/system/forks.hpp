@@ -71,6 +71,7 @@ struct forks
     bool bip_csmux;
     bool bip_panic;
     bool bip_hashcover;
+    bool bip_p521;
 
     /// Regtest does not retarget.
     bool retarget;

@@ -151,7 +151,12 @@ DEFINE_ERROR_T_MESSAGE_MAP(op_error)
     { op_check_shrincs_signature1, "op_check_shrincs_signature1" },
     { op_check_shrincs_signature2, "op_check_shrincs_signature2" },
     { op_check_shrincs_signature3, "op_check_shrincs_signature3" },
-    { op_check_shrincs_signature4, "op_check_shrincs_signature4" }
+    { op_check_shrincs_signature4, "op_check_shrincs_signature4" },
+
+    { op_check_p521_signature1, "op_check_p521_signature1" },
+    { op_check_p521_signature2, "op_check_p521_signature2" },
+    { op_check_p521_signature3, "op_check_p521_signature3" },
+    { op_check_p521_signature4, "op_check_p521_signature4" }
 };
 
 DEFINE_ERROR_T_CATEGORY(op_error, "op", "op code")

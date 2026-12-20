@@ -145,17 +145,21 @@ TEMPLATE
 constexpr uint32_t CLASS::leaf_flags(uint32_t active_flags,
     bool csmux) NOEXCEPT
 {
-    // Csmux flag retained only by its leaf version, hashcover by others.
-    // Panic and hashcover flags retained only with required rules active.
+    // Csmux flag retained only by its leaf version, hashcover and p521 by
+    // others. Panic, hashcover and p521 flags retained only with required
+    // rules active.
     const auto panic = csmux &&
         chain::script::are_enabled(active_flags, flags::panic_rules);
     const auto hashcover = !csmux &&
         chain::script::are_enabled(active_flags, flags::hashcover_rules);
+    const auto p521 = !csmux &&
+        chain::script::are_enabled(active_flags, flags::p521_rules);
 
     return bit_and(active_flags, bit_not<uint32_t>(
         (csmux ? flags::no_rules : flags::bip_csmux_rule) |
         (panic ? flags::no_rules : flags::bip_panic_rule) |
-        (hashcover ? flags::no_rules : flags::bip_hashcover_rule)));
+        (hashcover ? flags::no_rules : flags::bip_hashcover_rule) |
+        (p521 ? flags::no_rules : flags::bip_p521_rule)));
 }
 
 // static/protected
