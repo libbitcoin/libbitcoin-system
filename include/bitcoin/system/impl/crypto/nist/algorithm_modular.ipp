@@ -45,14 +45,21 @@ make_modulus(const limbs_t& value) NOEXCEPT
 
     out.inverse = twos_complement(inverse);
 
-    // R mod m and R^2 mod m, by modular doubling.
-    limbs_t power{ 1 };
-    for (size_t bit{}; bit < words * bits<uint64_t>; ++bit)
+    // R mod m, by modular doubling of the top bit of the modulus.
+    constexpr auto top = sub1(C::strength);
+    limbs_t power{};
+    power[top / bits<uint64_t>] = bit_right<uint64_t>(top % bits<uint64_t>);
+    for (auto bit = top; bit < words * bits<uint64_t>; ++bit)
         power = add(power, power, out);
 
     out.one = power;
-    for (size_t bit{}; bit < words * bits<uint64_t>; ++bit)
+
+    // R^2 mod m, as 2^words * R squared once for each doubling of a word.
+    for (size_t word{}; word < words; ++word)
         power = add(power, power, out);
+
+    for (size_t bit{ 1 }; bit < bits<uint64_t>; bit *= two)
+        power = montgomery(power, power, out);
 
     out.squared = power;
 
@@ -69,6 +76,13 @@ make_modulus(const limbs_t& value) NOEXCEPT
         out.root_exponent[word] = bit_or(low, high);
     }
 
+    // The modulus is 2^strength - 1 if its successor is that single bit.
+    constexpr auto slack = words * bits<uint64_t> - C::strength;
+    limbs_t single{};
+    if (!bc::is_zero(slack))
+        single.back() = bit_right<uint64_t>(bits<uint64_t> - slack);
+
+    out.slack = (next == single) ? slack : zero;
     return out;
 }
 
@@ -116,9 +130,115 @@ subtract(const limbs_t& a, const limbs_t& b, const modulus_t& m) NOEXCEPT
     return out;
 }
 
+// a * b / R.
 TEMPLATE
 constexpr typename CLASS::limbs_t CLASS::
 multiply(const limbs_t& a, const limbs_t& b, const modulus_t& m) NOEXCEPT
+{
+    if (bc::is_zero(m.slack))
+        return montgomery(a, b, m);
+
+    return fold(&a == &b ? square(a) : product(a, b), m);
+}
+
+TEMPLATE
+constexpr typename CLASS::wide_t CLASS::
+product(const limbs_t& a, const limbs_t& b) NOEXCEPT
+{
+    wide_t t{};
+    for (size_t i{}; i < words; ++i)
+    {
+        uint64_t carry{};
+        for (size_t j{}; j < words; ++j)
+            t[i + j] = multiply_add(t[i + j], a[j], b[i], carry);
+
+        t[i + words] = carry;
+    }
+
+    return t;
+}
+
+// Cross products once, doubled, with the squares of the limbs added.
+TEMPLATE
+constexpr typename CLASS::wide_t CLASS::
+square(const limbs_t& a) NOEXCEPT
+{
+    wide_t t{};
+    for (size_t i{}; i < words; ++i)
+    {
+        uint64_t carry{};
+        for (auto j = add1(i); j < words; ++j)
+            t[i + j] = multiply_add(t[i + j], a[j], a[i], carry);
+
+        t[i + words] = carry;
+    }
+
+    uint64_t top{};
+    for (auto& word: t)
+    {
+        const auto next = shift_right(word, sub1(bits<uint64_t>));
+        word = bit_or(shift_left(word, one), top);
+        top = next;
+    }
+
+    uint64_t carry{};
+    for (size_t i{}; i < words; ++i)
+    {
+        uint64_t hi{}, lo{};
+        mul_wide(hi, lo, a[i], a[i]);
+        carry = add_carry(t[two * i], t[two * i], lo, carry);
+        carry = add_carry(t[add1(two * i)], t[add1(two * i)], hi, carry);
+    }
+
+    return t;
+}
+
+// t / R modulo 2^strength - 1, where 2^strength = 1 and R = 2^slack. The low
+// slack bits of t divide to the top of the strength bits, the rest of the low
+// half to the bottom, and the high half (a multiple of R * 2^strength) below
+// the former, so the result is the sum of two values of strength bits.
+TEMPLATE
+constexpr typename CLASS::limbs_t CLASS::
+fold(const wide_t& t, const modulus_t& m) NOEXCEPT
+{
+    constexpr auto width = bits<uint64_t>;
+    const auto slack = m.slack;
+    const auto used = width - slack;
+    const auto position = words * width - two * slack;
+    const auto limb = position / width;
+    const auto offset = position % width;
+    const auto low = bit_and(t.front(), sub1(shift_left(1_u64, slack)));
+
+    limbs_t quotient{}, wrapped{}, total{}, reduced{}, out{};
+    for (size_t word{}; word < words; ++word)
+    {
+        const auto above = add1(word) < words ? t[add1(word)] : 0_u64;
+        quotient[word] = bit_or(shift_right(t[word], slack),
+            shift_left(above, used));
+        wrapped[word] = t[word + words];
+    }
+
+    wrapped[limb] = bit_or(wrapped[limb], shift_left(low, offset));
+    if (!bc::is_zero(offset) && add1(limb) < words)
+        wrapped[add1(limb)] = bit_or(wrapped[add1(limb)],
+            shift_right(low, width - offset));
+
+    // The bit above strength wraps to the bottom, leaving at most m.
+    sum(total, quotient, wrapped);
+    const auto wrap = shift_right(total.back(), used);
+    total.back() = bit_and(total.back(), sub1(shift_left(1_u64, used)));
+    sum(total, total, limbs_t{ wrap });
+
+    const auto borrow = difference(reduced, total, m.value);
+    select(out, twos_complement(bit_xor(borrow, bit_lo<uint64_t>)), reduced,
+        total);
+    return out;
+}
+
+// Montgomery reduction of a * b, interleaved.
+TEMPLATE
+constexpr typename CLASS::limbs_t CLASS::
+montgomery(const limbs_t& a, const limbs_t& b, const modulus_t& m) NOEXCEPT
 {
     std::array<uint64_t, words + two> t{};
     for (size_t i{}; i < words; ++i)

@@ -123,6 +123,7 @@ public:
     using base::op_check_shrincs_verify;
     using base::op_check_shrincs_add;
     using base::op_check_shrincs_signature;
+    using base::op_check_p521_signature;
 
     // Connect handlers.
     using base::connect_embedded;
@@ -240,6 +241,7 @@ public:
     bool ecdsa_result{ true };
     bool schnorr_result{ true };
     bool shrincs_result{ true };
+    bool p521_result{ true };
 
     // Number of leading ecdsa verifications to fail before ecdsa_result.
     mutable size_t ecdsa_failures{ 0 };
@@ -326,6 +328,12 @@ protected:
         const data_slice&) const NOEXCEPT override
     {
         return shrincs_result;
+    }
+
+    bool verify_p521_signature(const data_slice&, const hash_digest&,
+        const data_slice&) const NOEXCEPT override
+    {
+        return p521_result;
     }
 };
 

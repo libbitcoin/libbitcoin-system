@@ -120,6 +120,14 @@ input() const NOEXCEPT
 }
 
 TEMPLATE
+INLINE bool CLASS::
+is_p521_key(const data_chunk& key) const NOEXCEPT
+{
+    return is_enabled(flags::bip_p521_rule) &&
+        key.size() == array_count<secp521r1_schnorr::key_t>;
+}
+
+TEMPLATE
 inline bool CLASS::
 is_enabled(flags flag) const NOEXCEPT
 {

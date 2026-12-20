@@ -20,6 +20,7 @@
 #define LIBBITCOIN_SYSTEM_INTRINSICS_MULTIPLY_HPP
 
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/intrinsics/add.hpp>
 
 // Use intrinsics if available (portable).
 #if defined(HAVE_MSC) && (defined(HAVE_X64) || defined(HAVE_ARM64))
@@ -96,6 +97,67 @@ INLINE constexpr void mul_wide(Unsigned& hi, Unsigned& lo, Unsigned left,
     {
         mul_wide64(hi, lo, left, right);
     }
+}
+
+/// unsigned128_t (accumulator of word products, native where available).
+/// ---------------------------------------------------------------------------
+/// Always defined, to avoid conditional compile.
+
+#if defined(__SIZEOF_INT128__)
+using unsigned128_t = unsigned __int128;
+#else
+struct unsigned128_t
+{
+    uint64_t low;
+    uint64_t high;
+};
+#endif
+
+/// sum += left * right.
+INLINE constexpr void madd128(unsigned128_t& sum, uint64_t left,
+    uint64_t right) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    sum += unsigned128_t{ left } * right;
+#else
+    uint64_t hi{}, lo{};
+    mul_wide(hi, lo, left, right);
+    const auto carry = add_carry(sum.low, sum.low, lo, false);
+    add_carry(sum.high, sum.high, hi, carry);
+#endif
+}
+
+/// sum += value.
+INLINE constexpr void add128(unsigned128_t& sum, uint64_t value) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    sum += value;
+#else
+    const auto carry = add_carry(sum.low, sum.low, value, false);
+    add_carry(sum.high, sum.high, uint64_t{}, carry);
+#endif
+}
+
+/// value >>= places, places nonzero and less than the word bits.
+INLINE constexpr void shr128(unsigned128_t& value, size_t places) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    value >>= places;
+#else
+    value.low = (value.low >> places) |
+        (value.high << (bits<uint64_t> - places));
+    value.high >>= places;
+#endif
+}
+
+/// Low word of value.
+INLINE constexpr uint64_t lo128(const unsigned128_t& value) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    return static_cast<uint64_t>(value);
+#else
+    return value.low;
+#endif
 }
 
 /// madd52 (vpmadd52luq/vpmadd52huq semantics).

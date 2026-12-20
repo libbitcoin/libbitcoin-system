@@ -145,6 +145,36 @@ shrincs_split(uint8_t& sighash_flags,
 
 TEMPLATE
 INLINE data_slice CLASS::
+p521_split(uint8_t& sighash_flags,
+    const data_chunk& endorsement) const NOEXCEPT
+{
+    BC_ASSERT(!endorsement.empty());
+    using namespace chain;
+    constexpr auto size = array_count<secp521r1_schnorr::signature_t>;
+
+    sighash_flags = coverage::invalid;
+    if (endorsement.size() == size)
+    {
+        // If sighash byte is omitted default mode is implied.
+        sighash_flags = coverage::hash_default;
+    }
+    else if (endorsement.size() == add1(size))
+    {
+        // Defined sighash type required (otherwise invalid is set).
+        const auto byte = endorsement.back();
+        if (is_schnorr_sighash(byte))
+            sighash_flags = byte;
+    }
+    else
+    {
+        return {};
+    }
+
+    return { endorsement.cbegin(), std::next(endorsement.cbegin(), size) };
+}
+
+TEMPLATE
+INLINE data_slice CLASS::
 ecdsa_split(uint8_t& sighash_flags,
     const data_chunk& endorsement) const NOEXCEPT
 {

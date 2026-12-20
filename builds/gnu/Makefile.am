@@ -509,7 +509,9 @@ include_bitcoin_system_crypto_nistdir = \
 
 include_bitcoin_system_crypto_nist_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/crypto/nist/algorithm.hpp \
-    ${srcdir}/../../include/bitcoin/system/crypto/nist/nist.hpp
+    ${srcdir}/../../include/bitcoin/system/crypto/nist/mersenne.hpp \
+    ${srcdir}/../../include/bitcoin/system/crypto/nist/nist.hpp \
+    ${srcdir}/../../include/bitcoin/system/crypto/nist/schnorr.hpp
 
 include_bitcoin_system_crypto_secp256k1dir = \
     ${includedir}/bitcoin/system/crypto/secp256k1
@@ -711,7 +713,10 @@ include_bitcoin_system_impl_crypto_nist_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/algorithm_limbs.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/algorithm_modular.ipp \
     ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/algorithm_multiply.ipp \
-    ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/algorithm_points.ipp
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/algorithm_points.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/mersenne_field.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/mersenne_group.ipp \
+    ${srcdir}/../../include/bitcoin/system/impl/crypto/nist/schnorr.ipp
 
 include_bitcoin_system_impl_crypto_secp256k1dir = \
     ${includedir}/bitcoin/system/impl/crypto/secp256k1

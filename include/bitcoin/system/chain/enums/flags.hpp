@@ -66,8 +66,6 @@ enum flags : uint32_t
     /// Operation nop2 becomes check locktime verify (soft fork, feature).
     bip65_rule = bit_right<uint32_t>(6),
 
-    // Bit 7 is unassigned, as stored contexts may carry it.
-
     /// Enforce relative locktime (soft fork, feature).
     bip68_rule = bit_right<uint32_t>(8),
 
@@ -95,6 +93,9 @@ enum flags : uint32_t
     /// Taproot: validation of tapscripts.
     bip342_rule = bit_right<uint32_t>(16),
 
+    /// bip54 (proposed)
+    /// -----------------------------------------------------------------------
+
     /// No retarget block more than two hours before its parent (soft fork, security).
     bip54_timewarp_rule = bit_right<uint32_t>(17),
 
@@ -110,17 +111,23 @@ enum flags : uint32_t
     /// Coinbase locktime is the parent height and sequence is not final (soft fork, deflation).
     bip54_coinbase_rule = bit_right<uint32_t>(21),
 
+    /// panic (proposed)
+    /// -----------------------------------------------------------------------
+
     /// Pay to merkle root: witness version 2 spending rules (soft fork, feature).
     bip360_rule = bit_right<uint32_t>(22),
 
     /// Signature scheme multiplexing: leaf version 0xc2 rules (soft fork, feature).
     bip_csmux_rule = bit_right<uint32_t>(23),
 
-    /// Shrincs as bip_csmux signature scheme (soft fork, feature).
+    /// Shrincs, and P-521 with bip_p521, as bip_csmux signature schemes (soft fork, feature).
     bip_panic_rule = bit_right<uint32_t>(24),
 
     /// Shrincs signature opcodes in tapscript (soft fork, feature).
     bip_hashcover_rule = bit_right<uint32_t>(25),
+
+    /// P-521 schnorr public keys in tapscript (soft fork, feature).
+    bip_p521_rule = bit_right<uint32_t>(7),
 
     // bitcoind consensus changes, not specified before release.
     // ------------------------------------------------------------------------
@@ -233,6 +240,11 @@ enum flags : uint32_t
         flags::bip342_rule |
         flags::bip_hashcover_rule,
 
+    /// Rules required by P-521 schnorr public keys in tapscript.
+    p521_rules =
+        flags::bip342_rule |
+        flags::bip_p521_rule,
+
     /// Soft fork rules evaluated by header acceptance.
     header_rules =
         flags::bip54_timewarp_rule |
@@ -265,7 +277,8 @@ enum flags : uint32_t
         flags::bip360_rule |
         flags::bip_csmux_rule |
         flags::bip_panic_rule |
-        flags::bip_hashcover_rule,
+        flags::bip_hashcover_rule |
+        flags::bip_p521_rule,
 
     /// Soft fork rules evaluated by block confirmation.
     confirm_rules =

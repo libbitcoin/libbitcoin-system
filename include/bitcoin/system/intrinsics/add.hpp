@@ -38,9 +38,10 @@ BC_PUSH_WARNING(NO_CASTS_FOR_ARITHMETIC_CONVERSION)
 INLINE constexpr bool add_carry64_nominal(uint64_t& sum, uint64_t left,
     uint64_t right, bool carry) NOEXCEPT
 {
-    const auto partial = left + right;
-    sum = partial + static_cast<uint64_t>(carry);
-    return (partial < left) || (sum < partial);
+    // The carry is the high bit of the majority of left, right and not sum.
+    sum = left + right + static_cast<uint64_t>(carry);
+    const auto majority = (left & right) | ((left | right) & ~sum);
+    return !is_zero(majority >> sub1(bits<uint64_t>));
 }
 
 HOST_DEVICE INLINE bool add_carry64(uint64_t& sum, uint64_t left,

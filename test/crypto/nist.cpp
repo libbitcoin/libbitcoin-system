@@ -19,8 +19,9 @@
 #include "../test.hpp"
 #include "ecdh.hpp"
 #include "ecdsa.hpp"
+#include "p521.hpp"
 
-// datatracker.ietf.org/doc/html/rfc6979 (A.2.5, A.2.6)
+// datatracker.ietf.org/doc/html/rfc6979 (A.2.5, A.2.6, A.2.7)
 
 BC_AUTO_TEST_SUITE(nist_tests)
 
@@ -378,6 +379,425 @@ BC_AUTO_TEST_CASE(nist__secp384r1_agree__pair__same_shared)
     BC_REQUIRE_EQUAL(shared1, shared2);
 }
 
+// p-521
+
+constexpr auto p521_secret = base16_array("00fad06daa62ba3b25d2fb40133da757205de67f5bb0018fee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc1466f6d8fbec67db89ec0c08b0e996b83538");
+constexpr auto p521_point = base16_array("0401894550d0785932e00eaa23b694f213f8c3121f86dc97a04e5a7167db4e5bcd371123d46e45db6b5d5370a7f20fb633155d38ffa16d2bd761dcac474b9a2f5023a400493101c962cd4d2fddf782285e64584139c2f91b47f87ff82354d6630f746a28a0db25741b5b34a828008b22acc23f924faafbd4d33f81ea66956dfeaa2bfdfcf5");
+constexpr auto p521_generator = base16_array("0400c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af606b4d3dbaa14b5e77efe75928fe1dc127a2ffa8de3348b3c1856a429bf97e7e31c2e5bd66011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650");
+constexpr auto p521_negated_generator = base16_array("0400c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af606b4d3dbaa14b5e77efe75928fe1dc127a2ffa8de3348b3c1856a429bf97e7e31c2e5bd6600e7c6d6958765c43ffba375a04bd382e426670abbb6a864bb97e85042e8d8c199d368118d66a10bd9bf3aaf46fec052f89ecac38f795d8d3dbf77416b89602e99af");
+constexpr auto p521_order = base16_array("01fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409");
+
+BC_AUTO_TEST_CASE(nist__secp521r1_public_key__one__generator)
+{
+    constexpr auto secret = base16_array("000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001");
+    secp521r1::point_t point{};
+    BC_REQUIRE(secp521r1::public_key(point, secret));
+    BC_REQUIRE_EQUAL(point, p521_generator);
+    BC_REQUIRE(secp521r1::is_valid(point));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_public_key__order_minus_one__negated_generator)
+{
+    constexpr auto secret = base16_array("01fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386408");
+    secp521r1::point_t point{};
+    BC_REQUIRE(secp521r1::public_key(point, secret));
+    BC_REQUIRE_EQUAL(point, p521_negated_generator);
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_public_key__zero_or_order__false)
+{
+    constexpr secp521r1::secret_t zero{};
+    secp521r1::point_t point{};
+    BC_REQUIRE(!secp521r1::public_key(point, zero));
+    BC_REQUIRE(!secp521r1::public_key(point, p521_order));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_public_key__rfc6979__expected)
+{
+    secp521r1::point_t point{};
+    BC_REQUIRE(secp521r1::public_key(point, p521_secret));
+    BC_REQUIRE_EQUAL(point, p521_point);
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_sign__rfc6979_sample__expected)
+{
+    const auto digest = sha512_hash(to_chunk("sample"));
+    const auto expected = base16_array("00c328fafcbd79dd77850370c46325d987cb525569fb63c5d3bc53950e6d4c5f174e25a1ee9017b5d450606add152b534931d7d4e8455cc91f9b15bf05ec36e377fa00617cce7cf5064806c467f678d3b4080d6f1cc50af26ca209417308281b68af282623eaa63e5b5c0723d8b8c37ff0777b1a20f8ccb1dccc43997f1ee0e44da4a67a");
+
+    secp521r1::signature_t signature{};
+    BC_REQUIRE(secp521r1::sign(signature, p521_secret, digest));
+    BC_REQUIRE_EQUAL(signature, expected);
+    BC_REQUIRE(secp521r1::verify(signature, p521_point, digest));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_sign__rfc6979_test__expected)
+{
+    const auto digest = sha512_hash(to_chunk("test"));
+    const auto expected = base16_array("013e99020abf5cee7525d16b69b229652ab6bdf2affcaef38773b4b7d08725f10cdb93482fdcc54edcee91eca4166b2a7c6265ef0ce2bd7051b7cef945babd47ee6d01fbd0013c674aa79cb39849527916ce301c66ea7ce8b80682786ad60f98f7e78a19ca69eff5c57400e3b3a0ad66ce0978214d13baf4e9ac60752f7b155e2de4dce3");
+
+    secp521r1::signature_t signature{};
+    BC_REQUIRE(secp521r1::sign(signature, p521_secret, digest));
+    BC_REQUIRE_EQUAL(signature, expected);
+    BC_REQUIRE(secp521r1::verify(signature, p521_point, digest));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_verify__changed_digest__false)
+{
+    const auto signature = base16_array("00c328fafcbd79dd77850370c46325d987cb525569fb63c5d3bc53950e6d4c5f174e25a1ee9017b5d450606add152b534931d7d4e8455cc91f9b15bf05ec36e377fa00617cce7cf5064806c467f678d3b4080d6f1cc50af26ca209417308281b68af282623eaa63e5b5c0723d8b8c37ff0777b1a20f8ccb1dccc43997f1ee0e44da4a67a");
+    BC_REQUIRE(!secp521r1::verify(signature, p521_point, sha512_hash(to_chunk("test"))));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_encode_decode__rfc6979_sample__long_form)
+{
+    const auto signature = base16_array("00c328fafcbd79dd77850370c46325d987cb525569fb63c5d3bc53950e6d4c5f174e25a1ee9017b5d450606add152b534931d7d4e8455cc91f9b15bf05ec36e377fa00617cce7cf5064806c467f678d3b4080d6f1cc50af26ca209417308281b68af282623eaa63e5b5c0723d8b8c37ff0777b1a20f8ccb1dccc43997f1ee0e44da4a67a");
+    const auto der = base16_chunk("308187024200c328fafcbd79dd77850370c46325d987cb525569fb63c5d3bc53950e6d4c5f174e25a1ee9017b5d450606add152b534931d7d4e8455cc91f9b15bf05ec36e377fa0241617cce7cf5064806c467f678d3b4080d6f1cc50af26ca209417308281b68af282623eaa63e5b5c0723d8b8c37ff0777b1a20f8ccb1dccc43997f1ee0e44da4a67a");
+
+    secp521r1::signature_t decoded{};
+    BC_REQUIRE_EQUAL(secp521r1::encode(signature), der);
+    BC_REQUIRE(secp521r1::decode(decoded, der));
+    BC_REQUIRE_EQUAL(decoded, signature);
+}
+
+BC_AUTO_TEST_CASE(nist__secp256r1_decode__unnecessary_long_form__false)
+{
+    const auto der = base16_chunk("308145022100b292a619339f6e567a305c951c0dcbcc42d16e47f219f9e98e76e09d8770b34a02200177e60492c5a8242f76f07bfe3661bde59ec2a17ce5bd2dab2abebdf89a62e2");
+    secp256r1::signature_t signature{};
+    BC_REQUIRE(!secp256r1::decode(signature, der));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_compress_decompress__rfc6979__round_trip)
+{
+    secp521r1::compressed_t compressed{};
+    secp521r1::point_t point{};
+    BC_REQUIRE(secp521r1::compress(compressed, p521_point));
+    BC_REQUIRE(secp521r1::decompress(point, compressed));
+    BC_REQUIRE_EQUAL(point, p521_point);
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_agree__peer__expected)
+{
+    const auto peer = base16_array("0400fac4e7a5fdb90d37d8b6845f48f3c40c3c168b8dce87c471f19e9cd1caa4d9db4036052f5f7a27a29db66d4b0d94d88fe3163a7c22eb44fa325cb5d7a425e9a1e50199de85017c54536d19d6b826186d1f5bc06252ad84b18488293b1617b215466b71bd993d5083dada4ef2fb8169da46bdbc304f203006a2f44ae3e87aa68bd95bc6");
+    const auto expected = base16_array("014723d474ff784d1fa88e7a9aa67b5b9ddbdc8e0dd5c16fbb35a9f0043c3a40b71f490edda53aa48c18065b7f4a7bdaa0ba5f5eaed5c94bd1c5b5489497f372af16");
+
+    secp521r1::shared_t shared{};
+    BC_REQUIRE(secp521r1::agree(shared, p521_secret, peer));
+    BC_REQUIRE_EQUAL(shared, expected);
+}
+
+// p-521 schnorr
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_public_key__vectors__expected)
+{
+    for (const auto& vector: p521_signed_vectors)
+    {
+        secp521r1_schnorr::key_t key{};
+        BC_REQUIRE_MESSAGE(secp521r1_schnorr::public_key(key, vector.secret), vector.index);
+        BC_REQUIRE_MESSAGE(key == vector.key, vector.index);
+        BC_REQUIRE_MESSAGE(secp521r1_schnorr::is_valid(key), vector.index);
+    }
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_sign__vectors__expected)
+{
+    for (const auto& vector: p521_signed_vectors)
+    {
+        secp521r1_schnorr::signature_t signature{};
+        BC_REQUIRE_MESSAGE(secp521r1_schnorr::sign(signature, vector.secret, vector.message, vector.auxiliary), vector.index);
+        BC_REQUIRE_MESSAGE(signature == vector.signature, vector.index);
+    }
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_verify__vectors__true)
+{
+    for (const auto& vector: p521_signed_vectors)
+    {
+        BC_REQUIRE_MESSAGE(secp521r1_schnorr::verify(vector.signature, vector.key, vector.message), vector.index);
+    }
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_verify__invalid_vectors__false)
+{
+    for (const auto& vector: p521_invalid_vectors)
+    {
+        BC_REQUIRE_MESSAGE(!secp521r1_schnorr::verify(vector.signature, vector.key, vector.message), vector.index);
+    }
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_verify__order_s__false)
+{
+    const auto& vector = p521_signed_vectors.at(1);
+    auto signature = vector.signature;
+    std::copy(nist::p521::order.begin(), nist::p521::order.end(), std::next(signature.begin(), nist::p521::order.size()));
+    BC_REQUIRE(!secp521r1_schnorr::verify(signature, vector.key, vector.message));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_public_key__zero_or_order__false)
+{
+    constexpr secp521r1_schnorr::secret_t zero{};
+    secp521r1_schnorr::key_t key{};
+    BC_REQUIRE(!secp521r1_schnorr::public_key(key, zero));
+    BC_REQUIRE(!secp521r1_schnorr::public_key(key, p521_order));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_is_valid__zero_x__true)
+{
+    constexpr secp521r1_schnorr::key_t zero{};
+    BC_REQUIRE(secp521r1_schnorr::is_valid(zero));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_sign__zero_or_order_secret__false)
+{
+    constexpr secp521r1_schnorr::secret_t zero{};
+    constexpr secp521r1_schnorr::auxiliary_t auxiliary{};
+    secp521r1_schnorr::signature_t signature{};
+    BC_REQUIRE(!secp521r1_schnorr::sign(signature, zero, to_chunk("message"), auxiliary));
+    BC_REQUIRE(!secp521r1_schnorr::sign(signature, p521_order, to_chunk("message"), auxiliary));
+}
+
+BC_AUTO_TEST_CASE(nist__secp521r1_schnorr_sign__libp521_example__verified)
+{
+    constexpr auto secret = base16_array("000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003");
+    constexpr auto auxiliary = base16_array("0000000000000000000000000000000000000000000000000000000000000004");
+
+    secp521r1_schnorr::key_t key{};
+    secp521r1_schnorr::signature_t signature{};
+    BC_REQUIRE(secp521r1_schnorr::public_key(key, secret));
+    BC_REQUIRE(secp521r1_schnorr::sign(signature, secret, to_chunk("libp521"), auxiliary));
+    BC_REQUIRE(secp521r1_schnorr::verify(signature, key, to_chunk("libp521")));
+    BC_REQUIRE(!secp521r1_schnorr::verify(signature, key, to_chunk("libp522")));
+}
+
+// p-521 mersenne
+
+struct fast
+  : nist::mersenne<nist::p521>
+{
+    static constexpr limbs_t zero{};
+    static constexpr limbs_t single{ 1 };
+    static constexpr limbs_t pair{ 2 };
+    static constexpr limbs_t gx = base::to_limbs(nist::p521::gx);
+    static constexpr limbs_t gy = base::to_limbs(nist::p521::gy);
+    static constexpr limbs_t reduced_x = base::reduce(gx);
+    static constexpr limbs_t reduced_y = base::reduce(gy);
+
+    static limbs_t order_less_one() NOEXCEPT
+    {
+        auto order = base::scalar().value;
+        order.front() = sub1(order.front());
+        return order;
+    }
+
+    static bool same(const jacobian_t& a, const jacobian_t& b) NOEXCEPT
+    {
+        limbs_t ax{}, ay{}, bx{}, by{};
+        return to_affine(ax, ay, a) && to_affine(bx, by, b) && ax == bx &&
+            ay == by;
+    }
+
+    static limbs_t prime_less_one() NOEXCEPT
+    {
+        auto prime = base::field().value;
+        prime.front() = sub1(prime.front());
+        return prime;
+    }
+
+    static field_t prime_limbs() NOEXCEPT
+    {
+        field_t out{};
+        out.fill(mask);
+        out.back() = high_mask;
+        return out;
+    }
+
+    static limbs_t field_product(const limbs_t& a, const limbs_t& b) NOEXCEPT
+    {
+        constexpr auto p = base::field();
+        const auto am = base::to_montgomery(a, p);
+        const auto bm = base::to_montgomery(b, p);
+        return base::from_montgomery(base::multiply(am, bm, p), p);
+    }
+
+    // a * a / R folded from the full product, then multiplied by R.
+    static limbs_t folded_square(const limbs_t& a) NOEXCEPT
+    {
+        constexpr auto p = base::field();
+        const auto folded = base::fold(base::product(a, a), p);
+        return base::multiply(folded, p.squared, p);
+    }
+
+    static jacobian_t shifted() NOEXCEPT
+    {
+        auto out = to_jacobian(generator);
+        for (size_t bit{}; bit < half; ++bit)
+            out = twice(out);
+
+        return out;
+    }
+
+    static bool recombines(const limbs_t& value) NOEXCEPT
+    {
+        limbs_t lower{}, upper{}, out{};
+        split(lower, upper, value);
+        base::sum(out, lower, raise(upper, half));
+        return out == value && length(lower) <= half;
+    }
+
+    static bool shortens(const limbs_t& e) NOEXCEPT
+    {
+        constexpr auto n = base::scalar();
+        limbs_t u{}, v{};
+        const auto negative = shorten(u, v, e);
+        const auto product = base::multiply(base::to_montgomery(v, n), e, n);
+        const auto expected = negative ? base::subtract({}, u, n) : u;
+        return product == expected && length(u) <= half &&
+            length(v) <= half && v != limbs_t{};
+    }
+};
+
+BC_AUTO_TEST_CASE(nist__mersenne_to_limbs__generator__round_trip)
+{
+    BC_REQUIRE(fast::to_limbs(fast::to_field(fast::gx)) == fast::gx);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_square__generator__multiply)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::to_limbs(fast::square(x)) == fast::to_limbs(fast::multiply(x, x)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_subtract__self__zero)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::is_zero(fast::subtract(x, x)));
+    BC_REQUIRE(fast::is_zero(fast::add(x, fast::negate(x))));
+    BC_REQUIRE(!fast::is_zero(x));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_normalize__prime__zero)
+{
+    BC_REQUIRE(fast::normalize(fast::prime_limbs()) == fast::field_t{});
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_fold__prime_less_one_squared__one)
+{
+    BC_REQUIRE(fast::folded_square(fast::prime_less_one()) == fast::single);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_fold__edge_products__expected)
+{
+    const auto top = fast::prime_less_one();
+    BC_REQUIRE(fast::field_product(top, top) == fast::single);
+    BC_REQUIRE(fast::field_product(top, fast::single) == top);
+    BC_REQUIRE(fast::field_product(fast::single, fast::single) == fast::single);
+    BC_REQUIRE(fast::field_product(fast::zero, top) == fast::zero);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_invert__generator__unit)
+{
+    const auto& x = fast::generator.x;
+    BC_REQUIRE(fast::to_limbs(fast::multiply(x, fast::invert(x))) == fast::single);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_root__square__squares_to_square)
+{
+    const auto square = fast::square(fast::generator.y);
+    BC_REQUIRE(fast::to_limbs(fast::square(fast::root(square))) == fast::to_limbs(square));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_lift__generator__expected)
+{
+    fast::affine_t even{}, odd{};
+    BC_REQUIRE(fast::lift(even, fast::gx, false));
+    BC_REQUIRE(fast::lift(odd, fast::gx, true));
+    BC_REQUIRE(fast::to_limbs(is_odd(fast::gy.front()) ? odd.y : even.y) == fast::gy);
+    BC_REQUIRE(fast::is_zero(fast::add(even.y, odd.y)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_lift__not_on_curve__false)
+{
+    fast::affine_t out{};
+    BC_REQUIRE(!fast::lift(out, fast::limbs_t{ 3 }, false));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__same_point__twice)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto doubled = fast::twice(point);
+    BC_REQUIRE(fast::same(fast::add(point, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::add(point, point), doubled));
+    BC_REQUIRE(fast::same(fast::add(doubled, fast::twice(doubled)), fast::add(fast::add(doubled, doubled), doubled)));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__negated_point__infinite)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    BC_REQUIRE(fast::add(point, fast::negate(fast::generator)).infinite);
+    BC_REQUIRE(fast::add(point, fast::negate(point)).infinite);
+    BC_REQUIRE(fast::twice(fast::jacobian_t{}).infinite);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_add__infinite__other)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    BC_REQUIRE(fast::same(fast::add(fast::jacobian_t{}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::add(fast::jacobian_t{}, point), point));
+    BC_REQUIRE(fast::same(fast::add(point, fast::jacobian_t{}), point));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_split__values__recombines)
+{
+    BC_REQUIRE(fast::recombines({}));
+    BC_REQUIRE(fast::recombines(fast::single));
+    BC_REQUIRE(fast::recombines(fast::order_less_one()));
+    BC_REQUIRE(fast::recombines(fast::raise(fast::single, fast::half)));
+    BC_REQUIRE(fast::recombines(fast::raise(fast::single, sub1(fast::half))));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_shorten__values__short_multiple)
+{
+    BC_REQUIRE(fast::shortens({}));
+    BC_REQUIRE(fast::shortens(fast::single));
+    BC_REQUIRE(fast::shortens(fast::pair));
+    BC_REQUIRE(fast::shortens(fast::order_less_one()));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, fast::half)));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, sub1(fast::half))));
+    BC_REQUIRE(fast::shortens(fast::raise(fast::single, sub1(fast::strength))));
+    BC_REQUIRE(fast::shortens(fast::reduced_x));
+    BC_REQUIRE(fast::shortens(fast::reduced_y));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__small_scalars__expected)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto doubled = fast::twice(point);
+    BC_REQUIRE(fast::multiply({}, {}, fast::generator, {}, fast::generator).infinite);
+    BC_REQUIRE(fast::same(fast::multiply(fast::single, {}, fast::generator, {}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::single, fast::generator, {}, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, fast::single, fast::generator), point));
+    BC_REQUIRE(fast::same(fast::multiply(fast::pair, {}, fast::generator, {}, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::pair, fast::generator, {}, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, fast::pair, fast::generator), doubled));
+    BC_REQUIRE(fast::same(fast::multiply({}, fast::single, fast::generator, fast::single, fast::generator), doubled));
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__order_less_one__negated)
+{
+    const auto point = fast::to_jacobian(fast::generator);
+    const auto less = fast::order_less_one();
+    BC_REQUIRE(fast::same(fast::multiply(less, {}, fast::generator, {}, fast::generator), fast::negate(point)));
+    BC_REQUIRE(fast::multiply(less, fast::single, fast::generator, {}, fast::generator).infinite);
+    BC_REQUIRE(fast::multiply(less, {}, fast::generator, fast::single, fast::generator).infinite);
+    BC_REQUIRE(fast::multiply(less, fast::pair, fast::generator, fast::single, fast::negate(fast::generator)).infinite);
+}
+
+BC_AUTO_TEST_CASE(nist__mersenne_multiply__half_bit__shifted_generator)
+{
+    const auto value = fast::raise(fast::single, fast::half);
+    BC_REQUIRE(fast::same(fast::multiply(value, {}, fast::generator, {}, fast::generator), fast::shifted()));
+    BC_REQUIRE(fast::same(fast::multiply({}, value, fast::generator, {}, fast::generator), fast::shifted()));
+    BC_REQUIRE(fast::same(fast::multiply({}, {}, fast::generator, value, fast::generator), fast::shifted()));
+}
+
 BC_AUTO_TEST_SUITE_END()
 
 BC_AUTO_TEST_SUITE(nist_ctime_tests)
@@ -446,6 +866,23 @@ BC_AUTO_TEST_CASE(nist_ctime__secp384r1_sign__undefined_secret__expected)
     classify(secret);
     secp384r1::signature_t signature{};
     auto result = secp384r1::sign(signature, secret, ctime_digest);
+    declassify(result);
+    declassify(signature);
+    BC_REQUIRE(result);
+    BC_REQUIRE_EQUAL(signature, expected);
+}
+
+BC_AUTO_TEST_CASE(nist_ctime__secp521r1_schnorr_sign__undefined_secret__expected)
+{
+    const auto secret_value = base16_array("00fad06daa62ba3b25d2fb40133da757205de67f5bb0018fee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc1466f6d8fbec67db89ec0c08b0e996b83538");
+    const secp521r1_schnorr::auxiliary_t auxiliary{};
+    secp521r1_schnorr::signature_t expected{};
+    BC_REQUIRE(secp521r1_schnorr::sign(expected, secret_value, ctime_digest, auxiliary));
+
+    auto secret = secret_value;
+    classify(secret);
+    secp521r1_schnorr::signature_t signature{};
+    auto result = secp521r1_schnorr::sign(signature, secret, ctime_digest, auxiliary);
     declassify(result);
     declassify(signature);
     BC_REQUIRE(result);

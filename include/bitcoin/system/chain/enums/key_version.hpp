@@ -36,7 +36,10 @@ enum class key_version : uint8_t
     schnorr = 2,
 
     /// Version of shrincs public keys in signature opcode execution.
-    shrincs = 3
+    shrincs = 3,
+
+    /// Version of P-521 public keys in signature opcode execution.
+    p521 = 4
 };
 
 } // namespace chain
