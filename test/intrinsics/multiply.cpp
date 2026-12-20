@@ -148,7 +148,7 @@ BC_AUTO_TEST_CASE(intrinsics__madd52__runtime__expected)
     BC_CHECK_EQUAL(madd52hi(max_uint64, max52, 2_u64), 0_u64);
 }
 
-// unsigned128_t
+// unsigned128_t, signed128_t
 // ----------------------------------------------------------------------------
 
 constexpr uint64_t wide_low(uint64_t left, uint64_t right,
@@ -170,6 +170,25 @@ constexpr uint64_t wide_shifted(uint64_t left, uint64_t right,
     return lo128(sum);
 }
 
+constexpr uint64_t signed_low(int64_t a, int64_t b, int64_t c,
+    int64_t d) NOEXCEPT
+{
+    signed128_t sum{};
+    madd128(sum, a, b);
+    madd128(sum, c, d);
+    return lo128(sum);
+}
+
+constexpr uint64_t signed_shifted(int64_t a, int64_t b, int64_t c, int64_t d,
+    size_t places) NOEXCEPT
+{
+    signed128_t sum{};
+    madd128(sum, a, b);
+    madd128(sum, c, d);
+    shr128(sum, places);
+    return lo128(sum);
+}
+
 static_assert(wide_low(max_uint64, max_uint64, 0) == 1_u64);
 static_assert(wide_low(max_uint64, max_uint64, max_uint64) == 0_u64);
 static_assert(wide_shifted(max_uint64, max_uint64, 0, 1) == 0_u64);
@@ -177,6 +196,13 @@ static_assert(wide_shifted(max_uint64, max_uint64, 0, 58) == 0xffffffffffffff80_
 static_assert(wide_shifted(max_uint64, max_uint64, 0, 63) == 0xfffffffffffffffc_u64);
 static_assert(wide_shifted(max_uint64, max_uint64, max_uint64, 1) == 0x8000000000000000_u64);
 static_assert(wide_shifted(max_uint64, max_uint64, max_uint64, 63) == 0xfffffffffffffffe_u64);
+static_assert(wide_shifted(max_uint64, max_uint64, max_uint64, 64) == max_uint64);
+static_assert(wide_shifted(max_uint64, max_uint64, max_uint64, 100) == 0x000000000fffffff_u64);
+static_assert(signed_low(-1, 1, -1, 1) == 0xfffffffffffffffe_u64);
+static_assert(signed_shifted(-1, 1, -1, 1, 62) == max_uint64);
+static_assert(signed_shifted(-1, 1, -1, 1, 100) == max_uint64);
+static_assert(signed_shifted(min_int64, max_int64, min_int64, max_int64, 62) == 4_u64);
+static_assert(signed_shifted(min_int64, max_int64, min_int64, max_int64, 64) == 0x8000000000000001_u64);
 
 BC_AUTO_TEST_CASE(intrinsics__unsigned128__runtime__expected)
 {
@@ -188,6 +214,31 @@ BC_AUTO_TEST_CASE(intrinsics__unsigned128__runtime__expected)
     BC_CHECK_EQUAL(wide_shifted(0x123456789abcdef0_u64, 0xfedcba9876543210_u64, 0x0f0f0f0f0f0f0f0f_u64, 1), 0x193e4c06b293ef07_u64);
     BC_CHECK_EQUAL(wide_shifted(0x123456789abcdef0_u64, 0xfedcba9876543210_u64, 0x0f0f0f0f0f0f0f0f_u64, 58), 0x87e802b5df5d088c_u64);
     BC_CHECK_EQUAL(wide_shifted(0x123456789abcdef0_u64, 0xfedcba9876543210_u64, 0x0f0f0f0f0f0f0f0f_u64, 63), 0x243f4015aefae844_u64);
+}
+
+BC_AUTO_TEST_CASE(intrinsics__unsigned128__shift_word_or_more__expected)
+{
+    BC_CHECK_EQUAL(wide_shifted(max_uint64, max_uint64, max_uint64, 64), max_uint64);
+    BC_CHECK_EQUAL(wide_shifted(max_uint64, max_uint64, max_uint64, 100), 0x000000000fffffff_u64);
+    BC_CHECK_EQUAL(wide_shifted(0x123456789abcdef0_u64, 0xfedcba9876543210_u64, 0x0f0f0f0f0f0f0f0f_u64, 64), 0x121fa00ad77d7422_u64);
+}
+
+BC_AUTO_TEST_CASE(intrinsics__signed128__runtime__expected)
+{
+    BC_CHECK_EQUAL(signed_low(-1, 1, -1, 1), 0xfffffffffffffffe_u64);
+    BC_CHECK_EQUAL(signed_low(min_int64, max_int64, min_int64, max_int64), 0_u64);
+    BC_CHECK_EQUAL(signed_low(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3), 0xdc927701a9e730eb_u64);
+    BC_CHECK_EQUAL(signed_shifted(-1, 1, -1, 1, 1), max_uint64);
+    BC_CHECK_EQUAL(signed_shifted(min_int64, max_int64, min_int64, max_int64, 1), 0x8000000000000000_u64);
+    BC_CHECK_EQUAL(signed_shifted(min_int64, max_int64, min_int64, max_int64, 63), 2_u64);
+    BC_CHECK_EQUAL(signed_shifted(min_int64, max_int64, min_int64, max_int64, 100), 0xfffffffff8000000_u64);
+    BC_CHECK_EQUAL(signed_shifted(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3, 1), 0x6e493b80d4f39875_u64);
+    BC_CHECK_EQUAL(signed_shifted(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3, 62), 0xfbc5c418e64e737b_u64);
+    BC_CHECK_EQUAL(signed_shifted(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3, 63), 0xfde2e20c732739bd_u64);
+    BC_CHECK_EQUAL(signed_shifted(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3, 64), 0xfef1710639939cde_u64);
+    BC_CHECK_EQUAL(signed_shifted(0x123456789abcdef0_i64, -0x0edcba9876543210_i64, -7, 3, 100), 0xffffffffffef1710_u64);
+    BC_CHECK_EQUAL(signed_shifted(-0x4000000000000000_i64, -0x4000000000000000_i64, 0x3fffffffffffffff_i64, 0x3fffffffffffffff_i64, 62), 0x7ffffffffffffffe_u64);
+    BC_CHECK_EQUAL(signed_shifted(-0x4000000000000000_i64, -0x4000000000000000_i64, 0x3fffffffffffffff_i64, 0x3fffffffffffffff_i64, 100), 0x0000000001ffffff_u64);
 }
 
 BC_AUTO_TEST_SUITE_END()

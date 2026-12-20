@@ -99,14 +99,23 @@ INLINE constexpr void mul_wide(Unsigned& hi, Unsigned& lo, Unsigned left,
     }
 }
 
-/// unsigned128_t (accumulator of word products, native where available).
+/// unsigned128_t, signed128_t (accumulators of word products, native where
+/// available).
 /// ---------------------------------------------------------------------------
 /// Always defined, to avoid conditional compile.
 
 #if defined(__SIZEOF_INT128__)
 using unsigned128_t = unsigned __int128;
+using signed128_t = __int128;
 #else
 struct unsigned128_t
+{
+    uint64_t low;
+    uint64_t high;
+};
+
+/// Two's complement.
+struct signed128_t
 {
     uint64_t low;
     uint64_t high;
@@ -127,6 +136,26 @@ INLINE constexpr void madd128(unsigned128_t& sum, uint64_t left,
 #endif
 }
 
+/// sum += left * right.
+INLINE constexpr void madd128(signed128_t& sum, int64_t left,
+    int64_t right) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    sum += signed128_t{ left } * right;
+#else
+    const auto a = static_cast<uint64_t>(left);
+    const auto b = static_cast<uint64_t>(right);
+
+    uint64_t hi{}, lo{};
+    mul_wide(hi, lo, a, b);
+    constexpr auto sign = sub1(bits<uint64_t>);
+    hi -= (b & (0_u64 - (a >> sign))) + (a & (0_u64 - (b >> sign)));
+
+    const auto carry = add_carry(sum.low, sum.low, lo, false);
+    add_carry(sum.high, sum.high, hi, carry);
+#endif
+}
+
 /// sum += value.
 INLINE constexpr void add128(unsigned128_t& sum, uint64_t value) NOEXCEPT
 {
@@ -138,20 +167,60 @@ INLINE constexpr void add128(unsigned128_t& sum, uint64_t value) NOEXCEPT
 #endif
 }
 
-/// value >>= places, places nonzero and less than the word bits.
+/// value >>= places, places nonzero and less than twice the word bits.
 INLINE constexpr void shr128(unsigned128_t& value, size_t places) NOEXCEPT
 {
 #if defined(__SIZEOF_INT128__)
     value >>= places;
 #else
-    value.low = (value.low >> places) |
-        (value.high << (bits<uint64_t> - places));
-    value.high >>= places;
+    if (places < bits<uint64_t>)
+    {
+        value.low = (value.low >> places) |
+            (value.high << (bits<uint64_t> - places));
+        value.high >>= places;
+    }
+    else
+    {
+        value.low = value.high >> (places - bits<uint64_t>);
+        value.high = 0;
+    }
+#endif
+}
+
+/// value >>= places (arithmetic), places nonzero and less than twice the word
+/// bits.
+INLINE constexpr void shr128(signed128_t& value, size_t places) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    value >>= places;
+#else
+    const auto high = static_cast<int64_t>(value.high);
+    if (places < bits<uint64_t>)
+    {
+        value.low = (value.low >> places) |
+            (value.high << (bits<uint64_t> - places));
+        value.high = static_cast<uint64_t>(high >> places);
+    }
+    else
+    {
+        value.low = static_cast<uint64_t>(high >> (places - bits<uint64_t>));
+        value.high = static_cast<uint64_t>(high >> sub1(bits<uint64_t>));
+    }
 #endif
 }
 
 /// Low word of value.
 INLINE constexpr uint64_t lo128(const unsigned128_t& value) NOEXCEPT
+{
+#if defined(__SIZEOF_INT128__)
+    return static_cast<uint64_t>(value);
+#else
+    return value.low;
+#endif
+}
+
+/// Low word of value.
+INLINE constexpr uint64_t lo128(const signed128_t& value) NOEXCEPT
 {
 #if defined(__SIZEOF_INT128__)
     return static_cast<uint64_t>(value);

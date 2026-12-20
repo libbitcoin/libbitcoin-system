@@ -84,69 +84,13 @@ INLINE constexpr void algorithm::reduce(field_t<Word>& r,
     carry(r);
 }
 
-BC_PUSH_WARNING(NO_CASTS_FOR_ARITHMETIC_CONVERSION)
-
-// r = a * b + r.
-INLINE constexpr void algorithm::multiply_add(unsigned128_t& r, uint64_t a,
-    uint64_t b) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    r += unsigned128_t{ a } * b;
-#else
-    uint64_t upper{}, lower{};
-    mul_wide(upper, lower, a, b);
-    const auto carry = add_carry(r.low, r.low, lower, false);
-    add_carry(r.high, r.high, upper, carry);
-#endif
-}
-
-// r = r + a.
-INLINE constexpr void algorithm::add(unsigned128_t& r, uint64_t a) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    r += a;
-#else
-    const auto carry = add_carry(r.low, r.low, a, false);
-    add_carry(r.high, r.high, 0_u64, carry);
-#endif
-}
-
 // Low 52 bits of a, with a shifted right by 52.
 INLINE constexpr uint64_t algorithm::take(unsigned128_t& a) NOEXCEPT
 {
-#if defined(__SIZEOF_INT128__)
-    const auto value = static_cast<uint64_t>(a) & limb_mask;
-    a >>= limb_bits;
+    const auto value = lo128(a) & limb_mask;
+    shr128(a, limb_bits);
     return value;
-#else
-    const auto value = a.low & limb_mask;
-    a.low = (a.low >> limb_bits) | (a.high << (bits<uint64_t> - limb_bits));
-    a.high >>= limb_bits;
-    return value;
-#endif
 }
-
-// Low 64 bits of a.
-INLINE constexpr uint64_t algorithm::low(const unsigned128_t& a) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    return static_cast<uint64_t>(a);
-#else
-    return a.low;
-#endif
-}
-
-// a = a >> 64.
-INLINE constexpr void algorithm::shift_word(unsigned128_t& a) NOEXCEPT
-{
-#if defined(__SIZEOF_INT128__)
-    a >>= bits<uint64_t>;
-#else
-    a = { 0, a.high };
-#endif
-}
-
-BC_POP_WARNING()
 
 template <typename Word>
 constexpr void algorithm::powers(field_t<Word>& x2, field_t<Word>& x22,
@@ -356,55 +300,55 @@ INLINE constexpr void algorithm::multiply<uint64_t>(field_t<uint64_t>& r,
 {
     field_t<uint64_t> out{};
     unsigned128_t c{}, d{};
-    multiply_add(d, a[0], b[3]);
-    multiply_add(d, a[1], b[2]);
-    multiply_add(d, a[2], b[1]);
-    multiply_add(d, a[3], b[0]);
-    multiply_add(c, a[4], b[4]);
-    multiply_add(d, low(c), fold_260);
-    shift_word(c);
+    madd128(d, a[0], b[3]);
+    madd128(d, a[1], b[2]);
+    madd128(d, a[2], b[1]);
+    madd128(d, a[3], b[0]);
+    madd128(c, a[4], b[4]);
+    madd128(d, lo128(c), fold_260);
+    shr128(c, bits<uint64_t>);
     const auto t3 = take(d);
 
-    multiply_add(d, a[0], b[4]);
-    multiply_add(d, a[1], b[3]);
-    multiply_add(d, a[2], b[2]);
-    multiply_add(d, a[3], b[1]);
-    multiply_add(d, a[4], b[0]);
-    multiply_add(d, low(c), fold_272);
+    madd128(d, a[0], b[4]);
+    madd128(d, a[1], b[3]);
+    madd128(d, a[2], b[2]);
+    madd128(d, a[3], b[1]);
+    madd128(d, a[4], b[0]);
+    madd128(d, lo128(c), fold_272);
     auto t4 = take(d);
     const auto tx = t4 >> top_bits;
     t4 &= top_mask;
 
     c = {};
-    multiply_add(c, a[0], b[0]);
-    multiply_add(d, a[1], b[4]);
-    multiply_add(d, a[2], b[3]);
-    multiply_add(d, a[3], b[2]);
-    multiply_add(d, a[4], b[1]);
-    multiply_add(c, (take(d) << 4) | tx, fold_256);
+    madd128(c, a[0], b[0]);
+    madd128(d, a[1], b[4]);
+    madd128(d, a[2], b[3]);
+    madd128(d, a[3], b[2]);
+    madd128(d, a[4], b[1]);
+    madd128(c, (take(d) << 4) | tx, fold_256);
     out[0] = take(c);
 
-    multiply_add(c, a[0], b[1]);
-    multiply_add(c, a[1], b[0]);
-    multiply_add(d, a[2], b[4]);
-    multiply_add(d, a[3], b[3]);
-    multiply_add(d, a[4], b[2]);
-    multiply_add(c, take(d), fold_260);
+    madd128(c, a[0], b[1]);
+    madd128(c, a[1], b[0]);
+    madd128(d, a[2], b[4]);
+    madd128(d, a[3], b[3]);
+    madd128(d, a[4], b[2]);
+    madd128(c, take(d), fold_260);
     out[1] = take(c);
 
-    multiply_add(c, a[0], b[2]);
-    multiply_add(c, a[1], b[1]);
-    multiply_add(c, a[2], b[0]);
-    multiply_add(d, a[3], b[4]);
-    multiply_add(d, a[4], b[3]);
-    multiply_add(c, low(d), fold_260);
-    shift_word(d);
+    madd128(c, a[0], b[2]);
+    madd128(c, a[1], b[1]);
+    madd128(c, a[2], b[0]);
+    madd128(d, a[3], b[4]);
+    madd128(d, a[4], b[3]);
+    madd128(c, lo128(d), fold_260);
+    shr128(d, bits<uint64_t>);
     out[2] = take(c);
 
-    multiply_add(c, low(d), fold_272);
-    add(c, t3);
+    madd128(c, lo128(d), fold_272);
+    add128(c, t3);
     out[3] = take(c);
-    out[4] = low(c) + t4;
+    out[4] = lo128(c) + t4;
     r = out;
 }
 
@@ -454,45 +398,45 @@ INLINE constexpr void algorithm::square<uint64_t>(field_t<uint64_t>& r,
 
     field_t<uint64_t> out{};
     unsigned128_t c{}, d{};
-    multiply_add(d, a0, a[3]);
-    multiply_add(d, a1, a[2]);
-    multiply_add(c, a[4], a[4]);
-    multiply_add(d, low(c), fold_260);
-    shift_word(c);
+    madd128(d, a0, a[3]);
+    madd128(d, a1, a[2]);
+    madd128(c, a[4], a[4]);
+    madd128(d, lo128(c), fold_260);
+    shr128(c, bits<uint64_t>);
     const auto t3 = take(d);
 
-    multiply_add(d, a[0], a4);
-    multiply_add(d, a1, a[3]);
-    multiply_add(d, a[2], a[2]);
-    multiply_add(d, low(c), fold_272);
+    madd128(d, a[0], a4);
+    madd128(d, a1, a[3]);
+    madd128(d, a[2], a[2]);
+    madd128(d, lo128(c), fold_272);
     auto t4 = take(d);
     const auto tx = t4 >> top_bits;
     t4 &= top_mask;
 
     c = {};
-    multiply_add(c, a[0], a[0]);
-    multiply_add(d, a[1], a4);
-    multiply_add(d, a2, a[3]);
-    multiply_add(c, (take(d) << 4) | tx, fold_256);
+    madd128(c, a[0], a[0]);
+    madd128(d, a[1], a4);
+    madd128(d, a2, a[3]);
+    madd128(c, (take(d) << 4) | tx, fold_256);
     out[0] = take(c);
 
-    multiply_add(c, a0, a[1]);
-    multiply_add(d, a[2], a4);
-    multiply_add(d, a[3], a[3]);
-    multiply_add(c, take(d), fold_260);
+    madd128(c, a0, a[1]);
+    madd128(d, a[2], a4);
+    madd128(d, a[3], a[3]);
+    madd128(c, take(d), fold_260);
     out[1] = take(c);
 
-    multiply_add(c, a0, a[2]);
-    multiply_add(c, a[1], a[1]);
-    multiply_add(d, a[3], a4);
-    multiply_add(c, low(d), fold_260);
-    shift_word(d);
+    madd128(c, a0, a[2]);
+    madd128(c, a[1], a[1]);
+    madd128(d, a[3], a4);
+    madd128(c, lo128(d), fold_260);
+    shr128(d, bits<uint64_t>);
     out[2] = take(c);
 
-    multiply_add(c, low(d), fold_272);
-    add(c, t3);
+    madd128(c, lo128(d), fold_272);
+    add128(c, t3);
     out[3] = take(c);
-    out[4] = low(c) + t4;
+    out[4] = lo128(c) + t4;
     r = out;
 }
 
