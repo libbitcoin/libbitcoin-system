@@ -1640,19 +1640,28 @@ static data_chunk p521_leaf() NOEXCEPT
     return build_chunk({ data_chunk{ narrow_cast<uint8_t>(key.size()) }, key, data_chunk{ 0xac_u8 } });
 }
 
-// Signature of tapscript leaf spend, without sighash byte.
+// push(flag, key) op_checksig
+static data_chunk p521_flagged_leaf() NOEXCEPT
+{
+    secp521r1_schnorr::key_t key{};
+    secp521r1_schnorr::public_key(key, p521_secret);
+    return build_chunk({ data_chunk{ narrow_cast<uint8_t>(add1(key.size())), to_value(key_version::p521) }, key, data_chunk{ 0xac_u8 } });
+}
+
+// Signature of leaf spend, without sighash byte.
 static data_chunk p521_sign(const data_chunk& leaf_script,
-    const hash_digest& sibling) NOEXCEPT
+    const hash_digest& sibling, uint8_t leaf_version=tapscript_version,
+    uint8_t sighash_flags=coverage::hash_default) NOEXCEPT
 {
     const script leaf{ leaf_script, false };
-    const auto leaf_hash = taproot::leaf_hash(tapscript_version, leaf);
-    const auto tx = merkle_root_tx(leaf_script, tapscript_version, {}, sibling);
+    const auto leaf_hash = taproot::leaf_hash(leaf_version, leaf);
+    const auto tx = merkle_root_tx(leaf_script, leaf_version, {}, sibling);
 
     hash_digest hash{};
     secp521r1_schnorr::signature_t signature{};
     tx.signature_hash(hash, tx.inputs_ptr()->begin(), leaf, 42,
         to_shared<hash_digest>(leaf_hash), script_version::merkle_root,
-        coverage::hash_default, all_rules, key_version::p521);
+        sighash_flags, all_rules, key_version::p521);
     secp521r1_schnorr::sign(signature, p521_secret, hash, {});
     return to_chunk(signature);
 }
@@ -1699,7 +1708,7 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_leaf_invalid__op_ch
     BC_REQUIRE_EQUAL(tx.connect({ all_rules }, 0), error::op_check_p521_signature4);
 }
 
-// P-521 key in flag leaf is a reserved scheme flag, p521 rule not retained.
+// Unflagged P-521 key in flag leaf is a reserved scheme flag.
 BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_key_in_flag_leaf__success)
 {
     const auto leaf = p521_leaf();
@@ -1707,6 +1716,55 @@ BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_key_in_flag_leaf__s
     signature.back() = bit_not(signature.back());
     const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments(signature));
     BC_REQUIRE_EQUAL(tx.connect({ all_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_flag_leaf_signed__success)
+{
+    const auto leaf = p521_flagged_leaf();
+    const auto sibling = combined_leaf_hash(hashcover_leaf(), tapscript_version);
+    const auto signature = p521_sign(leaf, sibling, csmux_leaf_version, coverage::hash_all);
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })), sibling);
+    BC_REQUIRE_EQUAL(tx.connect({ all_rules }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_flag_leaf_invalid__op_check_sig_multiplex4)
+{
+    const auto leaf = p521_flagged_leaf();
+    const auto sibling = combined_leaf_hash(hashcover_leaf(), tapscript_version);
+    auto signature = p521_sign(leaf, sibling, csmux_leaf_version, coverage::hash_all);
+    signature.back() = bit_not(signature.back());
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })), sibling);
+    BC_REQUIRE_EQUAL(tx.connect({ all_rules }, 0), error::op_check_sig_multiplex4);
+}
+
+// Signature of flag leaf is invalid in opcode leaf of same key.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_all_rules_p521_leaf_flag_leaf_signature__op_check_p521_signature4)
+{
+    const auto leaf = p521_leaf();
+    const auto other = p521_flagged_leaf();
+    const auto sibling = combined_leaf_hash(other, csmux_leaf_version);
+    const auto signature = p521_sign(other, combined_leaf_hash(leaf, tapscript_version), csmux_leaf_version, coverage::hash_all);
+    const auto tx = merkle_root_tx(leaf, tapscript_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })), sibling);
+    BC_REQUIRE_EQUAL(tx.connect({ all_rules }, 0), error::op_check_p521_signature4);
+}
+
+// Flag is reserved unless csmux, panic and p521 are active.
+BC_AUTO_TEST_CASE(script__verify__merkle_root_p521_flag_panic_off__success)
+{
+    const auto leaf = p521_flagged_leaf();
+    auto signature = p521_sign(leaf, {}, csmux_leaf_version, coverage::hash_all);
+    signature.back() = bit_not(signature.back());
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })));
+    BC_REQUIRE_EQUAL(tx.connect({ csmux_rules | flags::bip_hashcover_rule | flags::bip_p521_rule }, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(script__verify__merkle_root_p521_flag_p521_off__success)
+{
+    const auto leaf = p521_flagged_leaf();
+    auto signature = p521_sign(leaf, {}, csmux_leaf_version, coverage::hash_all);
+    signature.back() = bit_not(signature.back());
+    const auto tx = merkle_root_tx(leaf, csmux_leaf_version, csmux_arguments(build_chunk({ signature, data_chunk{ coverage::hash_all } })));
+    BC_REQUIRE_EQUAL(tx.connect({ combined_rules }, 0), error::script_success);
 }
 
 // Script assets.

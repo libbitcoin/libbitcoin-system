@@ -120,7 +120,7 @@ enum flags : uint32_t
     /// Signature scheme multiplexing: leaf version 0xc2 rules (soft fork, feature).
     bip_csmux_rule = bit_right<uint32_t>(23),
 
-    /// Shrincs as bip_csmux signature scheme (soft fork, feature).
+    /// Shrincs, and P-521 with bip_p521, as bip_csmux signature schemes (soft fork, feature).
     bip_panic_rule = bit_right<uint32_t>(24),
 
     /// Shrincs signature opcodes in tapscript (soft fork, feature).
