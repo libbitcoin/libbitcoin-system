@@ -79,7 +79,7 @@ sign(signature_t& out, const secret_t& secret, const_byte_span digest) NOEXCEPT
             std::copy_n(v.cbegin(), count, to);
         }
 
-        auto nonce = to_limbs(candidate);
+        auto nonce = to_integer(candidate);
         if (is_scalar(nonce))
         {
             limbs_t x{}, y{};
@@ -146,6 +146,27 @@ verify(const signature_t& signature, const point_t& point,
 // protected
 // ----------------------------------------------------------------------------
 
+// Leftmost strength bits of bytes (bits2int).
+TEMPLATE
+constexpr typename CLASS::limbs_t CLASS::
+to_integer(const bytes_t& bytes) NOEXCEPT
+{
+    constexpr auto excess = size * byte_bits - C::strength;
+    auto value = to_limbs(bytes);
+    if constexpr (!bc::is_zero(excess))
+    {
+        for (size_t word{}; word < words; ++word)
+        {
+            const auto above = add1(word) < words ? value[add1(word)] : 0_u64;
+            const auto low = shift_right(value[word], excess);
+            const auto high = shift_left(above, bits<uint64_t> - excess);
+            value[word] = bit_or(low, high);
+        }
+    }
+
+    return value;
+}
+
 TEMPLATE
 constexpr typename CLASS::limbs_t CLASS::
 to_scalar(const_byte_span digest) NOEXCEPT
@@ -155,7 +176,7 @@ to_scalar(const_byte_span digest) NOEXCEPT
     const auto offset = size - count;
     std::copy_n(digest.begin(), count, std::next(bytes.begin(), offset));
 
-    return reduce(to_limbs(bytes));
+    return reduce(bc::is_zero(offset) ? to_integer(bytes) : to_limbs(bytes));
 }
 
 TEMPLATE
@@ -165,7 +186,7 @@ is_scalar(const limbs_t& value) NOEXCEPT
     return !is_zero(value) && is_less(value, scalar().value);
 }
 
-// A value below 2^(8 * size), which is less than twice the order.
+// A value below 2^strength, which is less than twice the order.
 TEMPLATE
 constexpr typename CLASS::limbs_t CLASS::
 reduce(const limbs_t& value) NOEXCEPT

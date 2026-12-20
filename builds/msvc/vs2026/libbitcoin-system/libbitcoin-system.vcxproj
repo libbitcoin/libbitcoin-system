@@ -605,6 +605,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\mlkem\mlkem.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\algorithm.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\nist.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\nist\schnorr.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\poly1305.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\rsa.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\system\crypto\salsa20.hpp" />
@@ -969,6 +970,7 @@
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_modular.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_multiply.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\algorithm_points.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\nist\schnorr.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\secp256k1\algorithm_batch.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\secp256k1\algorithm_ellswift.ipp" />
     <None Include="..\..\..\..\include\bitcoin\system\impl\crypto\secp256k1\algorithm_field.ipp" />

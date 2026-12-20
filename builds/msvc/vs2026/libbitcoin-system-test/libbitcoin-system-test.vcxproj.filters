@@ -1217,6 +1217,9 @@
     <ClInclude Include="..\..\..\..\test\crypto\mlkem.hpp">
       <Filter>src\crypto</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\test\crypto\p521.hpp">
+      <Filter>src\crypto</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\test\crypto\shrincs.hpp">
       <Filter>src\crypto</Filter>
     </ClInclude>

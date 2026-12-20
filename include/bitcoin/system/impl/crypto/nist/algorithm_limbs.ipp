@@ -33,15 +33,13 @@ constexpr typename CLASS::limbs_t CLASS::
 to_limbs(const bytes_t& bytes) NOEXCEPT
 {
     limbs_t limbs{};
-    for (size_t word{}; word < words; ++word)
+    for (size_t byte{}; byte < size; ++byte)
     {
-        for (size_t byte{}; byte < sizeof(uint64_t); ++byte)
-        {
-            const auto index = size - add1(word * sizeof(uint64_t) + byte);
-            const auto value = shift_left<uint64_t>(bytes[index],
-                byte * byte_bits);
-            limbs[word] = bit_or(limbs[word], value);
-        }
+        const auto word = byte / sizeof(uint64_t);
+        const auto shift = (byte % sizeof(uint64_t)) * byte_bits;
+        const auto index = size - add1(byte);
+        const auto value = shift_left<uint64_t>(bytes[index], shift);
+        limbs[word] = bit_or(limbs[word], value);
     }
 
     return limbs;
@@ -52,14 +50,12 @@ constexpr typename CLASS::bytes_t CLASS::
 to_bytes(const limbs_t& limbs) NOEXCEPT
 {
     bytes_t bytes{};
-    for (size_t word{}; word < words; ++word)
+    for (size_t byte{}; byte < size; ++byte)
     {
-        for (size_t byte{}; byte < sizeof(uint64_t); ++byte)
-        {
-            const auto index = size - add1(word * sizeof(uint64_t) + byte);
-            const auto value = shift_right(limbs[word], byte * byte_bits);
-            bytes[index] = narrow_cast<uint8_t>(value);
-        }
+        const auto word = byte / sizeof(uint64_t);
+        const auto shift = (byte % sizeof(uint64_t)) * byte_bits;
+        const auto value = shift_right(limbs[word], shift);
+        bytes[size - add1(byte)] = narrow_cast<uint8_t>(value);
     }
 
     return bytes;

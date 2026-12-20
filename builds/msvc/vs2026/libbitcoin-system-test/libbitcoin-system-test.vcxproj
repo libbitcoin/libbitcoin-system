@@ -614,6 +614,7 @@
     <ClInclude Include="..\..\..\..\test\crypto\ecdh.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\ecdsa.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\mlkem.hpp" />
+    <ClInclude Include="..\..\..\..\test\crypto\p521.hpp" />
     <ClInclude Include="..\..\..\..\test\crypto\shrincs.hpp" />
     <ClInclude Include="..\..\..\..\test\hash\hash.hpp" />
     <ClInclude Include="..\..\..\..\test\hash\performance\performance.hpp" />

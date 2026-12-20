@@ -22,6 +22,7 @@
 #include <bitcoin/system/crypto/aes/algorithm.hpp>
 #include <bitcoin/system/crypto/mlkem/algorithm.hpp>
 #include <bitcoin/system/crypto/nist/algorithm.hpp>
+#include <bitcoin/system/crypto/nist/schnorr.hpp>
 #include <bitcoin/system/crypto/shamir/algorithm.hpp>
 #include <bitcoin/system/crypto/shrincs/algorithm.hpp>
 #include <bitcoin/system/define.hpp>
@@ -39,6 +40,10 @@ using mlkem768 = mlkem::algorithm<mlkem::p768>;
 /// bc::system nist curve algorithm aliases (ecdsa).
 using secp256r1 = nist::algorithm<nist::p256>;
 using secp384r1 = nist::algorithm<nist::p384>;
+using secp521r1 = nist::algorithm<nist::p521>;
+
+/// bc::system nist curve schnorr aliases (packed points, shake256).
+using secp521r1_schnorr = nist::schnorr<nist::p521>;
 
 /// bc::system shamir algorithm aliases (slip39 secret sharing).
 using shamir128 = shamir::algorithm<shamir::k128>;

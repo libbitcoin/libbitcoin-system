@@ -21,8 +21,9 @@
 
 // DER
 // ============================================================================
-// ECDSA-Sig-Value ::= SEQUENCE { r INTEGER, s INTEGER }. For these sizes all
-// lengths are below 128, so only the short length form is valid.
+// ECDSA-Sig-Value ::= SEQUENCE { r INTEGER, s INTEGER }. Integer lengths are
+// below 128, so only the short length form is valid for them. A sequence of
+// 128 bytes or more takes the one byte long form (0x81 and its length).
 
 namespace libbitcoin {
 namespace system {
@@ -31,6 +32,7 @@ namespace nist {
 constexpr uint8_t sequence_tag = 0x30;
 constexpr uint8_t integer_tag = 0x02;
 constexpr size_t long_length = 0x80;
+constexpr uint8_t one_byte_length = 0x81;
 
 // public
 // ----------------------------------------------------------------------------
@@ -43,7 +45,12 @@ encode(const signature_t& signature) NOEXCEPT
     encode_integer(body, slice<zero, size>(signature));
     encode_integer(body, slice<size, two * size>(signature));
 
-    data_chunk out{ sequence_tag, narrow_cast<uint8_t>(body.size()) };
+    const auto length = narrow_cast<uint8_t>(body.size());
+    data_chunk out{ sequence_tag };
+    if (body.size() >= long_length)
+        out.push_back(one_byte_length);
+
+    out.push_back(length);
     out.insert(out.cend(), body.cbegin(), body.cend());
     return out;
 }
@@ -55,12 +62,28 @@ decode(signature_t& out, const_byte_span der) NOEXCEPT
     if ((der.size() < two) || (der[0] != sequence_tag))
         return false;
 
-    const auto length = wide_cast<size_t>(der[1]);
-    if ((length >= long_length) || (length != der.size() - two))
+    auto header = two;
+    auto length = wide_cast<size_t>(der[1]);
+    if (der[1] == one_byte_length)
+    {
+        if (der.size() < add1(two))
+            return false;
+
+        header = add1(two);
+        length = wide_cast<size_t>(der[2]);
+        if (length < long_length)
+            return false;
+    }
+    else if (length >= long_length)
+    {
+        return false;
+    }
+
+    if (length != der.size() - header)
         return false;
 
     bytes_t r{}, s{};
-    auto rest = der.subspan(two);
+    auto rest = der.subspan(header);
     if (!decode_integer(r, rest) || !decode_integer(s, rest) ||
         !rest.empty())
         return false;

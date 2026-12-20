@@ -45,14 +45,21 @@ make_modulus(const limbs_t& value) NOEXCEPT
 
     out.inverse = twos_complement(inverse);
 
-    // R mod m and R^2 mod m, by modular doubling.
-    limbs_t power{ 1 };
-    for (size_t bit{}; bit < words * bits<uint64_t>; ++bit)
+    // R mod m, by modular doubling of the top bit of the modulus.
+    constexpr auto top = sub1(C::strength);
+    limbs_t power{};
+    power[top / bits<uint64_t>] = bit_right<uint64_t>(top % bits<uint64_t>);
+    for (auto bit = top; bit < words * bits<uint64_t>; ++bit)
         power = add(power, power, out);
 
     out.one = power;
-    for (size_t bit{}; bit < words * bits<uint64_t>; ++bit)
+
+    // R^2 mod m, as 2^words * R squared once for each doubling of a word.
+    for (size_t word{}; word < words; ++word)
         power = add(power, power, out);
+
+    for (size_t bit{ 1 }; bit < bits<uint64_t>; bit *= two)
+        power = multiply(power, power, out);
 
     out.squared = power;
 
