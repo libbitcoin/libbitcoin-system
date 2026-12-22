@@ -65,7 +65,7 @@ struct p
 
     /// Stateful tree height and width of its leaf index.
     static constexpr auto spine = 255_size;
-    static constexpr auto index_bits = 64_size;
+    static constexpr auto index_bits = 32_size;
 
     /// Stateless message digest: forest digits, tree index, leaf index.
     static constexpr auto forest_bytes = to_ceilinged_bytes(trees *

@@ -358,7 +358,7 @@ sign(data_chunk& out, const secret_t& secret, const public_t& key,
         if (spine)
             below = add1(possible_narrow_cast<size_t>(count));
     }
-    else if (depth < P::index_bits && count >= power2<uint64_t>(depth))
+    else if (count >= power2<uint64_t>(depth))
     {
         return false;
     }
