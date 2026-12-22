@@ -156,7 +156,6 @@ public:
     /// -----------------------------------------------------------------------
 
     bool is_valid() const NOEXCEPT;
-    bool is_roller() const NOEXCEPT;
     bool is_prefail() const NOEXCEPT;
     bool is_prevalid() const NOEXCEPT;
     bool is_underflow() const NOEXCEPT;
@@ -197,9 +196,9 @@ protected:
     script(stream::in::fast&& stream, bool prefix) NOEXCEPT;
     script(reader&& source, bool prefix) NOEXCEPT;
     script(operations&& ops, bool valid, bool easier, bool failer,
-        bool roller, size_t size) NOEXCEPT;
+        size_t size) NOEXCEPT;
     script(const operations& ops, bool valid, bool easier, bool failer,
-        bool roller, size_t size) NOEXCEPT;
+        size_t size) NOEXCEPT;
 
 private:
     static inline size_t op_size(size_t total, const operation& op) NOEXCEPT;
@@ -217,7 +216,6 @@ private:
     bool valid_;
     bool easier_;
     bool failer_;
-    bool roller_;
     size_t size_;
 
 public:

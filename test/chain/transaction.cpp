@@ -3000,8 +3000,7 @@ BC_AUTO_TEST_CASE(transaction__construct__witness_data_without_witness__not_segr
     BC_REQUIRE(!instance.is_segregated());
 }
 
-// A rolling script is evaluated on the linked stack.
-BC_AUTO_TEST_CASE(transaction__connect__roller_input_script__script_success)
+BC_AUTO_TEST_CASE(transaction__connect__roll_input_script__script_success)
 {
     const context ctx{ flags::no_rules, 0, 0, 0, 0, 0, 0 };
     const script roller{ operations{ { data_chunk{ 0x01 }, false }, { data_chunk{}, false }, { opcode::roll } } };
@@ -3010,7 +3009,6 @@ BC_AUTO_TEST_CASE(transaction__connect__roller_input_script__script_success)
     const transaction instance{ 1, ins, outs, 0 };
     const auto& in = instance.inputs_ptr()->front();
     in->prevout = to_shared<output>(0, script{});
-    BC_REQUIRE(in->is_roller());
     BC_REQUIRE_EQUAL(instance.connect(ctx), error::transaction_success);
 }
 

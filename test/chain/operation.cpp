@@ -1153,10 +1153,6 @@ static_assert(operation::is_timelock(opcode::checksequenceverify));
 static_assert(!operation::is_timelock(opcode::nop1));
 static_assert(!operation::is_timelock(opcode::nop4));
 
-// operation__is_roller__always__expected
-static_assert(operation::is_roller(opcode::roll));
-static_assert(!operation::is_roller(opcode::pick));
-
 // operation__is_shrincs__always__expected
 static_assert(operation::is_shrincs(opcode::checkshrincs));
 static_assert(operation::is_shrincs(opcode::checkshrincsverify));
@@ -1299,7 +1295,6 @@ BC_AUTO_TEST_CASE(operation__member_code_predicates__push__expected)
     BC_REQUIRE(!instance.is_positive());
     BC_REQUIRE(!instance.is_nonnegative());
     BC_REQUIRE(!instance.is_number());
-    BC_REQUIRE(!instance.is_roller());
     BC_REQUIRE(!instance.is_counted());
     BC_REQUIRE(!instance.is_success());
     BC_REQUIRE(!instance.is_invalid());
@@ -1322,7 +1317,6 @@ BC_AUTO_TEST_CASE(operation__member_code_predicates__small_integer__expected)
 BC_AUTO_TEST_CASE(operation__member_code_predicates__roll__expected)
 {
     const operation instance{ opcode::roll };
-    BC_REQUIRE(instance.is_roller());
     BC_REQUIRE(instance.is_counted());
     BC_REQUIRE(!instance.is_push());
 }

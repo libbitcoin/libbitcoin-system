@@ -63,7 +63,6 @@ public:
     const chain::witness& witness() const NOEXCEPT;
 
     /// Methods.
-    bool is_roller() const NOEXCEPT;
     size_t signature_operations(bool bip16, bool bip141) const NOEXCEPT;
     size_t prevout_signature_operations() const NOEXCEPT;
 

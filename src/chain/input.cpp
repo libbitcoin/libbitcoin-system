@@ -327,11 +327,6 @@ bool input::is_final() const NOEXCEPT
     return sequence_ == max_input_sequence;
 }
 
-bool input::is_roller() const NOEXCEPT
-{
-    return script_->is_roller() || (prevout && prevout->script().is_roller());
-}
-
 bool input::is_coinbase() const NOEXCEPT
 {
     return point_->is_null();

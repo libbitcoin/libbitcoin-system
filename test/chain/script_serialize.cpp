@@ -220,11 +220,10 @@ BC_AUTO_TEST_CASE(script__string_constructor__unknown_mnemonic__invalid)
     BC_REQUIRE(!instance.is_valid());
 }
 
-BC_AUTO_TEST_CASE(script__string_constructor__roll__sets_roller)
+BC_AUTO_TEST_CASE(script__string_constructor__roll__valid)
 {
     const script instance{ std::string{ "roll" } };
     BC_REQUIRE(instance.is_valid());
-    BC_REQUIRE(instance.is_roller());
 }
 
 BC_AUTO_TEST_SUITE_END()
