@@ -235,7 +235,7 @@ jobs:
         if: steps.gate.outputs.signed == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: "bs-windows-*"
+          pattern: "selector-windows-*"
           path: artifacts
 
       - name: Log in to Azure
@@ -270,7 +270,7 @@ jobs:
           echo "::add-mask::${TOKEN}"
 
           shopt -s nullglob
-          FILES=(bs-windows-*/*.exe)
+          FILES=(selector-windows-*/*.exe)
           if [ ${#FILES[@]} -eq 0 ]; then
             echo "::error::No Windows executables found."
             exit 1
@@ -338,7 +338,7 @@ jobs:
         if: steps.gate.outputs.signed == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: "bs-macos-*"
+          pattern: "selector-macos-*"
           path: artifacts
 
       - name: Apple signature
@@ -348,7 +348,7 @@ jobs:
         env:
           # Secrets only via env — never ${{ secrets.* }} inside run: text
           CERTIFICATE: ${{ secrets.AAD_CERTIFICATE }}
-          CERTIFICATE_PASSWORD: ${{ secrets.AAD_CERTIFICATE_PASSWORD }}
+          CERTIFICATE_PASSPHRASE: ${{ secrets.AAD_CERTIFICATE_PASSPHRASE }}
           API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -373,7 +373,7 @@ jobs:
 
           # Materialize secrets only on a restricted temp path; never echo them
           printf '%s' "${CERTIFICATE}" | base64 --decode > "${KEYS}/certificate.p12"
-          printf '%s' "${CERTIFICATE_PASSWORD}" > "${KEYS}/password"
+          printf '%s' "${CERTIFICATE_PASSPHRASE}" > "${KEYS}/password"
           printf '%s\n' "${API_KEY}" > "${KEYS}/key.p8"
           chmod 0600 "${KEYS}/certificate.p12" "${KEYS}/password" "${KEYS}/key.p8"
 
@@ -382,7 +382,7 @@ jobs:
           chmod 0600 "${KEYS}/key.json"
 
           shopt -s nullglob
-          FILES=(bs-macos-*/*)
+          FILES=(selector-macos-*/*)
 
           SIGNABLE_FILES=()
 
@@ -458,7 +458,7 @@ jobs:
       - name: Retrieve all principle artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: "bs-*"
+          pattern: "selector-*"
           path: artifacts
 
       # last writer wins overwrite if signed artifacts exist
@@ -690,7 +690,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           if-no-files-found: error
-          name: server-${{ github.event.inputs.tag-server }}-release-artifacts
+          name: system-${{ github.event.inputs.tag-system }}-release-artifacts
           path: |
             artifacts/*/*
             artifacts/*.asc

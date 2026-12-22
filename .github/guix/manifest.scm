@@ -5,7 +5,7 @@
              ((gnu packages cmake) #:select (cmake-minimal))
              ((gnu packages compression) #:select (gzip zip))
              ((gnu packages gawk) #:select (gawk))
-             ((gnu packages llvm) #:select (clang-toolchain-19 clang-toolchain-22 lld-19 lld-22))
+             ((gnu packages llvm) #:select (clang-toolchain-23 lld-23))
              ((gnu packages version-control) #:select (git-minimal))
              (toolchains))
 
@@ -27,7 +27,7 @@
     (cond ((string-contains target "-linux-")
            (list (make-linux-cross-toolchain target)))
           ((string-suffix? "-apple-darwin" target)
-           (list clang-toolchain-19 lld-19 zip))
+           (list clang-toolchain-23 lld-23 zip))
           ((string-suffix? "-windows-msvc" target)
-           (list clang-toolchain-22 lld-22 zip))
+           (list clang-toolchain-23 lld-23 zip))
           (else '())))))
