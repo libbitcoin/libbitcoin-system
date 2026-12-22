@@ -183,8 +183,7 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
-    virtual INLINE size_t push_limit(bool hashcover) const NOEXCEPT;
-    virtual bool is_hashcover_script() const NOEXCEPT;
+    virtual INLINE size_t push_limit() const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------
@@ -286,7 +285,7 @@ private:
     static constexpr auto relaxed = std::memory_order_relaxed;
     static constexpr auto leaf_mask = bit_not<uint32_t>(
         flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule |
-        flags::bip_hashcover_rule | flags::bip_p521_rule);
+        flags::bip_p521_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

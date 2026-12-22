@@ -119,9 +119,6 @@ public:
     using base::op_check_sequence_verify;
     using base::op_check_sig_add;
     using base::op_check_sig_multiplex;
-    using base::op_check_shrincs;
-    using base::op_check_shrincs_verify;
-    using base::op_check_shrincs_add;
     using base::op_check_shrincs_signature;
     using base::op_check_p521_signature;
 
@@ -184,7 +181,6 @@ public:
     using base::stack_nonempty;
     using base::is_stack_empty;
     using base::is_stack_overflow;
-    using base::is_hashcover_script;
 
     // Alternate stack.
     using base::is_alternate_empty;
@@ -515,9 +511,6 @@ protected:
     op_error_t op_check_locktime_verify() const NOEXCEPT override { return set("op_check_locktime_verify"); }
     op_error_t op_check_sequence_verify() const NOEXCEPT override { return set("op_check_sequence_verify"); }
     op_error_t op_check_sig_add() NOEXCEPT override { return set("op_check_sig_add"); }
-    op_error_t op_check_shrincs() NOEXCEPT override { return set("op_check_shrincs"); }
-    op_error_t op_check_shrincs_verify() NOEXCEPT override { return set("op_check_shrincs_verify"); }
-    op_error_t op_check_shrincs_add() NOEXCEPT override { return set("op_check_shrincs_add"); }
 };
 
 // Single-input transaction for input-script program construction.

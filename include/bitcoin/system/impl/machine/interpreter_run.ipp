@@ -39,7 +39,7 @@ run() NOEXCEPT
     if (const auto ec = state::initialize())
         return ec;
 
-    const auto limit = state::push_limit(state::is_hashcover_script());
+    const auto limit = state::push_limit();
 
     for (auto it = state::begin(); it != state::end(); ++it)
     {
@@ -374,12 +374,6 @@ run_op(const op_iterator& op) NOEXCEPT
             return op_nop(code);
         case opcode::checksigadd:
             return op_check_sig_add();
-        case opcode::checkshrincs:
-            return op_check_shrincs();
-        case opcode::checkshrincsverify:
-            return op_check_shrincs_verify();
-        case opcode::checkshrincsadd:
-            return op_check_shrincs_add();
         default:
             return op_unevaluated(code);
     }

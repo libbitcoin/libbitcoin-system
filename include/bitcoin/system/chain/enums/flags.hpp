@@ -123,9 +123,6 @@ enum flags : uint32_t
     /// Shrincs, and P-521 with bip_p521, as bip_csmux signature schemes (soft fork, feature).
     bip_panic_rule = bit_right<uint32_t>(24),
 
-    /// Shrincs signature opcodes in tapscript (soft fork, feature).
-    bip_hashcover_rule = bit_right<uint32_t>(25),
-
     /// P-521 schnorr public keys in tapscript (soft fork, feature).
     bip_p521_rule = bit_right<uint32_t>(7),
 
@@ -235,11 +232,6 @@ enum flags : uint32_t
         flags::bip_csmux_rule |
         flags::bip_panic_rule,
 
-    /// Rules required by shrincs signature opcodes in tapscript.
-    hashcover_rules =
-        flags::bip342_rule |
-        flags::bip_hashcover_rule,
-
     /// Rules required by P-521 schnorr public keys in tapscript.
     p521_rules =
         flags::bip342_rule |
@@ -277,7 +269,6 @@ enum flags : uint32_t
         flags::bip360_rule |
         flags::bip_csmux_rule |
         flags::bip_panic_rule |
-        flags::bip_hashcover_rule |
         flags::bip_p521_rule,
 
     /// Soft fork rules evaluated by block confirmation.
