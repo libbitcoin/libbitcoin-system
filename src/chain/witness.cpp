@@ -22,6 +22,7 @@
 #include <bitcoin/system/chain/enums/magic_numbers.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/stream/stream.hpp>
 
 namespace libbitcoin {
@@ -35,7 +36,7 @@ static chunk_cptrs to_elements(data_stack&& stack) NOEXCEPT
     chunk_cptrs elements{};
     elements.reserve(stack.size());
     for (auto& element: stack)
-        elements.push_back(to_element(std::move(element)));
+        elements.push_back(machine::to_element(std::move(element)));
 
     return elements;
 }
@@ -45,7 +46,7 @@ static chunk_cptrs to_elements(const chunk_cptrs& stack) NOEXCEPT
     chunk_cptrs elements{};
     elements.reserve(stack.size());
     for (const auto& element: stack)
-        elements.push_back(to_element(element));
+        elements.push_back(machine::to_element(element));
 
     return elements;
 }
@@ -182,7 +183,8 @@ static inline chunk_cptr read_element(reader& source) NOEXCEPT
 
     // Each witness encoded as variable integer prefixed byte array (bip144).
     const auto size = source.read_size(max_bytes);
-    return is_zero(size) ? empty : to_element(source.read_bytes(size));
+    return is_zero(size) ? empty :
+        machine::to_element(source.read_bytes(size));
 }
 
 // static/private

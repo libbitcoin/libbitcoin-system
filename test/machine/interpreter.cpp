@@ -1515,6 +1515,67 @@ BC_AUTO_TEST_CASE(interpreter__op_sha256__large_chunk_copied__expected)
     BC_REQUIRE_EQUAL(*machine->pop_chunk_(), bitcoin_chunk(large));
 }
 
+BC_AUTO_TEST_CASE(interpreter__op_verify__large_zeros__op_verify2)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x00);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_verify() }, error::op_verify2);
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_verify__large_ones__op_success)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x01);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_verify() }, error::op_success);
+    BC_REQUIRE(machine->is_stack_empty());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_if_dup__large_zeros_copied__not_duplicated)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x00);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_dup() }, error::op_success);
+    BC_REQUIRE_EQUAL(code{ machine->op_if_dup() }, error::op_success);
+    BC_REQUIRE_EQUAL(code{ machine->op_drop() }, error::op_success);
+    BC_REQUIRE_EQUAL(code{ machine->op_if_dup() }, error::op_success);
+    BC_REQUIRE_EQUAL(machine->stack_size(), 1u);
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_equal__large_copied__true)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_dup() }, error::op_success);
+    BC_REQUIRE_EQUAL(code{ machine->op_equal() }, error::op_success);
+    BC_REQUIRE(machine->peek_bool_());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_equal__large_distinct_equal__true)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_equal() }, error::op_success);
+    BC_REQUIRE(machine->peek_bool_());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_equal__large_distinct_unequal__false)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    auto other = large;
+    other.back() = 0x43;
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    machine->push_chunk(std::move(other));
+    BC_REQUIRE_EQUAL(code{ machine->op_equal() }, error::op_success);
+    BC_REQUIRE(!machine->peek_bool_());
+}
+
 BC_AUTO_TEST_CASE(interpreter__op_hash256__empty_stack__op_hash256)
 {
     machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };

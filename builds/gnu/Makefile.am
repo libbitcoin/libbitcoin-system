@@ -351,7 +351,6 @@ include_bitcoin_system_chain_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/chain/checkpoint.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/compact.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/context.hpp \
-    ${srcdir}/../../include/bitcoin/system/chain/hashed_chunk.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/header.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/input.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/operation.hpp \
@@ -1049,6 +1048,7 @@ include_bitcoin_system_machinedir = \
     ${includedir}/bitcoin/system/machine
 
 include_bitcoin_system_machine_HEADERS = \
+    ${srcdir}/../../include/bitcoin/system/machine/hashed_chunk.hpp \
     ${srcdir}/../../include/bitcoin/system/machine/interpreter.hpp \
     ${srcdir}/../../include/bitcoin/system/machine/machine.hpp \
     ${srcdir}/../../include/bitcoin/system/machine/number.hpp \
@@ -1573,6 +1573,7 @@ test_libbitcoin_system_test_SOURCES = \
     ${srcdir}/../../test/ip/functions.cpp \
     ${srcdir}/../../test/ip/ipv4.cpp \
     ${srcdir}/../../test/ip/ipv6.cpp \
+    ${srcdir}/../../test/machine/hashed_chunk.cpp \
     ${srcdir}/../../test/machine/interpreter.cpp \
     ${srcdir}/../../test/machine/interpreter_connect.cpp \
     ${srcdir}/../../test/machine/interpreter_run.cpp \

@@ -1217,9 +1217,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\enums\selection.hpp">
       <Filter>include\bitcoin\system\chain\enums</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\hashed_chunk.hpp">
-      <Filter>include\bitcoin\system\chain</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\header.hpp">
       <Filter>include\bitcoin\system\chain</Filter>
     </ClInclude>
@@ -1861,6 +1858,9 @@
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\literals.hpp">
       <Filter>include\bitcoin\system</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\machine\hashed_chunk.hpp">
+      <Filter>include\bitcoin\system\machine</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\machine\interpreter.hpp">
       <Filter>include\bitcoin\system\machine</Filter>

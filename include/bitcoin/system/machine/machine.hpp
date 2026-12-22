@@ -19,6 +19,7 @@
 #ifndef LIBBITCOIN_SYSTEM_MACHINE_MACHINE_HPP
 #define LIBBITCOIN_SYSTEM_MACHINE_MACHINE_HPP
 
+#include <bitcoin/system/machine/hashed_chunk.hpp>
 #include <bitcoin/system/machine/interpreter.hpp>
 #include <bitcoin/system/machine/number.hpp>
 #include <bitcoin/system/machine/number_boolean.hpp>

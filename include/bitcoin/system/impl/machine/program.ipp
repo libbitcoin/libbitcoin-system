@@ -409,7 +409,7 @@ INLINE data_chunk CLASS::
 pop_ripemd160_() NOEXCEPT
 {
     const auto& data = *pop_chunk_();
-    if (const auto hashed = chain::to_hashed(data))
+    if (const auto hashed = to_hashed(data))
         return to_chunk(hashed->ripemd160());
 
     return rmd160_chunk(data);
@@ -420,7 +420,7 @@ INLINE data_chunk CLASS::
 pop_sha1_() NOEXCEPT
 {
     const auto& data = *pop_chunk_();
-    if (const auto hashed = chain::to_hashed(data))
+    if (const auto hashed = to_hashed(data))
         return to_chunk(hashed->sha1());
 
     return sha1_chunk(data);
@@ -431,7 +431,7 @@ INLINE data_chunk CLASS::
 pop_sha256_() NOEXCEPT
 {
     const auto& data = *pop_chunk_();
-    if (const auto hashed = chain::to_hashed(data))
+    if (const auto hashed = to_hashed(data))
         return to_chunk(hashed->sha256());
 
     return sha256_chunk(data);
@@ -442,7 +442,7 @@ INLINE data_chunk CLASS::
 pop_hash160_() NOEXCEPT
 {
     const auto& data = *pop_chunk_();
-    if (const auto hashed = chain::to_hashed(data))
+    if (const auto hashed = to_hashed(data))
         return rmd160_chunk(hashed->sha256());
 
     return bitcoin_short_chunk(data);
@@ -453,7 +453,7 @@ INLINE data_chunk CLASS::
 pop_hash256_() NOEXCEPT
 {
     const auto& data = *pop_chunk_();
-    if (const auto hashed = chain::to_hashed(data))
+    if (const auto hashed = to_hashed(data))
         return sha256_chunk(hashed->sha256());
 
     return bitcoin_chunk(data);

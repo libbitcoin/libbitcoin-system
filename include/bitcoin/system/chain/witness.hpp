@@ -20,7 +20,6 @@
 #define LIBBITCOIN_SYSTEM_CHAIN_WITNESS_HPP
 
 #include <bitcoin/system/chain/annex.hpp>
-#include <bitcoin/system/chain/hashed_chunk.hpp>
 #include <bitcoin/system/chain/operation.hpp>
 #include <bitcoin/system/chain/script.hpp>
 #include <bitcoin/system/data/data.hpp>

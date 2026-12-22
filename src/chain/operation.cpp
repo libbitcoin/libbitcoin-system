@@ -114,17 +114,19 @@ operation::operation(opcode code) NOEXCEPT
 }
 
 operation::operation(data_chunk&& push_data, bool minimal) NOEXCEPT
-  : operation(from_push_data(to_element(std::move(push_data)), minimal))
+  : operation(from_push_data(machine::to_element(std::move(push_data)),
+      minimal))
 {
 }
 
 operation::operation(const data_chunk& push_data, bool minimal) NOEXCEPT
-  : operation(from_push_data(to_element(data_chunk{ push_data }), minimal))
+  : operation(from_push_data(machine::to_element(data_chunk{ push_data }),
+      minimal))
 {
 }
 
 operation::operation(const chunk_cptr& push_data, bool minimal) NOEXCEPT
-  : operation(from_push_data(to_element(push_data), minimal))
+  : operation(from_push_data(machine::to_element(push_data), minimal))
 {
 }
 
@@ -217,7 +219,7 @@ operation operation::from_data(reader& source) NOEXCEPT
 
     chunk_cptr push{};
     if (source && !is_zero(size))
-        push = to_element(source.read_bytes(size));
+        push = machine::to_element(source.read_bytes(size));
 
     const auto underflow = !source;
 
@@ -438,7 +440,7 @@ operation operation::from_string(const std::string_view& mnemonic) NOEXCEPT
     if (!valid)
         return {};
 
-    return { code, to_element(std::move(chunk)), underflow };
+    return { code, machine::to_element(std::move(chunk)), underflow };
 }
 
 static std::string opcode_to_prefix(opcode code,

@@ -38,7 +38,6 @@
 #include <bitcoin/system/chain/checkpoint.hpp>
 #include <bitcoin/system/chain/compact.hpp>
 #include <bitcoin/system/chain/context.hpp>
-#include <bitcoin/system/chain/hashed_chunk.hpp>
 #include <bitcoin/system/chain/header.hpp>
 #include <bitcoin/system/chain/input.hpp>
 #include <bitcoin/system/chain/operation.hpp>
@@ -263,6 +262,7 @@
 #include <bitcoin/system/ip/ip.hpp>
 #include <bitcoin/system/ip/ipv4.hpp>
 #include <bitcoin/system/ip/ipv6.hpp>
+#include <bitcoin/system/machine/hashed_chunk.hpp>
 #include <bitcoin/system/machine/interpreter.hpp>
 #include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/machine/number.hpp>

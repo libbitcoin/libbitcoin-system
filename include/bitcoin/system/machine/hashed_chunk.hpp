@@ -16,20 +16,21 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef LIBBITCOIN_SYSTEM_CHAIN_HASHED_CHUNK_HPP
-#define LIBBITCOIN_SYSTEM_CHAIN_HASHED_CHUNK_HPP
+#ifndef LIBBITCOIN_SYSTEM_MACHINE_HASHED_CHUNK_HPP
+#define LIBBITCOIN_SYSTEM_MACHINE_HASHED_CHUNK_HPP
 
 #include <optional>
-#include <bitcoin/system/chain/enums/magic_numbers.hpp>
+#include <bitcoin/system/chain/chain.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
 #include <bitcoin/system/hash/hash.hpp>
+#include <bitcoin/system/machine/number_boolean.hpp>
 
 namespace libbitcoin {
 namespace system {
-namespace chain {
+namespace machine {
 
-/// Script element larger than max_push_data_size, memoizes its hashes.
+/// Script element larger than max_push_data_size, memoizes hashes and truth.
 class hashed_chunk
   : public data_chunk
 {
@@ -69,16 +70,26 @@ public:
         return sha1_.value();
     }
 
+    /// Truth value of the element, computed on first use.
+    INLINE bool is_true() const NOEXCEPT
+    {
+        if (!true_.has_value())
+            true_ = number::boolean::from_chunk(*this);
+
+        return true_.value();
+    }
+
 private:
     mutable std::optional<hash_digest> sha256_{};
     mutable std::optional<short_hash> ripemd160_{};
     mutable std::optional<short_hash> sha1_{};
+    mutable std::optional<bool> true_{};
 };
 
 /// Shared element, a hashed_chunk if larger than max_push_data_size.
 INLINE chunk_cptr to_element(data_chunk&& data) NOEXCEPT
 {
-    if (data.size() > max_push_data_size)
+    if (data.size() > chain::max_push_data_size)
         return to_shared<hashed_chunk>(std::move(data));
 
     return to_shared(std::move(data));
@@ -87,7 +98,7 @@ INLINE chunk_cptr to_element(data_chunk&& data) NOEXCEPT
 /// Shared element, copied to a hashed_chunk if larger than max_push_data_size.
 INLINE chunk_cptr to_element(const chunk_cptr& data) NOEXCEPT
 {
-    if (!data || data->size() <= max_push_data_size)
+    if (!data || data->size() <= chain::max_push_data_size)
         return data;
 
     return to_shared<hashed_chunk>(*data);
@@ -97,7 +108,7 @@ INLINE chunk_cptr to_element(const chunk_cptr& data) NOEXCEPT
 INLINE chunk_xptr to_element(data_chunk&& data,
     tether<data_chunk>& external) NOEXCEPT
 {
-    if (data.size() > max_push_data_size)
+    if (data.size() > chain::max_push_data_size)
         external.push_back(emplace_shared<hashed_chunk>(std::move(data)));
     else
         external.push_back(emplace_shared<data_chunk>(std::move(data)));
@@ -108,13 +119,22 @@ INLINE chunk_xptr to_element(data_chunk&& data,
 /// Element as hashed_chunk, or null if not larger than max_push_data_size.
 INLINE const hashed_chunk* to_hashed(const data_chunk& element) NOEXCEPT
 {
-    if (element.size() <= max_push_data_size)
+    if (element.size() <= chain::max_push_data_size)
         return nullptr;
 
     return static_cast<const hashed_chunk*>(&element);
 }
 
-} // namespace chain
+/// Truth value of the element, memoized if larger than max_push_data_size.
+INLINE bool is_true(const data_chunk& element) NOEXCEPT
+{
+    if (const auto hashed = to_hashed(element))
+        return hashed->is_true();
+
+    return number::boolean::from_chunk(element);
+}
+
+} // namespace machine
 } // namespace system
 } // namespace libbitcoin
 
