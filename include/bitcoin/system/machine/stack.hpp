@@ -103,9 +103,10 @@ private:
     // -------------------------------------------------------------------------
     // Hash results and int/bool->chunks saved using shared_ptr vector. Tether
     // not garbage-collected (until destruct), as space-time performance
-    // tradeoff. Maximum number of constructable chunks bound by script size
-    // limit. Standard in/out script pair tethers only one chunk, computed hash.
-    // Mutable as updated by read.
+    // tradeoff. Maximum number of constructable chunks bound by script size,
+    // which in tapscript is limited only by block weight. Standard in/out
+    // script pair tethers only one chunk, computed hash. Mutable as updated by
+    // read.
     // -------------------------------------------------------------------------
     mutable tether<data_chunk> tether_;
 };
