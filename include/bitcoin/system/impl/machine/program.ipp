@@ -400,6 +400,65 @@ peek_unsigned40(uint64_t& value) const NOEXCEPT
     return true;
 }
 
+// Primary stack (pop hash).
+// ----------------------------------------------------------------------------
+// Elements larger than max_push_data_size memoize their hashes.
+
+TEMPLATE
+INLINE data_chunk CLASS::
+pop_ripemd160_() NOEXCEPT
+{
+    const auto& data = *pop_chunk_();
+    if (const auto hashed = chain::to_hashed(data))
+        return to_chunk(hashed->ripemd160());
+
+    return rmd160_chunk(data);
+}
+
+TEMPLATE
+INLINE data_chunk CLASS::
+pop_sha1_() NOEXCEPT
+{
+    const auto& data = *pop_chunk_();
+    if (const auto hashed = chain::to_hashed(data))
+        return to_chunk(hashed->sha1());
+
+    return sha1_chunk(data);
+}
+
+TEMPLATE
+INLINE data_chunk CLASS::
+pop_sha256_() NOEXCEPT
+{
+    const auto& data = *pop_chunk_();
+    if (const auto hashed = chain::to_hashed(data))
+        return to_chunk(hashed->sha256());
+
+    return sha256_chunk(data);
+}
+
+TEMPLATE
+INLINE data_chunk CLASS::
+pop_hash160_() NOEXCEPT
+{
+    const auto& data = *pop_chunk_();
+    if (const auto hashed = chain::to_hashed(data))
+        return rmd160_chunk(hashed->sha256());
+
+    return bitcoin_short_chunk(data);
+}
+
+TEMPLATE
+INLINE data_chunk CLASS::
+pop_hash256_() NOEXCEPT
+{
+    const auto& data = *pop_chunk_();
+    if (const auto hashed = chain::to_hashed(data))
+        return sha256_chunk(hashed->sha256());
+
+    return bitcoin_chunk(data);
+}
+
 // Primary stack (variant - index).
 // ----------------------------------------------------------------------------
 // Stack index is zero-based, back() is element zero.

@@ -1663,4 +1663,50 @@ BC_AUTO_TEST_CASE(operation__to_string__non_minimal_push_size__prefixed)
     BC_REQUIRE_EQUAL(instance.to_string(0), "[0.07]");
 }
 
+// hashed_chunk
+
+BC_AUTO_TEST_CASE(operation__hashed_chunk__hashes__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const hashed_chunk instance{ data };
+    BC_REQUIRE_EQUAL(instance.sha256(), sha256_hash(data));
+    BC_REQUIRE_EQUAL(instance.sha256(), sha256_hash(data));
+    BC_REQUIRE_EQUAL(instance.ripemd160(), rmd160_hash(data));
+    BC_REQUIRE_EQUAL(instance.sha1(), sha1_hash(data));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__max_push_data_size__null)
+{
+    const data_chunk data(max_push_data_size, 0x42);
+    BC_REQUIRE(is_null(to_hashed(data)));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ data, false };
+    const auto hashed = to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE(*hashed == data);
+    BC_REQUIRE_EQUAL(hashed->sha256(), sha256_hash(data));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__deserialized_large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ operation{ data, false }.to_data() };
+    const auto hashed = to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->ripemd160(), rmd160_hash(data));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__shared_large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ to_shared(data), false };
+    const auto hashed = to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->sha1(), sha1_hash(data));
+}
+
 BC_AUTO_TEST_SUITE_END()

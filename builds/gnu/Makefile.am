@@ -351,6 +351,7 @@ include_bitcoin_system_chain_HEADERS = \
     ${srcdir}/../../include/bitcoin/system/chain/checkpoint.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/compact.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/context.hpp \
+    ${srcdir}/../../include/bitcoin/system/chain/hashed_chunk.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/header.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/input.hpp \
     ${srcdir}/../../include/bitcoin/system/chain/operation.hpp \

@@ -1217,6 +1217,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\enums\selection.hpp">
       <Filter>include\bitcoin\system\chain\enums</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\hashed_chunk.hpp">
+      <Filter>include\bitcoin\system\chain</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\chain\header.hpp">
       <Filter>include\bitcoin\system\chain</Filter>
     </ClInclude>

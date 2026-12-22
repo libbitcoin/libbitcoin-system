@@ -1458,6 +1458,63 @@ BC_AUTO_TEST_CASE(interpreter__op_hash256__empty_chunk__expected)
     BC_REQUIRE_EQUAL(*machine->pop_chunk_(), base16_chunk("5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456"));
 }
 
+BC_AUTO_TEST_CASE(interpreter__op_ripemd160__large_chunk__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_ripemd160() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), rmd160_chunk(large));
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_sha1__large_chunk__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_sha1() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), sha1_chunk(large));
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_sha256__large_chunk__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_sha256() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), sha256_chunk(large));
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_hash160__large_chunk__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_hash160() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), bitcoin_short_chunk(large));
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_hash256__large_chunk__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_hash256() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), bitcoin_chunk(large));
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_sha256__large_chunk_copied__expected)
+{
+    const data_chunk large(add1(chain::max_push_data_size), 0x42);
+    machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };
+    machine->push_chunk(data_chunk{ large });
+    BC_REQUIRE_EQUAL(code{ machine->op_dup() }, error::op_success);
+    BC_REQUIRE_EQUAL(code{ machine->op_sha256() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), sha256_chunk(large));
+    BC_REQUIRE_EQUAL(code{ machine->op_hash256() }, error::op_success);
+    BC_REQUIRE_EQUAL(*machine->pop_chunk_(), bitcoin_chunk(large));
+}
+
 BC_AUTO_TEST_CASE(interpreter__op_hash256__empty_stack__op_hash256)
 {
     machine_accessor<contiguous_stack> machine{ {}, flags::all_rules };

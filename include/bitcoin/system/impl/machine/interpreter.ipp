@@ -865,7 +865,7 @@ op_ripemd160() NOEXCEPT
     if (this->is_stack_empty())
         return error::op_ripemd160;
 
-    this->push_chunk(rmd160_chunk(*this->pop_chunk_()));
+    this->push_chunk(this->pop_ripemd160_());
     return error::op_success;
 }
 
@@ -876,7 +876,7 @@ op_sha1() NOEXCEPT
     if (this->is_stack_empty())
         return error::op_sha1;
 
-    this->push_chunk(sha1_chunk(*this->pop_chunk_()));
+    this->push_chunk(this->pop_sha1_());
     return error::op_success;
 }
 
@@ -887,7 +887,7 @@ op_sha256() NOEXCEPT
     if (this->is_stack_empty())
         return error::op_sha256;
 
-    this->push_chunk(sha256_chunk(*this->pop_chunk_()));
+    this->push_chunk(this->pop_sha256_());
     return error::op_success;
 }
 
@@ -898,7 +898,7 @@ op_hash160() NOEXCEPT
     if (this->is_stack_empty())
         return error::op_hash160;
 
-    this->push_chunk(bitcoin_short_chunk(*this->pop_chunk_()));
+    this->push_chunk(this->pop_hash160_());
     return error::op_success;
 }
 
@@ -909,7 +909,7 @@ op_hash256() NOEXCEPT
     if (this->is_stack_empty())
         return error::op_hash256;
 
-    this->push_chunk(bitcoin_chunk(*this->pop_chunk_()));
+    this->push_chunk(this->pop_hash256_());
     return error::op_success;
 }
 

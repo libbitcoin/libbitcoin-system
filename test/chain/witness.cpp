@@ -997,4 +997,25 @@ BC_AUTO_TEST_CASE(witness__extract_taproot__annexed_key_path__success_with_check
     BC_REQUIRE_EQUAL(*stack->back(), c0_program);
 }
 
+// hashed elements
+
+BC_AUTO_TEST_CASE(witness__to_hashed__deserialized_large_element__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const witness instance{ witness{ data_stack{ data } }.to_data(true), true };
+    BC_REQUIRE_EQUAL(instance.stack().size(), 1u);
+    const auto hashed = to_hashed(*instance.stack().front());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->sha256(), sha256_hash(data));
+}
+
+BC_AUTO_TEST_CASE(witness__to_hashed__shared_large_element__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const witness instance{ chunk_cptrs{ to_shared(data) } };
+    const auto hashed = to_hashed(*instance.stack().front());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->sha1(), sha1_hash(data));
+}
+
 BC_AUTO_TEST_SUITE_END()

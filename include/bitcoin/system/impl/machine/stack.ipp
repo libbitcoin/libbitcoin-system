@@ -98,7 +98,7 @@ push(data_chunk&& value) NOEXCEPT
     // op_hash160           (1)
     // op_hash256           (1)
 
-    container_.push_back(make_external(std::move(value), tether_));
+    container_.push_back(chain::to_element(std::move(value), tether_));
 }
 
 TEMPLATE
