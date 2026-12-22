@@ -262,6 +262,7 @@
 #include <bitcoin/system/ip/ip.hpp>
 #include <bitcoin/system/ip/ipv4.hpp>
 #include <bitcoin/system/ip/ipv6.hpp>
+#include <bitcoin/system/machine/hashed_chunk.hpp>
 #include <bitcoin/system/machine/interpreter.hpp>
 #include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/machine/number.hpp>

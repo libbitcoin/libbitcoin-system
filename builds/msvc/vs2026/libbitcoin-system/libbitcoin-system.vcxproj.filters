@@ -1859,6 +1859,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\literals.hpp">
       <Filter>include\bitcoin\system</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\system\machine\hashed_chunk.hpp">
+      <Filter>include\bitcoin\system\machine</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\machine\interpreter.hpp">
       <Filter>include\bitcoin\system\machine</Filter>
     </ClInclude>

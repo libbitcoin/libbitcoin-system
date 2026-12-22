@@ -91,7 +91,7 @@ peek_bool() const NOEXCEPT
         [&](const chunk_xptr& vary) NOEXCEPT
         {
             // This is never executed in standard scripts.
-            value = boolean::from_chunk(*vary);
+            value = is_true(*vary);
         }
     }, top());
 
@@ -327,7 +327,8 @@ equal_chunks(const stack_variant& left, const stack_variant& right) NOEXCEPT
                     break;
                 case stack_type::pchunk_:
                     // This is the canonical use case.
-                    same = *std::get<chunk_xptr>(right) == *vary;
+                    same = std::get<chunk_xptr>(right).get() == vary.get() ||
+                        *std::get<chunk_xptr>(right) == *vary;
             }
         }
     }, left);

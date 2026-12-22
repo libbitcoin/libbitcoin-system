@@ -1663,4 +1663,34 @@ BC_AUTO_TEST_CASE(operation__to_string__non_minimal_push_size__prefixed)
     BC_REQUIRE_EQUAL(instance.to_string(0), "[0.07]");
 }
 
+// hashed_chunk
+
+BC_AUTO_TEST_CASE(operation__to_hashed__large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ data, false };
+    const auto hashed = machine::to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE(*hashed == data);
+    BC_REQUIRE_EQUAL(hashed->sha256(), sha256_hash(data));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__deserialized_large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ operation{ data, false }.to_data() };
+    const auto hashed = machine::to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->ripemd160(), rmd160_hash(data));
+}
+
+BC_AUTO_TEST_CASE(operation__to_hashed__shared_large_push_data__expected)
+{
+    const data_chunk data(add1(max_push_data_size), 0x42);
+    const operation instance{ to_shared(data), false };
+    const auto hashed = machine::to_hashed(instance.data());
+    BC_REQUIRE(!is_null(hashed));
+    BC_REQUIRE_EQUAL(hashed->sha1(), sha1_hash(data));
+}
+
 BC_AUTO_TEST_SUITE_END()

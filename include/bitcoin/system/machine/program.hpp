@@ -154,6 +154,13 @@ protected:
         int32_t& value) NOEXCEPT;
     virtual INLINE bool pop_index32(size_t& index) NOEXCEPT;
 
+    /// Primary stack (pop hash).
+    virtual INLINE data_chunk pop_ripemd160_() NOEXCEPT;
+    virtual INLINE data_chunk pop_sha1_() NOEXCEPT;
+    virtual INLINE data_chunk pop_sha256_() NOEXCEPT;
+    virtual INLINE data_chunk pop_hash160_() NOEXCEPT;
+    virtual INLINE data_chunk pop_hash256_() NOEXCEPT;
+
     /// Primary stack (peek).
     virtual INLINE bool peek_bool_() const NOEXCEPT;
     virtual INLINE bool peek_unsigned32(uint32_t& value) const NOEXCEPT;

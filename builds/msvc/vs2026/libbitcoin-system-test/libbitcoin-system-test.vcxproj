@@ -402,6 +402,7 @@
     <ClCompile Include="..\..\..\..\test\ip\ipv4.cpp" />
     <ClCompile Include="..\..\..\..\test\ip\ipv6.cpp" />
     <ClCompile Include="..\..\..\..\test\literals.cpp" />
+    <ClCompile Include="..\..\..\..\test\machine\hashed_chunk.cpp" />
     <ClCompile Include="..\..\..\..\test\machine\interpreter.cpp" />
     <ClCompile Include="..\..\..\..\test\machine\interpreter_connect.cpp" />
     <ClCompile Include="..\..\..\..\test\machine\interpreter_run.cpp" />

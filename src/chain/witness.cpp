@@ -22,6 +22,7 @@
 #include <bitcoin/system/chain/enums/magic_numbers.hpp>
 #include <bitcoin/system/data/data.hpp>
 #include <bitcoin/system/define.hpp>
+#include <bitcoin/system/machine/machine.hpp>
 #include <bitcoin/system/stream/stream.hpp>
 
 namespace libbitcoin {
@@ -29,6 +30,26 @@ namespace system {
 namespace chain {
 
 BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
+
+static chunk_cptrs to_elements(data_stack&& stack) NOEXCEPT
+{
+    chunk_cptrs elements{};
+    elements.reserve(stack.size());
+    for (auto& element: stack)
+        elements.push_back(machine::to_element(std::move(element)));
+
+    return elements;
+}
+
+static chunk_cptrs to_elements(const chunk_cptrs& stack) NOEXCEPT
+{
+    chunk_cptrs elements{};
+    elements.reserve(stack.size());
+    for (const auto& element: stack)
+        elements.push_back(machine::to_element(element));
+
+    return elements;
+}
 
 // Constructors.
 // ----------------------------------------------------------------------------
@@ -39,24 +60,24 @@ witness::witness() NOEXCEPT
 }
 
 witness::witness(data_stack&& stack) NOEXCEPT
-  : witness(*to_shareds(std::move(stack)), true)
+  : witness(to_elements(std::move(stack)), true)
 {
     // stack moved so cannot pass serialized_size(stack), order not guaranteed.
 }
 
 witness::witness(const data_stack& stack) NOEXCEPT
-  : witness(*to_shareds(stack), true)
+  : witness(to_elements(data_stack{ stack }), true)
 {
 }
 
 witness::witness(chunk_cptrs&& stack) NOEXCEPT
-  : witness(std::move(stack), true)
+  : witness(to_elements(stack), true)
 {
     // stack moved so cannot pass serialized_size(stack), order not guaranteed.
 }
 
 witness::witness(const chunk_cptrs& stack) NOEXCEPT
-  : witness(stack, true, serialized_size(stack, false))
+  : witness(to_elements(stack), true, serialized_size(stack, false))
 {
 }
 
@@ -162,7 +183,8 @@ static inline chunk_cptr read_element(reader& source) NOEXCEPT
 
     // Each witness encoded as variable integer prefixed byte array (bip144).
     const auto size = source.read_size(max_bytes);
-    return is_zero(size) ? empty : to_shared(source.read_bytes(size));
+    return is_zero(size) ? empty :
+        machine::to_element(source.read_bytes(size));
 }
 
 // static/private
