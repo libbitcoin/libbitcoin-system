@@ -145,11 +145,11 @@ TEMPLATE
 constexpr uint32_t CLASS::leaf_flags(uint32_t active_flags,
     bool csmux) NOEXCEPT
 {
-    // Csmux and panic flags retained only by csmux leaf version, p521 by
-    // both. Panic and p521 flags retained only with required rules active.
+    // Csmux, panic and p521 flags retained only by csmux leaf version, panic
+    // and p521 only with required rules active.
     const auto panic = csmux &&
         chain::script::are_enabled(active_flags, flags::panic_rules);
-    const auto p521 =
+    const auto p521 = csmux &&
         chain::script::are_enabled(active_flags, flags::p521_rules);
 
     return bit_and(active_flags, bit_not<uint32_t>(
@@ -219,10 +219,10 @@ code CLASS::connect_witness(const chain::context& state,
                 prevout, bip342, csmux)))
                 return ec;
 
-            const auto multiplex = csmux &&
+            const auto csmux_leaf = csmux &&
                 input.witness().leaf_version() == csmux_leaf_version;
 
-            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+            interpreter program(tx, it, script, leaf_flags(flags, csmux_leaf),
                 version, stack, tapleaf, capture);
 
             if ((ec = program.run()))
@@ -260,10 +260,10 @@ code CLASS::connect_witness(const chain::context& state,
                 stack, prevout, csmux)))
                 return ec;
 
-            const auto multiplex = csmux &&
+            const auto csmux_leaf = csmux &&
                 input.witness().leaf_version() == csmux_leaf_version;
 
-            interpreter program(tx, it, script, leaf_flags(flags, multiplex),
+            interpreter program(tx, it, script, leaf_flags(flags, csmux_leaf),
                 version, stack, tapleaf, capture);
 
             if ((ec = program.run()))

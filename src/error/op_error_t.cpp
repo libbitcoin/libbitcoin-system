@@ -135,11 +135,6 @@ DEFINE_ERROR_T_MESSAGE_MAP(op_error)
     { op_check_sig_add6, "op_check_sig_add6" },
     { op_check_sig_add7, "op_check_sig_add7" },
 
-    { op_check_sig_multiplex1, "op_check_sig_multiplex1" },
-    { op_check_sig_multiplex2, "op_check_sig_multiplex2" },
-    { op_check_sig_multiplex3, "op_check_sig_multiplex3" },
-    { op_check_sig_multiplex4, "op_check_sig_multiplex4" },
-
     { op_check_shrincs_signature1, "op_check_shrincs_signature1" },
     { op_check_shrincs_signature2, "op_check_shrincs_signature2" },
     { op_check_shrincs_signature3, "op_check_shrincs_signature3" },

@@ -126,6 +126,7 @@ protected:
     virtual INLINE op_iterator end() const NOEXCEPT;
     virtual INLINE const transaction& tx() const NOEXCEPT;
     virtual INLINE const input_t& input() const NOEXCEPT;
+    virtual INLINE bool is_shrincs_key(const data_chunk& key) const NOEXCEPT;
     virtual INLINE bool is_p521_key(const data_chunk& key) const NOEXCEPT;
 
     // INLINE (always_inline) breaks arm-linux and s390x debug builds.
@@ -214,10 +215,6 @@ protected:
     virtual INLINE const ec_signature& schnorr_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
-    /// Parse multiplexed endorsement into signature and signature hash flags.
-    virtual INLINE data_slice multiplex_split(uint8_t& sighash_flags,
-        const data_chunk& endorsement) const NOEXCEPT;
-
     /// Parse shrincs endorsement into signature and signature hash flags.
     virtual INLINE data_slice shrincs_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
@@ -274,8 +271,6 @@ protected:
         const chunk_xptrs& endorsements) const NOEXCEPT;
     virtual inline bool verify_schnorr_signature(const data_chunk& point,
         const hash_digest& hash, const ec_signature& signature) const NOEXCEPT;
-    virtual inline bool verify_schnorr_signature(const data_chunk& key,
-        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
     virtual inline bool verify_shrincs_signature(const data_slice& point,
         const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
     virtual inline bool verify_p521_signature(const data_slice& point,

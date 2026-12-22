@@ -2862,16 +2862,29 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__budget_exhausted__op_check_sig_
     BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_check_sig_add7);
 }
 
-// op_check_sig_multiplex
+// Leaf version 0xc2 public keys.
+// ----------------------------------------------------------------------------
 
 constexpr auto csmux_rules = taproot_rules | flags::bip_csmux_rule;
-static const data_chunk schnorr_key(add1(ec_xonly_size), to_value(key_version::schnorr));
-static const data_chunk multiplex_endorsement{ 0x42, coverage::hash_all };
+constexpr auto panic_rules = csmux_rules | flags::bip_panic_rule;
+constexpr auto key_padding = 200u;
+constexpr auto shrincs_padding = 100u;
+static const data_chunk shrincs_point(array_count<shrincs128::public_t>, 0x42);
+static const data_chunk stateful_endorsement(shrincs128::minimum_stateful_size, 0xfe);
+static const data_chunk stateless_endorsement(shrincs128::stateless_size, 0xff);
+static const data_chunk xonly_endorsement(ec_signature_size, 0x42);
 
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__reserved_flag__op_success_not_counted)
+static chunk_cptrs to_padded_tapscript_witness(const script& leaf, size_t padding) NOEXCEPT
+{
+    auto stack = to_tapscript_witness(leaf);
+    stack.insert(stack.begin(), to_shared(data_chunk(padding, 0x00)));
+    return stack;
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__csmux_xonly_key_invalid__op_check_sig_schnorr3)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
     const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
@@ -2879,128 +2892,28 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__reserved_flag__op_success
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
     accessor.schnorr_result = false;
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex({ 0x01 }, multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(!accessor.sigops_increment());
+    accessor.push_chunk(data_chunk{ xonly_endorsement });
+    accessor.push_chunk(data_chunk(ec_xonly_size, 0x42));
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_check_sig_schnorr3);
 }
 
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_default_sighash__op_check_sig_multiplex1)
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__csmux_xonly_key_valid__true)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
     const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, { 0x42, coverage::hash_default }) }, error::op_check_sig_multiplex1);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_hash_failure__op_check_sig_multiplex2)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.hash_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, multiplex_endorsement) }, error::op_check_sig_multiplex2);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_budget_exhausted__op_check_sig_multiplex3)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, multiplex_endorsement) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_invalid_budget_exhausted__op_check_sig_multiplex3)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, multiplex_endorsement) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_invalid__op_check_sig_multiplex4)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, multiplex_endorsement) }, error::op_check_sig_multiplex4);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__schnorr_flag_valid__op_success_counted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(schnorr_key, multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(!accessor.sigops_increment());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig__schnorr_flag_invalid__op_check_sig_multiplex4)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_chunk(data_chunk{ schnorr_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_check_sig_multiplex4);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig__schnorr_flag_valid__true)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_chunk(data_chunk{ schnorr_key });
+    accessor.push_chunk(data_chunk{ xonly_endorsement });
+    accessor.push_chunk(data_chunk(ec_xonly_size, 0x42));
     BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
     BC_REQUIRE(accessor.peek_bool_());
 }
 
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__schnorr_flag_invalid__op_check_sig_multiplex4)
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__csmux_unknown_key__true_counted)
 {
     const auto leaf = to_minimal_leaf_script();
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
@@ -3010,14 +2923,14 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__schnorr_flag_invalid__op_check_
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_signed64(7);
-    accessor.push_chunk(data_chunk{ schnorr_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_check_sig_multiplex4);
+    accessor.push_chunk(data_chunk{ 0x42 });
+    accessor.push_chunk(data_chunk{ 0x42 });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
+    BC_REQUIRE(accessor.peek_bool_());
+    BC_REQUIRE(!accessor.sigops_increment());
 }
 
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__schnorr_flag_valid__incremented)
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__csmux_unknown_key_budget_exhausted__op_check_sig_budget)
 {
     const auto leaf = to_minimal_leaf_script();
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
@@ -3027,205 +2940,144 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__schnorr_flag_valid__incremented
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_signed64(7);
-    accessor.push_chunk(data_chunk{ schnorr_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_success);
+    accessor.push_chunk(data_chunk{ 0x42 });
+    accessor.push_chunk(data_chunk{ 0x42 });
+    BC_REQUIRE(accessor.sigops_increment());
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_check_sig_budget);
+}
 
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__shrincs_key_panic_off__unknown_key_true)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.shrincs_result = false;
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
+    BC_REQUIRE(accessor.peek_bool_());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__shrincs_key_valid__true)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
+    BC_REQUIRE(accessor.peek_bool_());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__shrincs_key_invalid__op_check_shrincs_signature4)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.shrincs_result = false;
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_check_shrincs_signature4);
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig__shrincs_key_empty_endorsement__false)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.shrincs_result = false;
+    accessor.push_chunk(data_chunk{});
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
+    BC_REQUIRE(!accessor.peek_bool_());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig_verify__shrincs_key_valid__op_success)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_verify() }, error::op_success);
+    BC_REQUIRE(accessor.is_stack_empty());
+}
+
+BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__shrincs_key_valid__incremented)
+{
+    const auto leaf = to_minimal_leaf_script();
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
+    const auto in = tx.inputs_ptr()->cbegin();
+    const auto execution = std::make_shared<chunk_cptrs>();
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
+    const auto leaf_ptr = to_shared<script>(leaf);
+    const signatures capture{};
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
+    accessor.push_signed64(7);
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_success);
     int32_t value{};
     BC_REQUIRE(accessor.pop_signed32(value));
     BC_REQUIRE_EQUAL(value, 8);
 }
 
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__schnorr_flag_empty_signature__unchanged)
+BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__shrincs_key_invalid__op_check_shrincs_signature4)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
     const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    accessor.push_chunk(data_chunk{});
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
+    accessor.shrincs_result = false;
+    accessor.push_chunk(data_chunk{ stateful_endorsement });
     accessor.push_signed64(7);
-    accessor.push_chunk(data_chunk{ schnorr_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_success);
-
-    int32_t value{};
-    BC_REQUIRE(accessor.pop_signed32(value));
-    BC_REQUIRE_EQUAL(value, 7);
-}
-
-constexpr auto panic_rules = csmux_rules | flags::bip_panic_rule;
-static const data_chunk shrincs_key(add1(array_count<shrincs128::public_t>), to_value(key_version::shrincs));
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_panic_off__op_success_not_counted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.shrincs_result = false;
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(!accessor.sigops_increment());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_default_sighash__op_check_sig_multiplex1)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, { 0x42, coverage::hash_default }) }, error::op_check_sig_multiplex1);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_hash_failure__op_check_sig_multiplex2)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.hash_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, multiplex_endorsement) }, error::op_check_sig_multiplex2);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_budget_exhausted__op_check_sig_multiplex3)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, multiplex_endorsement) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_stateless_budget_exhausted__op_check_sig_multiplex3)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, { 0xff, coverage::hash_all }) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_invalid__op_check_sig_multiplex4)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.shrincs_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, multiplex_endorsement) }, error::op_check_sig_multiplex4);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__shrincs_flag_valid__op_success_counted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.schnorr_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(shrincs_key, multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(!accessor.sigops_increment());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig__shrincs_flag_valid__true)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_chunk(data_chunk{ shrincs_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
-    BC_REQUIRE(accessor.peek_bool_());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__shrincs_flag_invalid__op_check_sig_multiplex4)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.shrincs_result = false;
-    accessor.push_chunk(data_chunk{ multiplex_endorsement });
-    accessor.push_signed64(7);
-    accessor.push_chunk(data_chunk{ shrincs_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_check_sig_multiplex4);
+    accessor.push_chunk(data_chunk{ shrincs_point });
+    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_check_shrincs_signature4);
 }
 
 // op_check_shrincs_signature
 // ----------------------------------------------------------------------------
 
-static const data_chunk shrincs_point(array_count<shrincs128::public_t>, 0x42);
-static const data_chunk stateful_endorsement(shrincs128::minimum_stateful_size, 0xfe);
-static const data_chunk stateless_endorsement(shrincs128::stateless_size, 0xff);
 static const data_chunk large_element(add1(max_push_data_size), 0x01);
 static const data_chunk limit_element(max_csmux_push_size, 0x01);
 static const data_chunk oversized_element(add1(max_csmux_push_size), 0x01);
 
-BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__unknown_key__op_success_not_counted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.shrincs_result = false;
-    BC_REQUIRE(accessor.sigops_increment());
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_shrincs_signature(data_chunk(ec_xonly_size, 0x42), stateful_endorsement) }, error::op_success);
-    BC_REQUIRE(!accessor.sigops_increment());
-}
-
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateful__op_success_counted)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, shrincs_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3236,10 +3088,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateful__op_success_
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateful_budget_exhausted__op_check_shrincs_signature1)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, shrincs_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3250,10 +3102,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateful_budget_exhau
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateless_budget_exhausted__op_check_shrincs_signature1)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3263,10 +3115,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__stateless_budget_exha
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__short_endorsement__op_check_shrincs_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3276,10 +3128,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__short_endorsement__op
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__long_endorsement__op_check_shrincs_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3289,10 +3141,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__long_endorsement__op_
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__explicit_default_sighash__op_check_shrincs_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3302,10 +3154,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__explicit_default_sigh
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__undefined_sighash__op_check_shrincs_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3315,10 +3167,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__undefined_sighash__op
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__explicit_sighash__op_success)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3328,10 +3180,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__explicit_sighash__op_
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__hash_failure__op_check_shrincs_signature3)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3342,10 +3194,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__hash_failure__op_chec
 BC_AUTO_TEST_CASE(interpreter__op_check_shrincs_signature__invalid__op_check_shrincs_signature4)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3485,17 +3337,9 @@ BC_AUTO_TEST_CASE(interpreter__run__push_large_element_tapscript__invalid_push_d
 // op_check_p521_signature
 // ----------------------------------------------------------------------------
 
-constexpr auto p521_rules = taproot_rules | flags::bip_p521_rule;
-constexpr auto p521_padding = 200u;
+constexpr auto p521_rules = csmux_rules | flags::bip_p521_rule;
 static const data_chunk p521_point(array_count<secp521r1_schnorr::key_t>, 0x42);
 static const data_chunk p521_endorsement(array_count<secp521r1_schnorr::signature_t>, 0x42);
-
-static chunk_cptrs to_padded_tapscript_witness(const script& leaf, size_t padding) NOEXCEPT
-{
-    auto stack = to_tapscript_witness(leaf);
-    stack.insert(stack.begin(), to_shared(data_chunk(padding, 0x00)));
-    return stack;
-}
 
 BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_off__unknown_key_true)
 {
@@ -3503,10 +3347,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_off__unknown_key_true)
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, taproot_rules, script_version::taproot, execution, tapleaf, capture };
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
     accessor.p521_result = false;
     accessor.push_chunk(data_chunk{ p521_endorsement });
     accessor.push_chunk(data_chunk{ p521_point });
@@ -3517,10 +3361,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_off__unknown_key_true)
 BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_valid__true)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3533,10 +3377,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_valid__true)
 BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_invalid__op_check_p521_signature4)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3552,7 +3396,7 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_empty_endorsement__false)
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3569,10 +3413,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_off__unknown_key_increment
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, taproot_rules, script_version::taproot, execution, tapleaf, capture };
+    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules, script_version::taproot, execution, tapleaf, capture };
     accessor.p521_result = false;
     accessor.push_chunk(data_chunk{ p521_endorsement });
     accessor.push_signed64(7);
@@ -3586,10 +3430,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_off__unknown_key_increment
 BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_valid__incremented)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3605,10 +3449,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_valid__incremented)
 BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_invalid__op_check_p521_signature4)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3625,7 +3469,7 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__over_budget__op_check_p5
     const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3635,10 +3479,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__over_budget__op_check_p5
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__within_budget__charged)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3649,10 +3493,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__within_budget__charged)
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__short__op_check_p521_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3663,10 +3507,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__short__op_check_p521_sig
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__long__op_check_p521_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3677,10 +3521,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__long__op_check_p521_sign
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__explicit_default_sighash__op_check_p521_signature2)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3690,10 +3534,10 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__explicit_default_sighash
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__explicit_sighash__op_success)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
@@ -3703,138 +3547,15 @@ BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__explicit_sighash__op_suc
 BC_AUTO_TEST_CASE(interpreter__op_check_p521_signature__hash_failure__op_check_p521_signature3)
 {
     const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
+    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, key_padding));
     const auto in = tx.inputs_ptr()->cbegin();
     const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(tapscript_version, leaf));
+    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
     const auto leaf_ptr = to_shared<script>(leaf);
     const signatures capture{};
     interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_rules, script_version::taproot, execution, tapleaf, capture };
     accessor.hash_result = false;
     BC_REQUIRE_EQUAL(code{ accessor.op_check_p521_signature(p521_point, p521_endorsement) }, error::op_check_p521_signature3);
-}
-
-constexpr auto p521_csmux_rules = panic_rules | flags::bip_p521_rule;
-static const data_chunk p521_flagged_key = build_chunk({ data_chunk{ to_value(key_version::p521) }, p521_point });
-static const data_chunk p521_multiplex_endorsement = build_chunk({ p521_endorsement, data_chunk{ coverage::hash_all } });
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_panic_off__op_success_uncounted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, csmux_rules | flags::bip_p521_rule, script_version::taproot, execution, tapleaf, capture };
-    accessor.p521_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(accessor.sigops_increment());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_p521_off__op_success_uncounted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, panic_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.p521_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE(accessor.sigops_increment());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_valid__op_success_counted)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_success);
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_over_budget__op_check_sig_multiplex3)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_tapscript_witness(leaf));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_check_sig_multiplex3);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_invalid__op_check_sig_multiplex4)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.p521_result = false;
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, p521_multiplex_endorsement) }, error::op_check_sig_multiplex4);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_multiplex__p521_flag_default_sighash__op_check_sig_multiplex1)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_multiplex(p521_flagged_key, build_chunk({ p521_endorsement, data_chunk{ coverage::hash_default } })) }, error::op_check_sig_multiplex1);
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig__p521_flag_valid__true)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.push_chunk(data_chunk{ p521_multiplex_endorsement });
-    accessor.push_chunk(data_chunk{ p521_flagged_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig() }, error::op_success);
-    BC_REQUIRE(accessor.peek_bool_());
-}
-
-BC_AUTO_TEST_CASE(interpreter__op_check_sig_add__p521_flag_valid__incremented)
-{
-    const auto leaf = to_minimal_leaf_script();
-    const auto tx = to_spending_transaction(to_padded_tapscript_witness(leaf, p521_padding));
-    const auto in = tx.inputs_ptr()->cbegin();
-    const auto execution = std::make_shared<chunk_cptrs>();
-    const auto tapleaf = to_shared(taproot::leaf_hash(csmux_leaf_version, leaf));
-    const auto leaf_ptr = to_shared<script>(leaf);
-    const signatures capture{};
-    interpreter_accessor<contiguous_stack, mocked> accessor{ tx, in, leaf_ptr, p521_csmux_rules, script_version::taproot, execution, tapleaf, capture };
-    accessor.push_chunk(data_chunk{ p521_multiplex_endorsement });
-    accessor.push_signed64(7);
-    accessor.push_chunk(data_chunk{ p521_flagged_key });
-    BC_REQUIRE_EQUAL(code{ accessor.op_check_sig_add() }, error::op_success);
-    int32_t number{};
-    BC_REQUIRE(accessor.pop_signed32_(number));
-    BC_REQUIRE_EQUAL(number, 8);
 }
 
 BC_AUTO_TEST_SUITE_END()

@@ -161,21 +161,6 @@ verify_p521_signature(const data_slice& point, const hash_digest& hash,
     return secp521r1_schnorr::verify(sig, key, hash);
 }
 
-// Key is scheme flag and bip340 public key.
-TEMPLATE
-inline bool CLASS::
-verify_schnorr_signature(const data_chunk& key, const hash_digest& hash,
-    const data_slice& signature) const NOEXCEPT
-{
-    if (key.size() != add1(ec_xonly_size) ||
-        signature.size() != ec_signature_size)
-        return false;
-
-    const data_chunk point{ std::next(key.begin()), key.end() };
-    return verify_schnorr_signature(point, hash,
-        unsafe_array_cast<uint8_t, ec_signature_size>(signature.data()));
-}
-
 TEMPLATE
 inline bool CLASS::
 verify_schnorr_signature(const data_chunk& point, const hash_digest& hash,

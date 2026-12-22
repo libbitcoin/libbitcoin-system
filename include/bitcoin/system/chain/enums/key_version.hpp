@@ -32,9 +32,6 @@ enum class key_version : uint8_t
     /// Version of public keys in the tapscript signature opcode execution.
     tapscript = 0,
 
-    /// Scheme flag of bip340 public keys in multiplexed signature opcodes.
-    schnorr = 2,
-
     /// Version of shrincs public keys in signature opcode execution.
     shrincs = 3,
 

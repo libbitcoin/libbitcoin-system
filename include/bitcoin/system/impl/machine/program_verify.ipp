@@ -97,23 +97,6 @@ schnorr_split(uint8_t& sighash_flags,
 
 TEMPLATE
 INLINE data_slice CLASS::
-multiplex_split(uint8_t& sighash_flags,
-    const data_chunk& endorsement) const NOEXCEPT
-{
-    BC_ASSERT(!endorsement.empty());
-    sighash_flags = chain::coverage::invalid;
-    const auto byte = endorsement.back();
-
-    // Sighash byte is required, so no default [csmux].
-    if (is_schnorr_sighash(byte))
-        sighash_flags = byte;
-
-    // data_slice returned as signature size is not fixed.
-    return { endorsement.cbegin(), std::prev(endorsement.cend()) };
-}
-
-TEMPLATE
-INLINE data_slice CLASS::
 shrincs_split(uint8_t& sighash_flags,
     const data_chunk& endorsement) const NOEXCEPT
 {

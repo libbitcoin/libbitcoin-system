@@ -117,13 +117,13 @@ enum flags : uint32_t
     /// Pay to merkle root: witness version 2 spending rules (soft fork, feature).
     bip360_rule = bit_right<uint32_t>(22),
 
-    /// Signature scheme multiplexing: leaf version 0xc2 rules (soft fork, feature).
+    /// Leaf version 0xc2: 6,000 byte elements, public keys typed by size (soft fork, feature).
     bip_csmux_rule = bit_right<uint32_t>(23),
 
-    /// Shrincs, and P-521 with bip_p521, as bip_csmux signature schemes (soft fork, feature).
+    /// Shrincs public keys in leaf version 0xc2 (soft fork, feature).
     bip_panic_rule = bit_right<uint32_t>(24),
 
-    /// P-521 schnorr public keys in tapscript (soft fork, feature).
+    /// P-521 schnorr public keys in leaf version 0xc2 (soft fork, feature).
     bip_p521_rule = bit_right<uint32_t>(7),
 
     // bitcoind consensus changes, not specified before release.
@@ -227,14 +227,14 @@ enum flags : uint32_t
         flags::bip341_rule |
         flags::bip342_rule,
 
-    /// Rules required by shrincs as bip_csmux signature scheme.
+    /// Rules required by shrincs public keys.
     panic_rules =
         flags::bip_csmux_rule |
         flags::bip_panic_rule,
 
-    /// Rules required by P-521 schnorr public keys in tapscript.
+    /// Rules required by P-521 schnorr public keys.
     p521_rules =
-        flags::bip342_rule |
+        flags::bip_csmux_rule |
         flags::bip_p521_rule,
 
     /// Soft fork rules evaluated by header acceptance.

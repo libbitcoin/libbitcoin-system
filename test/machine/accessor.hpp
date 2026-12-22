@@ -118,7 +118,6 @@ public:
     using base::op_check_locktime_verify;
     using base::op_check_sequence_verify;
     using base::op_check_sig_add;
-    using base::op_check_sig_multiplex;
     using base::op_check_shrincs_signature;
     using base::op_check_p521_signature;
 
@@ -310,12 +309,6 @@ protected:
 
     bool verify_schnorr_signature(const data_chunk&, const hash_digest&,
         const ec_signature&) const NOEXCEPT override
-    {
-        return schnorr_result;
-    }
-
-    bool verify_schnorr_signature(const data_chunk&, const hash_digest&,
-        const data_slice&) const NOEXCEPT override
     {
         return schnorr_result;
     }

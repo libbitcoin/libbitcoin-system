@@ -140,11 +140,6 @@ enum op_error_t : uint8_t
     op_check_sig_add6,
     op_check_sig_add7,
 
-    op_check_sig_multiplex1,
-    op_check_sig_multiplex2,
-    op_check_sig_multiplex3,
-    op_check_sig_multiplex4,
-
     op_check_shrincs_signature1,
     op_check_shrincs_signature2,
     op_check_shrincs_signature3,

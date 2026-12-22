@@ -120,6 +120,14 @@ input() const NOEXCEPT
 
 TEMPLATE
 INLINE bool CLASS::
+is_shrincs_key(const data_chunk& key) const NOEXCEPT
+{
+    return is_enabled(flags::bip_panic_rule) &&
+        key.size() == array_count<shrincs128::public_t>;
+}
+
+TEMPLATE
+INLINE bool CLASS::
 is_p521_key(const data_chunk& key) const NOEXCEPT
 {
     return is_enabled(flags::bip_p521_rule) &&
@@ -688,7 +696,7 @@ sigops_increment(size_t cost) NOEXCEPT
 
     // Executing signature op with non-empty signature decrements budget by 50.
     // If budget falls below zero script fails immediately [bip342].
-    // Multiplexed signature decrements budget by scheme cost [csmux].
+    // Shrincs and P-521 signatures decrement budget by scheme cost [csmux].
 
     // Budget initialized add1(50) to make it zero-based, avoiding signed type.
     budget_ = floored_subtract(budget_, cost);
