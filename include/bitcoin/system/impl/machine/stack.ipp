@@ -154,21 +154,10 @@ swap(size_t left_index, size_t right_index) NOEXCEPT
 {
     BC_ASSERT(left_index < size() && right_index < size());
 
-    if constexpr (vector_)
-    {
-        const auto back = sub1(size());
-        std::swap(
-            container_[back - left_index],
-            container_[back - right_index]);
-    }
-
-    if constexpr (linked_)
-    {
-        const auto end = container_.end();
-        std::swap(
-            *std::prev(end, add1(left_index)),
-            *std::prev(end, add1(right_index)));
-    }
+    const auto back = sub1(size());
+    std::swap(
+        container_[back - left_index],
+        container_[back - right_index]);
 }
 
 TEMPLATE
@@ -177,11 +166,7 @@ peek(size_t index) const NOEXCEPT
 {
     BC_ASSERT(index < size());
 
-    if constexpr (vector_)
-        return container_[sub1(size()) - index];
-
-    if constexpr (linked_)
-        return *std::prev(container_.cend(), add1(index));
+    return container_[sub1(size()) - index];
 }
 
 TEMPLATE

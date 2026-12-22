@@ -36,23 +36,9 @@ BC_AUTO_TEST_CASE(stack__pop__contiguous_pushed_bool__expected)
     BC_REQUIRE(instance.pop() == stack_variant{ true });
 }
 
-BC_AUTO_TEST_CASE(stack__pop__linked_pushed_bool__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(true);
-    BC_REQUIRE(instance.pop() == stack_variant{ true });
-}
-
 BC_AUTO_TEST_CASE(stack__pop__contiguous_pushed_int64__expected)
 {
     stack<contiguous_stack> instance{};
-    instance.push(42);
-    BC_REQUIRE(instance.pop() == stack_variant{ 42 });
-}
-
-BC_AUTO_TEST_CASE(stack__pop__linked_pushed_int64__expected)
-{
-    stack<linked_stack> instance{};
     instance.push(42);
     BC_REQUIRE(instance.pop() == stack_variant{ 42 });
 }
@@ -66,29 +52,11 @@ BC_AUTO_TEST_CASE(stack__pop__contiguous_pushed_chunk__expected)
     BC_REQUIRE(instance.pop() == stack_variant{ ptr });
 }
 
-BC_AUTO_TEST_CASE(stack__pop__linked_pushed_chunk__expected)
-{
-    const auto expected = data_chunk{ 0x42, 0x43, 0x44, 0x45, 0x46 };
-    const chunk_xptr ptr{ expected };
-    stack<linked_stack> instance{};
-    instance.push(data_chunk{ 0x42, 0x43, 0x44, 0x45, 0x46 });
-    BC_REQUIRE(instance.pop() == stack_variant{ ptr });
-}
-
 // top/drop/empty/size
 
 BC_AUTO_TEST_CASE(stack__top__contiguous_two_pushed__last)
 {
     stack<contiguous_stack> instance{};
-    instance.push(1);
-    instance.push(2);
-    BC_REQUIRE(instance.top() == stack_variant{ 2 });
-    BC_REQUIRE_EQUAL(instance.size(), 2u);
-}
-
-BC_AUTO_TEST_CASE(stack__top__linked_two_pushed__last)
-{
-    stack<linked_stack> instance{};
     instance.push(1);
     instance.push(2);
     BC_REQUIRE(instance.top() == stack_variant{ 2 });
@@ -108,19 +76,6 @@ BC_AUTO_TEST_CASE(stack__drop__contiguous_pushed__removed)
     BC_REQUIRE_EQUAL(instance.size(), 0u);
 }
 
-BC_AUTO_TEST_CASE(stack__drop__linked_pushed__removed)
-{
-    stack<linked_stack> instance{};
-    BC_REQUIRE(instance.empty());
-
-    instance.push(1);
-    BC_REQUIRE(!instance.empty());
-
-    instance.drop();
-    BC_REQUIRE(instance.empty());
-    BC_REQUIRE_EQUAL(instance.size(), 0u);
-}
-
 // emplace
 
 BC_AUTO_TEST_CASE(stack__emplace_boolean__contiguous__expected)
@@ -130,23 +85,9 @@ BC_AUTO_TEST_CASE(stack__emplace_boolean__contiguous__expected)
     BC_REQUIRE(instance.pop() == stack_variant{ true });
 }
 
-BC_AUTO_TEST_CASE(stack__emplace_boolean__linked__expected)
-{
-    stack<linked_stack> instance{};
-    instance.emplace_boolean(true);
-    BC_REQUIRE(instance.pop() == stack_variant{ true });
-}
-
 BC_AUTO_TEST_CASE(stack__emplace_integer__contiguous__expected)
 {
     stack<contiguous_stack> instance{};
-    instance.emplace_integer(42);
-    BC_REQUIRE(instance.pop() == stack_variant{ 42 });
-}
-
-BC_AUTO_TEST_CASE(stack__emplace_integer__linked__expected)
-{
-    stack<linked_stack> instance{};
     instance.emplace_integer(42);
     BC_REQUIRE(instance.pop() == stack_variant{ 42 });
 }
@@ -160,31 +101,11 @@ BC_AUTO_TEST_CASE(stack__emplace_chunk__contiguous__expected)
     BC_REQUIRE(instance.pop() == stack_variant{ ptr });
 }
 
-BC_AUTO_TEST_CASE(stack__emplace_chunk__linked__expected)
-{
-    const auto chunk = data_chunk{ 0x2a };
-    const chunk_xptr ptr{ chunk };
-    stack<linked_stack> instance{};
-    instance.emplace_chunk(ptr);
-    BC_REQUIRE(instance.pop() == stack_variant{ ptr });
-}
-
 // positional
 
 BC_AUTO_TEST_CASE(stack__peek__contiguous_index__expected)
 {
     stack<contiguous_stack> instance{};
-    instance.push(1);
-    instance.push(2);
-    instance.push(3);
-    BC_REQUIRE(instance.peek(0) == stack_variant{ 3 });
-    BC_REQUIRE(instance.peek(1) == stack_variant{ 2 });
-    BC_REQUIRE(instance.peek(2) == stack_variant{ 1 });
-}
-
-BC_AUTO_TEST_CASE(stack__peek__linked_index__expected)
-{
-    stack<linked_stack> instance{};
     instance.push(1);
     instance.push(2);
     instance.push(3);
@@ -203,31 +124,9 @@ BC_AUTO_TEST_CASE(stack__swap__contiguous_top_and_second__swapped)
     BC_REQUIRE(instance.peek(1) == stack_variant{ 2 });
 }
 
-BC_AUTO_TEST_CASE(stack__swap__linked_top_and_second__swapped)
-{
-    stack<linked_stack> instance{};
-    instance.push(1);
-    instance.push(2);
-    instance.swap(0, 1);
-    BC_REQUIRE(instance.peek(0) == stack_variant{ 1 });
-    BC_REQUIRE(instance.peek(1) == stack_variant{ 2 });
-}
-
 BC_AUTO_TEST_CASE(stack__erase__contiguous_middle__removed)
 {
     stack<contiguous_stack> instance{};
-    instance.push(1);
-    instance.push(2);
-    instance.push(3);
-    instance.erase(1);
-    BC_REQUIRE_EQUAL(instance.size(), 2u);
-    BC_REQUIRE(instance.peek(0) == stack_variant{ 3 });
-    BC_REQUIRE(instance.peek(1) == stack_variant{ 1 });
-}
-
-BC_AUTO_TEST_CASE(stack__erase__linked_middle__removed)
-{
-    stack<linked_stack> instance{};
     instance.push(1);
     instance.push(2);
     instance.push(3);
@@ -249,28 +148,9 @@ BC_AUTO_TEST_CASE(stack__peek_signed4__contiguous_max_int32__expected)
     BC_REQUIRE_EQUAL(value, max_int32);
 }
 
-BC_AUTO_TEST_CASE(stack__peek_signed4__linked_max_int32__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(int64_t{ max_int32 });
-
-    int32_t value{};
-    BC_REQUIRE(instance.peek_signed4(value));
-    BC_REQUIRE_EQUAL(value, max_int32);
-}
-
 BC_AUTO_TEST_CASE(stack__peek_signed4__contiguous_five_byte_value__false)
 {
     stack<contiguous_stack> instance{};
-    instance.push(add1<int64_t>(max_int32));
-
-    int32_t value{};
-    BC_REQUIRE(!instance.peek_signed4(value));
-}
-
-BC_AUTO_TEST_CASE(stack__peek_signed4__linked_five_byte_value__false)
-{
-    stack<linked_stack> instance{};
     instance.push(add1<int64_t>(max_int32));
 
     int32_t value{};
@@ -287,28 +167,9 @@ BC_AUTO_TEST_CASE(stack__peek_signed5__contiguous_five_byte_value__expected)
     BC_REQUIRE_EQUAL(value, add1<int64_t>(max_int32));
 }
 
-BC_AUTO_TEST_CASE(stack__peek_signed5__linked_five_byte_value__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(add1<int64_t>(max_int32));
-
-    int64_t value{};
-    BC_REQUIRE(instance.peek_signed5(value));
-    BC_REQUIRE_EQUAL(value, add1<int64_t>(max_int32));
-}
-
 BC_AUTO_TEST_CASE(stack__peek_signed5__contiguous_six_byte_value__false)
 {
     stack<contiguous_stack> instance{};
-    instance.push(power2<int64_t>(39u));
-
-    int64_t value{};
-    BC_REQUIRE(!instance.peek_signed5(value));
-}
-
-BC_AUTO_TEST_CASE(stack__peek_signed5__linked_six_byte_value__false)
-{
-    stack<linked_stack> instance{};
     instance.push(power2<int64_t>(39u));
 
     int64_t value{};
@@ -330,19 +191,6 @@ BC_AUTO_TEST_CASE(stack__peek_bool__contiguous_types__expected)
     BC_REQUIRE(instance.peek_bool());
 }
 
-BC_AUTO_TEST_CASE(stack__peek_bool__linked_types__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(true);
-    BC_REQUIRE(instance.peek_bool());
-
-    instance.push(0);
-    BC_REQUIRE(!instance.peek_bool());
-
-    instance.push(data_chunk{ 0x02 });
-    BC_REQUIRE(instance.peek_bool());
-}
-
 BC_AUTO_TEST_CASE(stack__peek_strict_bool__contiguous_negative_zero_chunk__true)
 {
     stack<contiguous_stack> instance{};
@@ -350,9 +198,9 @@ BC_AUTO_TEST_CASE(stack__peek_strict_bool__contiguous_negative_zero_chunk__true)
     BC_REQUIRE(instance.peek_strict_bool());
 }
 
-BC_AUTO_TEST_CASE(stack__peek_strict_bool__linked_empty_chunk__false)
+BC_AUTO_TEST_CASE(stack__peek_strict_bool__contiguous_empty_chunk__false)
 {
-    stack<linked_stack> instance{};
+    stack<contiguous_stack> instance{};
     instance.push(data_chunk{});
     BC_REQUIRE(!instance.peek_strict_bool());
 }
@@ -366,9 +214,9 @@ BC_AUTO_TEST_CASE(stack__peek_minimal_bool__contiguous_nonminimal_chunk__false)
     BC_REQUIRE(!instance.peek_minimal_bool(value));
 }
 
-BC_AUTO_TEST_CASE(stack__peek_minimal_bool__linked_minimal_true__true)
+BC_AUTO_TEST_CASE(stack__peek_minimal_bool__contiguous_minimal_true__true)
 {
-    stack<linked_stack> instance{};
+    stack<contiguous_stack> instance{};
     instance.push(data_chunk{ 0x01 });
 
     bool value{};
@@ -389,19 +237,6 @@ BC_AUTO_TEST_CASE(stack__peek_size__contiguous_types__expected)
     BC_REQUIRE_EQUAL(instance.peek_size(), 3u);
 }
 
-BC_AUTO_TEST_CASE(stack__peek_size__linked_types__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(true);
-    BC_REQUIRE_EQUAL(instance.peek_size(), 1u);
-
-    instance.push(0);
-    BC_REQUIRE_EQUAL(instance.peek_size(), 0u);
-
-    instance.push(data_chunk{ 0x01, 0x02, 0x03 });
-    BC_REQUIRE_EQUAL(instance.peek_size(), 3u);
-}
-
 BC_AUTO_TEST_CASE(stack__peek_nonempty__contiguous_mixed__expected)
 {
     stack<contiguous_stack> instance{};
@@ -412,26 +247,9 @@ BC_AUTO_TEST_CASE(stack__peek_nonempty__contiguous_mixed__expected)
     BC_REQUIRE_EQUAL(instance.peek_nonempty(), 2u);
 }
 
-BC_AUTO_TEST_CASE(stack__peek_nonempty__linked_mixed__expected)
-{
-    stack<linked_stack> instance{};
-    instance.push(true);
-    instance.push(0);
-    instance.push(data_chunk{});
-    instance.push(data_chunk{ 0x01 });
-    BC_REQUIRE_EQUAL(instance.peek_nonempty(), 2u);
-}
-
 BC_AUTO_TEST_CASE(stack__peek_chunk__contiguous_integer__converted)
 {
     stack<contiguous_stack> instance{};
-    instance.push(int64_t{ 0x0100 });
-    BC_REQUIRE_EQUAL(*instance.peek_chunk(), base16_chunk("0001"));
-}
-
-BC_AUTO_TEST_CASE(stack__peek_chunk__linked_integer__converted)
-{
-    stack<linked_stack> instance{};
     instance.push(int64_t{ 0x0100 });
     BC_REQUIRE_EQUAL(*instance.peek_chunk(), base16_chunk("0001"));
 }
@@ -468,18 +286,9 @@ BC_AUTO_TEST_CASE(stack__push__contiguous_variant__expected)
     BC_REQUIRE(instance.pop() == stack_variant{ 42 });
 }
 
-BC_AUTO_TEST_CASE(stack__push__linked_variant__expected)
+BC_AUTO_TEST_CASE(stack__swap__contiguous__swapped)
 {
-    stack<linked_stack> instance{};
-    instance.push(stack_variant{ 42 });
-    BC_REQUIRE(instance.pop() == stack_variant{ 42 });
-}
-
-// linked swap/peek
-
-BC_AUTO_TEST_CASE(stack__swap__linked__swapped)
-{
-    stack<linked_stack> instance{};
+    stack<contiguous_stack> instance{};
     instance.push(1);
     instance.push(2);
     instance.push(3);

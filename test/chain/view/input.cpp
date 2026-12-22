@@ -96,7 +96,6 @@ BC_AUTO_TEST_CASE(input_view__signature_operations__p2wpkh__matches_input)
     BC_CHECK_EQUAL(view.signature_operations(true, true), expected.signature_operations(true, true));
     BC_CHECK_EQUAL(view.signature_operations(true, false), expected.signature_operations(true, false));
     BC_CHECK_EQUAL(view.signature_operations(true, true), 1u);
-    BC_CHECK(!view.is_roller());
 }
 
 BC_AUTO_TEST_CASE(input_view__signature_operations__p2sh_multisig__matches_input)

@@ -105,7 +105,6 @@ public:
     /// -----------------------------------------------------------------------
 
     bool is_final() const NOEXCEPT;
-    bool is_roller() const NOEXCEPT;
     bool is_coinbase() const NOEXCEPT;
     bool reserved_hash(hash_cref& out) const NOEXCEPT;
 

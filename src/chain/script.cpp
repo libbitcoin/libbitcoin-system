@@ -56,7 +56,7 @@ bool script::is_coinbase_pattern(const operations& ops, size_t height) NOEXCEPT
 // ----------------------------------------------------------------------------
 
 script::script() NOEXCEPT
-  : script(operations{}, false, false, false, false, zero)
+  : script(operations{}, false, false, false, zero)
 {
 }
 
@@ -70,7 +70,6 @@ script::script(script&& other) NOEXCEPT
       other.valid_,
       other.easier_,
       other.failer_,
-      other.roller_,
       other.size_)
 {
 }
@@ -81,7 +80,6 @@ script::script(const script& other) NOEXCEPT
       other.valid_,
       other.easier_,
       other.failer_,
-      other.roller_,
       other.size_)
 {
 }
@@ -135,12 +133,11 @@ script::script(const std::string_view& mnemonic) NOEXCEPT
 
 // protected
 script::script(operations&& ops, bool valid, bool easier, bool failer,
-    bool roller, size_t size) NOEXCEPT
+    size_t size) NOEXCEPT
   : ops_(std::move(ops)),
     valid_(valid),
     easier_(easier),
     failer_(failer),
-    roller_(roller),
     size_(size),
     offset(ops_.cbegin())
 {
@@ -148,12 +145,11 @@ script::script(operations&& ops, bool valid, bool easier, bool failer,
 
 // protected
 script::script(const operations& ops, bool valid, bool easier, bool failer,
-    bool roller, size_t size) NOEXCEPT
+    size_t size) NOEXCEPT
   : ops_(ops),
     valid_(valid),
     easier_(easier),
     failer_(failer),
-    roller_(roller),
     size_(size),
     offset(ops_.cbegin())
 {
@@ -168,7 +164,6 @@ script& script::operator=(script&& other) NOEXCEPT
     valid_ = other.valid_;
     easier_ = other.easier_;
     failer_ = other.failer_;
-    roller_ = other.roller_;
     size_ = other.size_;
     offset = ops_.cbegin();
     return *this;
@@ -180,7 +175,6 @@ script& script::operator=(const script& other) NOEXCEPT
     valid_ = other.valid_;
     easier_ = other.easier_;
     failer_ = other.failer_;
-    roller_ = other.roller_;
     size_ = other.size_;
     offset = ops_.cbegin();
     return *this;
@@ -224,17 +218,15 @@ script script::from_operations(operations&& ops) NOEXCEPT
     constexpr auto valid = true;
     bool easier{};
     bool failer{};
-    bool roller{};
 
     for (const auto& op: ops)
     {
         easier |= op.is_success();
         failer |= op.is_invalid();
-        roller |= op.is_roller();
     }
 
     const auto size = serialized_size(ops);
-    return { std::move(ops), valid, easier, failer, roller, size };
+    return { std::move(ops), valid, easier, failer, size };
 }
 
 // static/private
@@ -243,17 +235,15 @@ script script::from_operations(const operations& ops) NOEXCEPT
     constexpr auto valid = true;
     bool easier{};
     bool failer{};
-    bool roller{};
 
     for (const auto& op: ops)
     {
         easier |= op.is_success();
         failer |= op.is_invalid();
-        roller |= op.is_roller();
     }
 
     const auto size = serialized_size(ops);
-    return { ops, valid, easier, failer, roller, size };
+    return { ops, valid, easier, failer, size };
 }
 
 // static/private
@@ -261,7 +251,6 @@ script script::from_data(reader& source, bool prefix) NOEXCEPT
 {
     bool easier{};
     bool failer{};
-    bool roller{};
     size_t expected{};
 
     if (prefix)
@@ -281,7 +270,6 @@ script script::from_data(reader& source, bool prefix) NOEXCEPT
         const auto& op = ops.back();
         easier |= op.is_success();
         failer |= op.is_invalid();
-        roller |= op.is_roller();
     }
 
     const auto size = source.get_read_position() - start;
@@ -293,7 +281,7 @@ script script::from_data(reader& source, bool prefix) NOEXCEPT
             source.invalidate();
     }
 
-    return { std::move(ops), source, easier, failer, roller, size };
+    return { std::move(ops), source, easier, failer, size };
 }
 
 // static/private
@@ -302,7 +290,6 @@ script script::from_string(const std::string_view& mnemonic) NOEXCEPT
     constexpr auto valid = true;
     bool easier{};
     bool failer{};
-    bool roller{};
 
     // There is always one operation per non-empty string token.
     auto tokens = split(mnemonic);
@@ -320,7 +307,6 @@ script script::from_string(const std::string_view& mnemonic) NOEXCEPT
         const auto& op = ops.back();
         easier |= op.is_success();
         failer |= op.is_invalid();
-        roller |= op.is_roller();
 
         // This is a deserialization failure, not just an invalid code.
         if (!ops.back().is_valid())
@@ -328,7 +314,7 @@ script script::from_string(const std::string_view& mnemonic) NOEXCEPT
     }
 
     const auto size = serialized_size(ops);
-    return { std::move(ops), valid, easier, failer, roller, size };
+    return { std::move(ops), valid, easier, failer, size };
 }
 
 // Serialization.
@@ -395,11 +381,6 @@ bool script::is_valid() const NOEXCEPT
     // False only if byte count did not match size prefix.
     return valid_;
 }
-
-bool script::is_roller() const NOEXCEPT
-{
-    return roller_;
-};
 
 bool script::is_prefail() const NOEXCEPT
 {

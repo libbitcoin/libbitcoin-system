@@ -461,18 +461,6 @@ BC_AUTO_TEST_CASE(script__is_prevalid__no_success_opcode__false)
     BC_REQUIRE(!instance.is_prevalid());
 }
 
-BC_AUTO_TEST_CASE(script__is_roller__roll__true)
-{
-    const script instance{ operations{ operation{ opcode::roll } } };
-    BC_REQUIRE(instance.is_roller());
-}
-
-BC_AUTO_TEST_CASE(script__is_roller__pick__false)
-{
-    const script instance{ operations{ operation{ opcode::pick } } };
-    BC_REQUIRE(!instance.is_roller());
-}
-
 BC_AUTO_TEST_CASE(script__is_oversized__at_limit__false)
 {
     const script instance{ operations{ operation{ data_chunk(max_script_size - 3u, 0x00), false } } };

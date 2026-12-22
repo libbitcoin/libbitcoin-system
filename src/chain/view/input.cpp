@@ -136,12 +136,6 @@ const chain::witness& input::witness() const NOEXCEPT
 // methods
 // ----------------------------------------------------------------------------
 
-bool input::is_roller() const NOEXCEPT
-{
-    return script().is_roller() || (!is_null(prevout) &&
-        prevout->script().is_roller());
-}
-
 size_t input::signature_operations(bool bip16,
     bool bip141) const NOEXCEPT
 {

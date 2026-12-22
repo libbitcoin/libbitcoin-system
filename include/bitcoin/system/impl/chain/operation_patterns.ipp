@@ -217,13 +217,6 @@ constexpr bool operation::is_threshold(opcode code) NOEXCEPT
     }
 }
 
-// opcode: [122].
-constexpr bool operation::is_roller(opcode code) NOEXCEPT
-{
-    constexpr auto op_122 = opcode::roll;
-    return code == op_122;
-}
-
 // opcode: [97..255].
 constexpr bool operation::is_counted(opcode code) NOEXCEPT
 {
@@ -476,11 +469,6 @@ bool operation::is_timelock() const NOEXCEPT
 bool operation::is_threshold() const NOEXCEPT
 {
     return is_threshold(code_);
-}
-
-bool operation::is_roller() const NOEXCEPT
-{
-    return is_roller(code_);
 }
 
 bool operation::is_counted() const NOEXCEPT

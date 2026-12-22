@@ -1111,14 +1111,6 @@ code transaction::connect_input(const context& ctx, const input_iterator& it,
     if (!input.prevout)
         return error::missing_previous_output;
 
-    // TODO: evaluate performance tradeoff.
-    if (input.is_roller() || input.prevout->script().is_roller())
-    {
-        // Evaluate rolling scripts with linear search but constant erase.
-        return interpreter<linked_stack>::connect(ctx, *this, it, capture);
-    }
-
-    // Evaluate non-rolling scripts with constant search but linear erase.
     return interpreter<contiguous_stack>::connect(ctx, *this, it, capture);
 }
 
