@@ -115,7 +115,6 @@ protected:
     using operations = chain::operations;
     using script_error_t = error::script_error_t;
     using op_iterator = chain::operations::const_iterator;
-    using hash_cache = std::unordered_map<uint8_t, hash_digest>;
 
     static INLINE bool equal_chunks(const stack_variant& left,
         const stack_variant& right) NOEXCEPT;
