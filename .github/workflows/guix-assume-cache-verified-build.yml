@@ -202,7 +202,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sdk-cache
-          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh') }}
           enableCrossOsArchive: true
           fail-on-cache-miss: ${{ inputs.skip-ensure-sdk }}
 

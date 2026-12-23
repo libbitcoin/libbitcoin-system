@@ -52,9 +52,10 @@ FILE-NAME found in ./patches relative to this module."
         (package-native-inputs (cross-binutils target))
         (delete "bison")))))
 
+;; CHANGED: gcc-14 -> gcc-16
 (define base-gcc
-  (package-with-extra-patches gcc-14
-    (search-our-patches "gcc-remap-guix-store.patch" "gcc-ssa-generation.patch")))
+  (package-with-extra-patches gcc-16
+    (search-our-patches "gcc-remap-guix-store.patch")))
 
 (define linux-base-gcc
   (package
@@ -126,8 +127,9 @@ FILE-NAME found in ./patches relative to this module."
                    (("^install-others =.*$")
                     (string-append "install-others = " out "/etc/rpc\n")))))))))))))
 
+;; CHANGED: docstring only
 (define (make-linux-cross-toolchain target)
-  "Return a gcc 14 / glibc 2.31 cross toolchain package for TARGET."
+  "Return a gcc 16 / glibc 2.31 cross toolchain package for TARGET."
   (let* ((xbinutils (base-binutils target))
          (xgcc-sans-libc-base (cross-gcc target
                                          #:xgcc linux-base-gcc

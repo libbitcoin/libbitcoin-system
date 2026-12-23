@@ -1,0 +1,280 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Sign Artifacts with PGP Keypair
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: Name or pattern matching the artifacts to download.
+        type: string
+        required: true
+
+      exact-name:
+        description: Indicates whether artifact-name is a name or pattern.
+        type: boolean
+        required: false
+        default: true
+
+      output-name:
+        description: Name for the uploaded signed aggregate artifact.
+        type: string
+        required: true
+
+      environment:
+        description: GitHub environment containing the signing configuration.
+        type: string
+        required: false
+
+      retention-days:
+        description: Artifact retention days. Empty → vars.ARTIFACT_RETENTION or 1.
+        type: string
+        required: false
+
+    outputs:
+      signed:
+        description: Whether signing was performed
+        value: ${{ jobs.sign.outputs.signed }}
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    name: Sign (PGP)
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: ${{ inputs.environment != '' && inputs.environment || null }}
+
+    outputs:
+      signed: ${{ steps.gate.outputs.signed }}
+
+    steps:
+      - name: Gate on PGP configuration
+        id: gate
+        shell: bash
+        env:
+          # Intermediate env: do not interpolate vars into the script body
+          PGP_SIGNING_ENABLED: ${{ vars.PGP_SIGNING_ENABLED }}
+        run: |
+          if [ -n "${PGP_SIGNING_ENABLED}" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "PGP signing is configured."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "PGP signing not configured; skipping."
+          fi
+
+      - name: Retrieve artifacts
+        if: steps.gate.outputs.signed == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.exact-name && inputs.artifact-name || '' }}
+          pattern: ${{ inputs.exact-name && '' || inputs.artifact-name }}
+          path: artifacts
+
+      - name: GPG Keyring Initialization
+        if: steps.gate.outputs.signed == 'true'
+        id: gpg-init
+        env:
+          SIGNING_PRIVATE_KEY: ${{ secrets.PGP_SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.PGP_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+
+          echo "Importing GPG signing key..."
+
+          # Pass secret via stdin from env — do not expand secrets in script text
+          printf '%s\n' "${SIGNING_PRIVATE_KEY}" | gpg --batch --import --pinentry-mode loopback
+
+          KEY_FINGERPRINT=$(gpg --list-secret-keys --with-colons --fingerprint \
+            | grep '^fpr' | head -n1 | cut -d: -f10)
+
+          if [ -z "${KEY_FINGERPRINT}" ]; then
+            echo "Error: No secret key found after import"
+            exit 1
+          fi
+
+          echo "Imported key fingerprint: ${KEY_FINGERPRINT}"
+
+          printf '5\ny\n' | gpg --batch --command-fd 0 --edit-key "${KEY_FINGERPRINT}" trust >/dev/null 2>&1
+
+          mkdir -p ~/.gnupg
+          chmod 700 ~/.gnupg
+          cat > ~/.gnupg/gpg-agent.conf << 'EOF'
+            allow-loopback-pinentry
+            default-cache-ttl 3600
+            max-cache-ttl 7200
+          EOF
+          echo "use-agent" > ~/.gnupg/gpg.conf
+
+          gpgconf --kill gpg-agent
+          gpgconf --launch gpg-agent
+
+          # Pre-cache passphrase without printing it
+          printf '%s\n' "${SIGNING_PASSPHRASE}" | \
+            gpg \
+              --batch \
+              --pinentry-mode loopback \
+              --passphrase-fd 0 \
+              --sign \
+              --output /dev/null \
+              --detach-sign /dev/null \
+              2>/dev/null || true
+
+          echo "key_fingerprint=${KEY_FINGERPRINT}" >> "${GITHUB_OUTPUT}"
+          echo "GPG key imported and passphrase cached successfully."
+
+      - name: Execute GPG signature
+        if: steps.gate.outputs.signed == 'true'
+        id: gpg-sign
+        working-directory: artifacts
+        shell: bash
+        env:
+          KEY_FINGERPRINT: ${{ steps.gpg-init.outputs.key_fingerprint }}
+        run: |
+          set -euo pipefail
+
+          echo "Signing artifacts with key ${KEY_FINGERPRINT}..."
+          shopt -s nullglob
+
+          find . -mindepth 1 -maxdepth 1 -type d ! -name '.*' -print0 | \
+            while IFS= read -r -d '' dir; do
+              echo "Directory: ${dir#./}"
+
+              find "${dir}" -maxdepth 1 -type f ! -name "*.asc" -print0 | \
+                while IFS= read -r -d '' file; do
+                  file_name=$(basename "${file}")
+                  echo "  Signing: ${file_name}"
+
+                  gpg \
+                    --batch \
+                    --yes \
+                    --pinentry-mode loopback \
+                    --local-user "${KEY_FINGERPRINT}" \
+                    --detach-sign \
+                    --armor \
+                    "${file}" || {
+                      echo "❌ Failed to sign ${file_name}"
+                      exit 1
+                    }
+                done
+            done
+          echo "✅ All artifacts signed successfully."
+
+      - name: GPG Keyring Cleanup
+        id: gpg-cleanup
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Cleaning up GPG keyring and passphrase cache..."
+
+          # 1. Kill agent first (clears cached passphrase)
+          gpgconf --kill gpg-agent 2>/dev/null || true
+
+          # 2. Delete keys using full fingerprint
+          FINGERPRINTS=$(gpg --list-secret-keys --with-colons --fingerprint \
+            | grep '^fpr' | cut -d: -f10 | sort -u || true)
+
+          if [ -n "${FINGERPRINTS}" ]; then
+            for fpr in ${FINGERPRINTS}; do
+              echo "Deleting key: ${fpr}"
+              gpg --batch --yes --delete-secret-keys "${fpr}" 2>/dev/null || true
+              gpg --batch --yes --delete-keys "${fpr}" 2>/dev/null || true
+            done
+          else
+            echo "No secret keys found to delete."
+          fi
+
+          rm -rf ~/.gnupg
+          echo "GPG keyring and passphrase cache cleaned up."
+
+      - name: Verify GPG signatures with provided public key
+        if: steps.gate.outputs.signed == 'true'
+        working-directory: artifacts
+        shell: bash
+        env:
+          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${PUBLIC_KEY}" ]; then
+            echo "PGP_PUBLIC_KEY not set; skipping verification."
+            exit 0
+          fi
+
+          echo "Importing verification public key..."
+          printf '%s\n' "${PUBLIC_KEY}" | gpg --batch --import --pinentry-mode loopback
+
+          PUB_FINGERPRINT=$(gpg --list-keys --with-colons --fingerprint \
+            | grep '^fpr' | head -n1 | cut -d: -f10)
+
+          if [ -z "${PUB_FINGERPRINT}" ]; then
+            echo "❌ Error: No public key found after import"
+            exit 1
+          fi
+
+          echo "✅ Public key imported (fingerprint: ${PUB_FINGERPRINT})"
+          echo "Verifying all signatures..."
+
+          shopt -s nullglob
+          find . -mindepth 1 -maxdepth 1 -type d ! -name '.*' -print0 | \
+            while IFS= read -r -d '' dir; do
+              echo "📁 Checking directory: ${dir#./}"
+
+              find "${dir}" -maxdepth 1 -type f -name "*.asc" -print0 | \
+                while IFS= read -r -d '' sigfile; do
+                  original="${sigfile%.asc}"
+
+                  if [ ! -f "${original}" ]; then
+                    echo "   ⚠️  Warning: Original file not found for ${sigfile}"
+                    continue
+                  fi
+
+                  echo "   🔍 Verifying: $(basename "${original}")"
+
+                  if gpg --batch --yes --pinentry-mode loopback \
+                       --no-default-keyring --keyring ~/.gnupg/pubring.kbx \
+                       --verify "${sigfile}" "${original}" 2>&1 | grep -q "Good signature"; then
+                    echo "      ✅ Good signature from expected key"
+                  else
+                    echo "      ❌ Verification FAILED for $(basename "${original}")"
+                    gpg --batch --yes --verify "${sigfile}" "${original}"
+                    exit 1
+                  fi
+                done
+            done
+
+          echo "✅ All signatures successfully verified with the provided public key."
+
+      - name: Export public key to artifacts
+        if: steps.gate.outputs.signed == 'true'
+        working-directory: artifacts
+        shell: bash
+        env:
+          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PUBLIC_KEY}" ]; then
+            echo "PGP_PUBLIC_KEY not set; not exporting public_key.asc."
+            exit 0
+          fi
+          echo "Exporting public key..."
+          printf '%s\n' "${PUBLIC_KEY}" > public_key.asc
+
+      - name: Upload signed artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          if-no-files-found: error
+          name: ${{ inputs.output-name }}
+          path: |
+            artifacts/**
+          retention-days: ${{ inputs.retention-days != '' && inputs.retention-days || vars.ARTIFACT_RETENTION || '1' }}

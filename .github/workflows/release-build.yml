@@ -1,0 +1,397 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Release - Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-suffix:
+        description: "Suffix applied to release title (system version tag)."
+        required: false
+        type: string
+      tag-system:
+        description: "libbitcoin-system tag used for release generation."
+        required: true
+        type: string
+      include-symbols:
+        description: >
+          Symbol production for all builds.
+          "matrix-declared" = use each target's matrix setting;
+          "true" / "false" override every target.
+        required: false
+        type: choice
+        options:
+          - "matrix-declared"
+          - "true"
+          - "false"
+        default: false
+      trust-cache:
+        description: "Execute with hard failure on any cache miss."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # Validate that every supplied tag exists
+  # ---------------------------------------------------------------------------
+  validate-tags:
+    runs-on: ubuntu-latest
+
+    outputs:
+      system: ${{ steps.resolve.outputs.system }}
+
+    steps:
+      - name: Resolve tags to commits
+        id: resolve
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TAG_system: ${{ github.event.inputs.tag-system }}
+        run: |
+          for REPO in system; do
+            TAG_VAR="TAG_${REPO}"
+            TAG="${!TAG_VAR}"
+            REFS=$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \
+              "refs/tags/${TAG}" "refs/tags/${TAG}^{}")
+            SHA=$(echo "${REFS}" | awk '/\^\{\}$/ { print $1 }')
+            SHA=${SHA:-$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+            if [[ -z "${SHA}" ]]; then
+              echo "::error::libbitcoin-${REPO} has no tag '${TAG}'"
+              exit 1
+            fi
+            echo "libbitcoin-${REPO} ${TAG} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+          done
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm Guix caches
+  # ---------------------------------------------------------------------------
+  prewarm-cache:
+
+    needs: [ validate-tags ]
+
+    if: ${{ inputs.trust-cache == false }}
+
+    uses: ./.github/workflows/guix-prewarm.yml
+
+  # ---------------------------------------------------------------------------
+  # Matrix of verified builds
+  # ---------------------------------------------------------------------------
+  guix-verified-build:
+
+    needs: [ validate-tags, prewarm-cache ]
+
+    if: |
+      ${{ always()
+        && ((needs.prewarm-cache.result == 'success')
+          || (needs.prewarm-cache.result == 'skipped'))
+        && (needs.validate-tags.result == 'success')
+        }}
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          # ----- Linux x64 -----
+          - basename: selector-linux-x64
+            host: x86_64-linux-gnu
+            toolchain: x86_64-linux-gnu
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04-arm
+            project: libbitcoin-system
+            program: selector
+            linkflags: -static-libstdc++ -static-libgcc
+            include-symbols: false
+
+          # ----- Linux arm64 -----
+          - basename: selector-linux-arm64
+            host: aarch64-linux-gnu
+            toolchain: aarch64-linux-gnu
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04-arm
+            project: libbitcoin-system
+            program: selector
+            linkflags: -static-libstdc++ -static-libgcc
+            include-symbols: false
+
+          # ----- macOS x64 -----
+          - basename: selector-macos-x64
+            host: x86_64-apple-darwin
+            toolchain: darwin
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04
+            sdk: apple
+            deployment-target: "13.3"
+            project: libbitcoin-system
+            program: selector
+            include-symbols: false
+
+          # ----- macOS arm64 -----
+          - basename: selector-macos-arm64
+            host: arm64-apple-darwin
+            toolchain: darwin
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04
+            sdk: apple
+            deployment-target: "13.3"
+            project: libbitcoin-system
+            program: selector
+            include-symbols: false
+
+          # ----- Windows x64 -----
+          - basename: selector-windows-x64
+            host: x86_64-pc-windows-msvc
+            toolchain: windows
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04
+            sdk: windows
+            project: libbitcoin-system
+            program: selector
+            include-symbols: false
+
+          # ----- Windows arm64 -----
+          - basename: selector-windows-arm64
+            host: aarch64-pc-windows-msvc
+            toolchain: windows
+            image-principle: ubuntu-24.04
+            image-cross-verify: ubuntu-24.04
+            sdk: windows
+            project: libbitcoin-system
+            program: selector
+            include-symbols: false
+
+    uses: ./.github/workflows/guix-assume-cache-verified-build.yml
+    with:
+      basename:               ${{ matrix.basename }}
+      host:                   ${{ matrix.host }}
+      toolchain:              ${{ matrix.toolchain }}
+      image-principle:        ${{ matrix.image-principle }}
+      image-cross-verify:     ${{ matrix.image-cross-verify }}
+      flags:                  ${{ matrix.flags }}
+      linkflags:              ${{ matrix.linkflags }}
+      options:                ${{ matrix.options }}
+      sdk:                    ${{ matrix.sdk }}
+      project:                ${{ matrix.project }}
+      program:                ${{ matrix.program }}
+      deployment-target:      ${{ matrix.deployment-target }}
+      include-symbols:        ${{ github.event.inputs.include-symbols == 'matrix-declared' && matrix.include-symbols || github.event.inputs.include-symbols == 'true' }}
+      ref-system:             ${{ needs.validate-tags.outputs.system }}
+
+  # ---------------------------------------------------------------------------
+  # Sign Windows binaries (Azure Trusted Signing)
+  # ---------------------------------------------------------------------------
+  sign-azure:
+    name: Sign (Azure / Authenticode)
+
+    needs: [ guix-verified-build ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success' }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    uses: ./.github/workflows/sign_artifacts-azure.yml
+
+    with:
+      environment: azure
+      artifact-name: "selector-windows-*"
+      exact-name: false
+      output-name: signed-azure
+
+  # ---------------------------------------------------------------------------
+  # Sign macOS binaries (Apple Application Developer)
+  # ---------------------------------------------------------------------------
+  sign-apple:
+    name: Sign (Apple Application Developer)
+
+    needs: [ guix-verified-build ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success' }}
+
+    uses: ./.github/workflows/sign_artifacts-apple.yml
+
+    secrets: inherit
+
+    with:
+      environment: apple-application-developer
+      artifact-name: "selector-macos-*"
+      exact-name: false
+      file-glob: "selector-macos-*/*"
+      output-name: signed-apple
+
+  # ---------------------------------------------------------------------------
+  # Merge principle + platform-signed overlays (ordered overwrite)
+  # ---------------------------------------------------------------------------
+  combine-artifacts:
+    name: Combine release artifacts
+
+    needs: [ guix-verified-build, sign-azure, sign-apple ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success'
+        && needs.sign-azure.result == 'success'
+        && needs.sign-apple.result == 'success' }}
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Retrieve all principle artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: "selector-*"
+          path: artifacts
+
+      # last writer wins
+      - name: Overlay Azure-signed Windows artifacts
+        if: needs.sign-azure.outputs.signed == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: signed-azure
+          path: artifacts
+
+      - name: Overlay Apple-signed macOS artifacts
+        if: needs.sign-apple.outputs.signed == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: signed-apple
+          path: artifacts
+
+      - name: Inventory merged tree
+        working-directory: artifacts
+        shell: bash
+        run: ls -lahR
+
+      - name: Upload combined artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: combined-release
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+  # ---------------------------------------------------------------------------
+  # Aggregate platform artifacts + optional GPG signing
+  # ---------------------------------------------------------------------------
+  sign-pgp:
+    name: Sign (PGP)
+
+    needs: [ combine-artifacts ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.combine-artifacts.result == 'success' }}
+
+    uses: ./.github/workflows/sign_artifacts-pgp.yml
+
+    secrets: inherit
+
+    with:
+      environment: pgp
+      artifact-name: combined-release
+      exact-name: true
+      output-name: signed-pgp
+
+  # ---------------------------------------------------------------------------
+  # Publish release
+  # ---------------------------------------------------------------------------
+  publish:
+    name: Publish release
+
+    needs: [ combine-artifacts, sign-pgp ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.combine-artifacts.result == 'success'
+        && needs.sign-pgp.result == 'success' }}
+
+    # Least privilege: only this job needs contents: write
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download PGP-signed artifacts
+        if: needs.sign-pgp.outputs.signed == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: signed-pgp
+          path: release
+
+      - name: Download combined (unsigned) artifacts
+        if: needs.sign-pgp.outputs.signed != 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: combined-release
+          path: release
+
+      - name: Download symbols
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: "symbols-*"
+          path: release
+
+      - name: Inventory results
+        working-directory: release
+        shell: bash
+        run: |
+          ls -lahR
+
+      - name: Detect GPG signatures
+        id: sig
+        working-directory: release
+        shell: bash
+        run: |
+          if [ -f public_key.asc ] || find . -type f -name '*.asc' | grep -q .; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "GPG signatures present in release package."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No GPG signatures in release package."
+          fi
+
+      - name: Populate release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: "${{ github.event.inputs.tag-system }}${{ github.event.inputs.release-suffix || '' }}"
+          draft: true
+          prerelease: true
+          overwrite_files: false
+          files: |
+            release/*/*
+            release/*.asc
+          body: |
+            **libbitcoin-system [${{ github.event.inputs.tag-system }}](https://github.com/${{ github.repository_owner }}/libbitcoin-system/tree/${{ github.event.inputs.tag-system }})**
+
+            Built from:
+            - ${{ github.repository_owner }}/libbitcoin-system [${{ github.event.inputs.tag-system }}](https://github.com/${{ github.repository_owner }}/libbitcoin-system/tree/${{ github.event.inputs.tag-system }})
+            ${{ steps.sig.outputs.signed == 'true' && 'Signed with public_key.asc file below.' || '' }}
