@@ -162,6 +162,13 @@ BC_AUTO_TEST_CASE(authority__ip_port_cidr__ipv6_authority__expected)
     BC_REQUIRE_EQUAL(host.cidr(), expected_cidr);
 }
 
+BC_AUTO_TEST_CASE(authority__construct__uppercase_ipv6__expected)
+{
+    const authority host("[2001:DB8::1]:42");
+    BC_REQUIRE_EQUAL(host.to_literal(), "[2001:db8::1]");
+    BC_REQUIRE_EQUAL(host.port(), 42u);
+}
+
 BC_AUTO_TEST_CASE(authority__ip_port_cidr__address__expected)
 {
     constexpr uint16_t expected_port = 42;
