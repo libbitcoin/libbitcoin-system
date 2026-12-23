@@ -69,7 +69,6 @@ settings::settings() NOEXCEPT
         chain::flags::bip360_rule |
         chain::flags::bip_csmux_rule |
         chain::flags::bip_panic_rule |
-        chain::flags::bip_hashcover_rule |
         chain::flags::bip_p521_rule;
     bip9_bit4_deployment.speedy = true;
 
@@ -96,7 +95,6 @@ settings::settings() NOEXCEPT
     forks.bip360 = false;
     forks.bip_csmux = false;
     forks.bip_panic = false;
-    forks.bip_hashcover = false;
     forks.bip_p521 = false;
     forks.retarget = true;                     // !regtest
     forks.difficult = true;                    // !testnet
@@ -183,7 +181,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
@@ -307,7 +304,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
@@ -411,7 +407,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = false;                   // !testnet
@@ -513,7 +508,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = false;                    // !regtest
             forks.difficult = true;                    // !testnet
@@ -612,7 +606,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet
@@ -709,7 +702,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.bip360 = false;
             forks.bip_csmux = false;
             forks.bip_panic = false;
-            forks.bip_hashcover = false;
             forks.bip_p521 = false;
             forks.retarget = true;                     // !regtest
             forks.difficult = true;                    // !testnet

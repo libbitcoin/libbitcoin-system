@@ -77,16 +77,17 @@ BC_AUTO_TEST_CASE(shrincs__signature_size__indicators__expected)
 {
     BC_REQUIRE_EQUAL(shrincs128::signature_size(255), 5777u);
     BC_REQUIRE_EQUAL(shrincs128::signature_size(254), 548u);
-    BC_REQUIRE_EQUAL(shrincs128::signature_size(191), 1563u);
-    BC_REQUIRE_EQUAL(shrincs128::signature_size(190), 1579u);
-    BC_REQUIRE_EQUAL(shrincs128::signature_size(0), 4619u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(224), 1031u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(223), 1047u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(190), 1575u);
+    BC_REQUIRE_EQUAL(shrincs128::signature_size(0), 4615u);
 }
 
 BC_AUTO_TEST_CASE(shrincs__sizes__p128__expected)
 {
     BC_REQUIRE_EQUAL(shrincs128::stateless_size, 5777u);
     BC_REQUIRE_EQUAL(shrincs128::minimum_stateful_size, 548u);
-    BC_REQUIRE_EQUAL(shrincs128::maximum_stateful_size, 4619u);
+    BC_REQUIRE_EQUAL(shrincs128::maximum_stateful_size, 4615u);
     BC_REQUIRE_EQUAL(shrincs::p128::chains, 35u);
     BC_REQUIRE_EQUAL(shrincs::p128::digit_sum, 240u);
     BC_REQUIRE_EQUAL(shrincs::p128::forest_size, 2240u);
@@ -257,7 +258,7 @@ BC_AUTO_TEST_CASE(shrincs__verify__stateful_other_counter__false)
 
 // to_public
 
-// github.com/SHRINCS/shrincs-bip (tools/gen_test_vectors.py, 4a01ad5):
+// github.com/SHRINCS/shrincs-bip (tools/gen_test_vectors.py, 72c56c185):
 // keygen seed "bxmss-5" and its balanced depth five stateful root.
 constexpr auto keygen_secret = base16_array("659f1db58b8e2d879fc3915ba778c93b62262cbc144bf4707d0705780ba2e2e8fd88bc133af444b91aa77bcd01bd27dd");
 constexpr auto keygen_stateful = base16_array("d5dab9e1d2e67006791e40f0a8e5f1a9");
@@ -341,7 +342,7 @@ BC_AUTO_TEST_CASE(shrincs__to_public__zero_depth__zero_stateful_root)
 
 BC_AUTO_TEST_CASE(shrincs__to_public__balanced_above_index_bits__zero_stateful_root)
 {
-    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::balanced, 65), shrincs128::to_public(keygen_secret));
+    BC_REQUIRE_EQUAL(shrincs128::to_public(keygen_secret, shape::balanced, 33), shrincs128::to_public(keygen_secret));
 }
 
 // sign (stateful)

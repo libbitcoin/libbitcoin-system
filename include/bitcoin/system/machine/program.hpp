@@ -126,6 +126,7 @@ protected:
     virtual INLINE op_iterator end() const NOEXCEPT;
     virtual INLINE const transaction& tx() const NOEXCEPT;
     virtual INLINE const input_t& input() const NOEXCEPT;
+    virtual INLINE bool is_shrincs_key(const data_chunk& key) const NOEXCEPT;
     virtual INLINE bool is_p521_key(const data_chunk& key) const NOEXCEPT;
 
     // INLINE (always_inline) breaks arm-linux and s390x debug builds.
@@ -183,8 +184,7 @@ protected:
     virtual INLINE size_t stack_nonempty() const NOEXCEPT;
     virtual INLINE bool is_stack_empty() const NOEXCEPT;
     virtual INLINE bool is_stack_overflow() const NOEXCEPT;
-    virtual INLINE size_t push_limit(bool hashcover) const NOEXCEPT;
-    virtual bool is_hashcover_script() const NOEXCEPT;
+    virtual INLINE size_t push_limit() const NOEXCEPT;
 
     /// Alternate stack.
     /// -----------------------------------------------------------------------
@@ -213,10 +213,6 @@ protected:
 
     /// Parse schnorr endorsement into ec signature and signature hash flags.
     virtual INLINE const ec_signature& schnorr_split(uint8_t& sighash_flags,
-        const data_chunk& endorsement) const NOEXCEPT;
-
-    /// Parse multiplexed endorsement into signature and signature hash flags.
-    virtual INLINE data_slice multiplex_split(uint8_t& sighash_flags,
         const data_chunk& endorsement) const NOEXCEPT;
 
     /// Parse shrincs endorsement into signature and signature hash flags.
@@ -275,8 +271,6 @@ protected:
         const chunk_xptrs& endorsements) const NOEXCEPT;
     virtual inline bool verify_schnorr_signature(const data_chunk& point,
         const hash_digest& hash, const ec_signature& signature) const NOEXCEPT;
-    virtual inline bool verify_schnorr_signature(const data_chunk& key,
-        const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
     virtual inline bool verify_shrincs_signature(const data_slice& point,
         const hash_digest& hash, const data_slice& signature) const NOEXCEPT;
     virtual inline bool verify_p521_signature(const data_slice& point,
@@ -286,7 +280,7 @@ private:
     static constexpr auto relaxed = std::memory_order_relaxed;
     static constexpr auto leaf_mask = bit_not<uint32_t>(
         flags::bip342_rule | flags::bip_csmux_rule | flags::bip_panic_rule |
-        flags::bip_hashcover_rule | flags::bip_p521_rule);
+        flags::bip_p521_rule);
     using keys_array = std::array<ec_compressed, chain::multisig::maximum>;
     using sigs_array = std::array<ec_signature, chain::multisig::maximum>;
     using primary_stack = stack<Stack>;

@@ -304,7 +304,7 @@ private:
     static_assert(P::forest_height < bits<uint16_t>);
     static_assert(P::forest_bytes + P::tree_bytes + P::leaf_bytes <=
         P::digest_size);
-    static_assert(P::index_bits == bits<uint64_t>);
+    static_assert(P::index_bits < bits<uint64_t>);
     static_assert(P::spine == maximum<uint8_t>);
 };
 } // namespace shrincs

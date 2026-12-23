@@ -214,7 +214,7 @@ code witness::extract_taproot(hash_cptr& out_leaf, script::cptr& out_script,
                 return error::invalid_commitment;
 
             // The tapscript leaf version is undefined until [bip342].
-            // Multiplexed leaf version is tapscript [csmux].
+            // Leaf version 0xc2 is tapscript [csmux].
             if ((bip342 && control.is_tapscript()) ||
                 (csmux && control.version() == csmux_leaf_version))
             {
@@ -312,7 +312,7 @@ code witness::extract_merkle_root(hash_cptr& out_leaf,
         // Execute tapleaf script.
         // out stack  : [stack-elements]
         // out script : (popped-from-stack)
-        // Multiplexed leaf version is tapscript [csmux].
+        // Leaf version 0xc2 is tapscript [csmux].
         const auto tapscript = version == tapscript_version ||
             (csmux && version == csmux_leaf_version);
 

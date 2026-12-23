@@ -943,10 +943,10 @@ op_check_sig() NOEXCEPT
         ec == error::op_check_sig_schnorr2 ||
         ec == error::op_check_sig_schnorr3 ||
         ec == error::op_check_sig_budget ||
-        ec == error::op_check_sig_multiplex1 ||
-        ec == error::op_check_sig_multiplex2 ||
-        ec == error::op_check_sig_multiplex3 ||
-        ec == error::op_check_sig_multiplex4 ||
+        ec == error::op_check_shrincs_signature1 ||
+        ec == error::op_check_shrincs_signature2 ||
+        ec == error::op_check_shrincs_signature3 ||
+        ec == error::op_check_shrincs_signature4 ||
         ec == error::op_check_p521_signature1 ||
         ec == error::op_check_p521_signature2 ||
         ec == error::op_check_p521_signature3 ||
@@ -970,19 +970,26 @@ op_check_sig_verify() NOEXCEPT
     // BIP342:
     if (this->is_enabled(flags::bip342_rule))
     {
+        if (!endorsement->empty())
+        {
+            // If public key is 48 bytes it is shrincs key [panic].
+            if (this->is_shrincs_key(*key))
+                return op_check_shrincs_signature(*key, *endorsement);
+
+            // If public key is 66 bytes it is P-521 schnorr key [p521].
+            if (this->is_p521_key(*key))
+                return op_check_p521_signature(*key, *endorsement);
+
+            // If signature not empty, opcode counted toward sigops budget.
+            if (!this->sigops_increment())
+                return error::op_check_sig_budget;
+        }
+
         if (key->empty())
             return error::op_check_sig_empty_key;
 
         if (endorsement->empty())
             return error::op_check_sig_verify1;
-
-        // Public key is scheme flag and data [csmux].
-        if (this->is_enabled(flags::bip_csmux_rule))
-            return op_check_sig_multiplex(*key, *endorsement);
-
-        // If public key is 66 bytes it is P-521 schnorr key [p521].
-        if (this->is_p521_key(*key))
-            return op_check_p521_signature(*key, *endorsement);
 
         // If public key is 32 bytes it is bip340 schnorr key.
         // If signature is not empty, it is validated against public key.
@@ -1004,10 +1011,7 @@ op_check_sig_verify() NOEXCEPT
                 return error::op_check_sig_schnorr3;
         }
 
-        if (!this->sigops_increment())
-            return error::op_check_sig_budget;
-
-        // If public key size is neither 0 nor 32 bytes, it is unknown type.
+        // If public key size is not 0, 32 or of enabled type, it is unknown.
         // During script execution of signature opcodes these behave exactly as
         // known types except that signature validation considered successful.
         return error::op_success;
@@ -1038,53 +1042,6 @@ op_check_sig_verify() NOEXCEPT
 
     // TODO: use sighash and key to generate signature in sign mode.
     return error::op_success;
-}
-
-TEMPLATE
-error::op_error_t CLASS::
-op_check_sig_multiplex(const data_chunk& key,
-    const data_chunk& endorsement) NOEXCEPT
-{
-    BC_ASSERT(!key.empty() && !endorsement.empty());
-    const auto version = static_cast<chain::key_version>(key.front());
-    const auto schnorr = version == chain::key_version::schnorr;
-    const auto panic = this->is_enabled(flags::bip_panic_rule);
-    const auto shrincs = panic && version == chain::key_version::shrincs;
-    const auto p521 = panic && version == chain::key_version::p521 &&
-        this->is_enabled(flags::bip_p521_rule);
-
-    // Reserved scheme flag is unknown type, succeeds without sigops debit.
-    if (!schnorr && !shrincs && !p521)
-        return error::op_success;
-
-    // Split endorsement into signature and signature hash flags.
-    uint8_t sighash_flags;
-    const auto sig = this->multiplex_split(sighash_flags, endorsement);
-    if (sighash_flags == chain::coverage::invalid)
-        return error::op_check_sig_multiplex1;
-
-    // Generate signature hash, key version is scheme flag.
-    hash_digest hash{};
-    if (!this->signature_hash(hash, sighash_flags, version))
-        return error::op_check_sig_multiplex2;
-
-    // Verify signature against public key data and signature hash.
-    const data_slice point{ std::next(key.begin()), key.end() };
-    const auto verified = schnorr ?
-        this->verify_schnorr_signature(key, hash, sig) : (p521 ?
-        this->verify_p521_signature(point, hash, sig) :
-        this->verify_shrincs_signature(point, hash, sig));
-
-    // Scheme cost is counted toward sigops budget after verification.
-    const auto stateless = shrincs128::signature_size(endorsement.front()) ==
-        shrincs128::stateless_size;
-    const auto cost = schnorr ? chain::signature_cost : (p521 ?
-        chain::p521_signature_cost : (stateless ?
-        chain::shrincs_stateless_cost : chain::shrincs_stateful_cost));
-    if (!this->sigops_increment(cost))
-        return error::op_check_sig_multiplex3;
-
-    return verified ? error::op_success : error::op_check_sig_multiplex4;
 }
 
 TEMPLATE
@@ -1298,10 +1255,6 @@ op_check_sig_add() NOEXCEPT
     // Public key (top) is popped.
     const auto key = this->pop_chunk_();
 
-    // If public key is empty, script MUST fail and end.
-    if (key->empty())
-        return error::op_check_sig_add2;
-
     // Number (second to top) is popped.
     // If number is larger than 4 bytes, script MUST fail and end.
     int32_t number;
@@ -1311,30 +1264,41 @@ op_check_sig_add() NOEXCEPT
     // Signature (third to top) is popped.
     const auto endorsement = this->pop_chunk_();
 
+    if (!endorsement->empty())
+    {
+        // Public key is shrincs key [panic].
+        if (this->is_shrincs_key(*key))
+        {
+            if (const auto ec = op_check_shrincs_signature(*key, *endorsement))
+                return ec;
+
+            this->push_signed64(add1<int64_t>(number));
+            return error::op_success;
+        }
+
+        // Public key is P-521 schnorr key [p521].
+        if (this->is_p521_key(*key))
+        {
+            if (const auto ec = op_check_p521_signature(*key, *endorsement))
+                return ec;
+
+            this->push_signed64(add1<int64_t>(number));
+            return error::op_success;
+        }
+
+        // If signature not empty, opcode counted toward sigops budget.
+        if (!this->sigops_increment())
+            return error::op_check_sig_add7;
+    }
+
+    // If public key is empty, script MUST fail and end.
+    if (key->empty())
+        return error::op_check_sig_add2;
+
     // If signature is empty, [number] pushed, execution continues.
     if (endorsement->empty())
     {
         this->push_signed64(number);
-        return error::op_success;
-    }
-
-    // Public key is scheme flag and data [csmux].
-    if (this->is_enabled(flags::bip_csmux_rule))
-    {
-        if (const auto ec = op_check_sig_multiplex(*key, *endorsement))
-            return ec;
-
-        this->push_signed64(add1<int64_t>(number));
-        return error::op_success;
-    }
-
-    // Public key is P-521 schnorr key [p521].
-    if (this->is_p521_key(*key))
-    {
-        if (const auto ec = op_check_p521_signature(*key, *endorsement))
-            return ec;
-
-        this->push_signed64(add1<int64_t>(number));
         return error::op_success;
     }
 
@@ -1356,110 +1320,6 @@ op_check_sig_add() NOEXCEPT
             return error::op_check_sig_add6;
     }
 
-    // If signature not empty, opcode counted toward sigops budget.
-    if (!this->sigops_increment())
-        return error::op_check_sig_add7;
-
-    // If signature not empty (and successful), [number+1] pushed.
-    this->push_signed64(add1<int64_t>(number));
-    return error::op_success;
-}
-
-TEMPLATE
-error::op_error_t CLASS::
-op_check_shrincs() NOEXCEPT
-{
-    // reserved_210 subsumed by op_checkshrincs when hashcover active.
-    if (!this->is_enabled(flags::bip_hashcover_rule))
-        return op_unevaluated(opcode::reserved_210);
-
-    if (this->stack_size() < 2u)
-        return error::op_check_shrincs1;
-
-    const auto key = this->pop_chunk_();
-    const auto endorsement = this->pop_chunk_();
-
-    // If public key is empty, script MUST fail and end.
-    if (key->empty())
-        return error::op_check_shrincs2;
-
-    // If signature is empty, false pushed, execution continues.
-    if (endorsement->empty())
-    {
-        this->push_bool(false);
-        return error::op_success;
-    }
-
-    if (const auto ec = op_check_shrincs_signature(*key, *endorsement))
-        return ec;
-
-    this->push_bool(true);
-    return error::op_success;
-}
-
-TEMPLATE
-error::op_error_t CLASS::
-op_check_shrincs_verify() NOEXCEPT
-{
-    // reserved_211 subsumed by op_checkshrincsverify when hashcover active.
-    if (!this->is_enabled(flags::bip_hashcover_rule))
-        return op_unevaluated(opcode::reserved_211);
-
-    if (this->stack_size() < 2u)
-        return error::op_check_shrincs_verify1;
-
-    const auto key = this->pop_chunk_();
-    const auto endorsement = this->pop_chunk_();
-
-    // If public key is empty, script MUST fail and end.
-    if (key->empty())
-        return error::op_check_shrincs_verify2;
-
-    // If signature is empty, script MUST fail and end.
-    if (endorsement->empty())
-        return error::op_check_shrincs_verify3;
-
-    return op_check_shrincs_signature(*key, *endorsement);
-}
-
-TEMPLATE
-error::op_error_t CLASS::
-op_check_shrincs_add() NOEXCEPT
-{
-    // reserved_212 subsumed by op_checkshrincsadd when hashcover active.
-    if (!this->is_enabled(flags::bip_hashcover_rule))
-        return op_unevaluated(opcode::reserved_212);
-
-    // If fewer than 3 elements on stack, script MUST fail and end.
-    if (this->stack_size() < 3u)
-        return error::op_check_shrincs_add1;
-
-    // Public key (top) is popped.
-    const auto key = this->pop_chunk_();
-
-    // If public key is empty, script MUST fail and end.
-    if (key->empty())
-        return error::op_check_shrincs_add2;
-
-    // Number (second to top) is popped.
-    // If number is larger than 4 bytes, script MUST fail and end.
-    int32_t number;
-    if (!this->pop_signed32_(number))
-        return error::op_check_shrincs_add3;
-
-    // Signature (third to top) is popped.
-    const auto endorsement = this->pop_chunk_();
-
-    // If signature is empty, [number] pushed, execution continues.
-    if (endorsement->empty())
-    {
-        this->push_signed64(number);
-        return error::op_success;
-    }
-
-    if (const auto ec = op_check_shrincs_signature(*key, *endorsement))
-        return ec;
-
     // If signature not empty (and successful), [number+1] pushed.
     this->push_signed64(add1<int64_t>(number));
     return error::op_success;
@@ -1472,11 +1332,7 @@ op_check_shrincs_signature(const data_chunk& key,
 {
     BC_ASSERT(!key.empty() && !endorsement.empty());
 
-    // Key not of shrincs size is unknown type, succeeds without sigops debit.
-    if (key.size() != array_count<shrincs128::public_t>)
-        return error::op_success;
-
-    // Signature cost is counted toward sigops budget.
+    // Signature cost is counted toward sigops budget before verification.
     const auto stateless = shrincs128::signature_size(endorsement.front()) ==
         shrincs128::stateless_size;
     if (!this->sigops_increment(stateless ? chain::shrincs_stateless_cost :

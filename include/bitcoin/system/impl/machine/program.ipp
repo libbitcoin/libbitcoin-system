@@ -59,8 +59,7 @@ initialize() const NOEXCEPT
     const auto bip342 = is_enabled(flags::bip342_rule);
 
     // Succeed if any success code, overrides all codes and errors [bip342].
-    const auto hashcover = is_hashcover_script();
-    if (bip342 && script_->is_prevalid() && !hashcover)
+    if (bip342 && script_->is_prevalid())
         return error::prevalid_script;
 
     // Fail if last op is underflow (same behavior as prefail, invalid code).
@@ -73,7 +72,7 @@ initialize() const NOEXCEPT
 
     // Apply stack element limit (520) to initial witness [bip342|bip141].
     if ((bip342 || bip141) && witness_ &&
-        !chain::witness::is_push_size(*witness_, push_limit(hashcover)))
+        !chain::witness::is_push_size(*witness_, push_limit()))
         return error::invalid_witness_stack;
 
     // Script size limit (10,000) [0.3.7+], removed [bip342].
@@ -117,6 +116,14 @@ INLINE const typename CLASS::input_t& CLASS::
 input() const NOEXCEPT
 {
     return traits::at(input_);
+}
+
+TEMPLATE
+INLINE bool CLASS::
+is_shrincs_key(const data_chunk& key) const NOEXCEPT
+{
+    return is_enabled(flags::bip_panic_rule) &&
+        key.size() == array_count<shrincs128::public_t>;
 }
 
 TEMPLATE
@@ -549,31 +556,13 @@ is_stack_overflow() const NOEXCEPT
     return (stack_size() + alternate_.size()) > chain::max_unified_stack_size;
 }
 
-// Stack element limit is 6,000 in csmux leaf [csmux] or hashcover script.
+// Stack element limit is 6,000 in csmux leaf [csmux].
 TEMPLATE
 INLINE size_t CLASS::
-push_limit(bool hashcover) const NOEXCEPT
+push_limit() const NOEXCEPT
 {
-    if (hashcover)
-        return chain::max_hashcover_push_size;
-
     return is_enabled(flags::bip_csmux_rule) ? chain::max_csmux_push_size :
         chain::max_push_data_size;
-}
-
-// Script has shrincs opcode and no other success opcode [hashcover].
-TEMPLATE
-bool CLASS::
-is_hashcover_script() const NOEXCEPT
-{
-    if (!is_enabled(flags::bip_hashcover_rule) || !script_->is_prevalid())
-        return false;
-
-    const auto& ops = script_->ops();
-    return std::all_of(ops.cbegin(), ops.cend(), [](const auto& op) NOEXCEPT
-    {
-        return !op.is_success() || op.is_shrincs();
-    });
 }
 
 // private
@@ -707,7 +696,7 @@ sigops_increment(size_t cost) NOEXCEPT
 
     // Executing signature op with non-empty signature decrements budget by 50.
     // If budget falls below zero script fails immediately [bip342].
-    // Multiplexed signature decrements budget by scheme cost [csmux].
+    // Shrincs and P-521 signatures decrement budget by scheme cost [csmux].
 
     // Budget initialized add1(50) to make it zero-based, avoiding signed type.
     budget_ = floored_subtract(budget_, cost);
