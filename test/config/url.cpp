@@ -292,4 +292,13 @@ BC_AUTO_TEST_CASE(url__construct__ip_address__expected)
     BC_REQUIRE_EQUAL(instance.port(), 42u);
 }
 
+BC_AUTO_TEST_CASE(url__construct__ipv6_address__bracketed_round_trip)
+{
+    const config::authority authority("[::1]");
+    const config::url instance(authority.ip(), 42);
+    BC_REQUIRE_EQUAL(instance.host(), "[::1]");
+    BC_REQUIRE_EQUAL(instance.to_uri(), "[::1]:42");
+    BC_REQUIRE_EQUAL(config::url(instance.to_uri()), instance);
+}
+
 BC_AUTO_TEST_SUITE_END()

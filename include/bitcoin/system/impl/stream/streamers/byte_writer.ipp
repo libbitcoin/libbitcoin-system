@@ -245,10 +245,16 @@ template <typename OStream>
 void byte_writer<OStream>::write_bytes(bytereader& in, size_t size) NOEXCEPT
 {
     data_array<256> buffer{};
-    while (!is_zero(size) && in)
+    while (!is_zero(size))
     {
         const auto part = std::min(size, buffer.size());
         in.read_bytes(buffer.data(), part);
+        if (!in)
+        {
+            invalid();
+            return;
+        }
+
         do_write_bytes(buffer.data(), part);
         size -= part;
     }
@@ -331,9 +337,6 @@ void byte_writer<OStream>::do_write_bytes(const uint8_t* data,
     size_t size) NOEXCEPT
 {
     // It is not generally more efficient to call stream_->put() for one byte.
-
-    // Write past stream start invalidates stream unless size exceeds maximum.
-    BC_ASSERT(size <= maximum);
     stream_->write(pointer_cast<const char>(data),
         possible_narrow_and_sign_cast<typename OStream::pos_type>(size));
 

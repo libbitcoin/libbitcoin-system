@@ -206,9 +206,10 @@ protected:
 
     // Maximum addressable stream position.
     // Should be defined on IStream::pos_type, but that is implementation
-    // defined and not integer domain. Could rely on std::streamsize, but this
-    // exceeds max_size_t in 32 bit, so limit to max_size_t.
-    static constexpr size_t maximum = system::maximum<size_t>;
+    // defined and not integer domain. std::streamsize is signed and may
+    // exceed max_size_t in 32 bit, so limit it to max_size_t.
+    static constexpr size_t maximum =
+        system::limit<size_t>(system::maximum<std::streamsize>);
 
     // For make_streamer<>.
     byte_reader() NOEXCEPT;

@@ -67,7 +67,7 @@ template <typename IStream>
 uint64_t bit_reader<IStream>::read_bits(size_t bits) NOEXCEPT
 {
     uint64_t out = 0;
-    bits = lesser(bc::bits<size_t>, bits);
+    bits = lesser(bc::bits<uint64_t>, bits);
 
     // 'bits' is count of rightmost bits in 'out'.
     // Bits written from left to right using right-relative offset.

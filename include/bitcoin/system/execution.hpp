@@ -143,6 +143,16 @@ std::vector<Iterator> bounds(const policy& policy, Iterator first,
     return out;
 }
 
+/// Wait for every future, then rethrow the first exception, if any.
+inline void wait_all(std::vector<std::future<void>>& futures) THROWS
+{
+    for (auto& future: futures)
+        future.wait();
+
+    for (auto& future: futures)
+        future.get();
+}
+
 /// Run task(first, last, index) on the pool for each chunk and wait for all.
 template <typename Iterator, typename Task>
 void chunked(const policy& policy, Iterator first, Iterator last,
@@ -160,8 +170,7 @@ void chunked(const policy& policy, Iterator first, Iterator last,
         futures.push_back(pool.submit([=]() { task(from, to, index); }));
     }
 
-    for (auto& future: futures)
-        future.get();
+    wait_all(futures);
 }
 
 } // namespace execution
@@ -328,9 +337,7 @@ void sort(const bc::system::execution::policy& policy, Iterator first,
         if (bc::is_even(runs.size()))
             merged.push_back(runs.back());
 
-        for (auto& future: futures)
-            future.get();
-
+        bc::system::execution::wait_all(futures);
         runs = std::move(merged);
     }
 }

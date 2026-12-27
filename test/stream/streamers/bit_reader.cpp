@@ -308,6 +308,26 @@ BC_AUTO_TEST_CASE(bit_reader__rewind__past_begin__invalid)
     BC_REQUIRE(!reader);
 }
 
+// read_bits
+
+BC_AUTO_TEST_CASE(bit_reader__read_bits__sixty_four__all_read)
+{
+    const auto source = base16_chunk("0123456789abcdef");
+    read::bits::copy reader(source);
+    BC_REQUIRE_EQUAL(reader.read_bits(64), uint64_t{ 0x0123456789abcdef });
+    BC_REQUIRE(reader.is_exhausted());
+    BC_REQUIRE(reader);
+}
+
+BC_AUTO_TEST_CASE(bit_reader__read_bits__above_sixty_four__sixty_four_read)
+{
+    const auto source = base16_chunk("0123456789abcdef01");
+    read::bits::copy reader(source);
+    BC_REQUIRE_EQUAL(reader.read_bits(65), uint64_t{ 0x0123456789abcdef });
+    BC_REQUIRE_EQUAL(reader.read_byte(), 0x01u);
+    BC_REQUIRE(reader);
+}
+
 #endif // BIT_READER_CONTEXT
 
 #ifdef BIT_READER_BIG_ENDIAN
