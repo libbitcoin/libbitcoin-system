@@ -193,7 +193,13 @@ inline void declassify(const Type& value) NOEXCEPT
 template <typename Integer, if_integral_integer<Integer> = true>
 INLINE constexpr Integer opaque(Integer value) NOEXCEPT
 {
-#if !defined(HAVE_MSC) && !defined(HAVE_PTX)
+#if defined(HAVE_MSC) && !defined(HAVE_PTX)
+    if (!std::is_constant_evaluated())
+    {
+        const volatile auto hidden = value;
+        return hidden;
+    }
+#elif !defined(HAVE_PTX)
     if (!std::is_constant_evaluated())
         __asm__("" : "+r"(value));
 #endif
@@ -204,7 +210,13 @@ INLINE constexpr Integer opaque(Integer value) NOEXCEPT
 template <typename Extended, if_extended<Extended> = true>
 INLINE Extended opaque(Extended value) NOEXCEPT
 {
-#if !defined(HAVE_MSC) && !defined(HAVE_PTX)
+#if defined(HAVE_MSC) && !defined(HAVE_PTX)
+    if constexpr (have<Extended>)
+    {
+        const auto* const volatile hidden = &value;
+        return *hidden;
+    }
+#elif !defined(HAVE_PTX)
     if constexpr (have<Extended>)
     {
     #if defined(HAVE_NEON)
