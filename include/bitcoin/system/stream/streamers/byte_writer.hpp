@@ -135,12 +135,6 @@ public:
 protected:
     static constexpr uint8_t pad() { return 0x00; };
 
-    // Maximum addressable stream position.
-    // Should be defined on OStream::pos_type, but that is implementation
-    // defined and not integer domain. Could rely on std::streamsize, but this
-    // exceeds max_size_t in 32 bit, so limit to max_size_t.
-    static constexpr size_t maximum = system::maximum<size_t>;
-
     // For make_streamer<>.
     byte_writer() NOEXCEPT;
     virtual void set_stream(OStream* stream) NOEXCEPT;

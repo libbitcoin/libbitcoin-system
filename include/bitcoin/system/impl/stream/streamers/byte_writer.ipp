@@ -337,9 +337,6 @@ void byte_writer<OStream>::do_write_bytes(const uint8_t* data,
     size_t size) NOEXCEPT
 {
     // It is not generally more efficient to call stream_->put() for one byte.
-
-    // Write past stream start invalidates stream unless size exceeds maximum.
-    BC_ASSERT(size <= maximum);
     stream_->write(pointer_cast<const char>(data),
         possible_narrow_and_sign_cast<typename OStream::pos_type>(size));
 
