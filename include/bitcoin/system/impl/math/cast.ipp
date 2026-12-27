@@ -251,8 +251,7 @@ inline bool to_integer(Integer& out, Float value, bool whole) NOEXCEPT
     if (whole && (std::fabs(value - integer) > tolerance))
         return false;
 
-    // The domain maximum may round up to the power of two above it, which is
-    // exactly represented, as is the domain minimum.
+    // Bounds are powers of two, exact in Float.
     constexpr auto digits = std::numeric_limits<Integer>::digits;
     if (integer >= std::ldexp(Float{ 1 }, digits) ||
         integer < static_cast<Float>(std::numeric_limits<Integer>::min()))
@@ -294,8 +293,7 @@ inline Integer to_truncated_integer(Float value) NOEXCEPT
     if (!std::isfinite(value))
         return std::numeric_limits<Integer>::max();
 
-    // The domain maximum may round up to the power of two above it, which is
-    // exactly represented, as is the domain minimum.
+    // Bounds are powers of two, exact in Float.
     constexpr auto digits = std::numeric_limits<Integer>::digits;
     const auto integer = std::trunc(value);
     if (integer >= std::ldexp(Float{ 1 }, digits))
