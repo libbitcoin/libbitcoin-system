@@ -466,4 +466,168 @@ BC_AUTO_TEST_CASE(interpreter__connect_witness__tapscript_bip342_off__script_suc
     BC_REQUIRE_EQUAL(connector::connect_witness({ flags::bip141_rule | flags::bip341_rule }, tx, it, prevout, false, capture), error::script_success);
 }
 
+// Signature hash subscripts, with signatures verified.
+// ----------------------------------------------------------------------------
+
+using verifier = interpreter_accessor<contiguous_stack>;
+
+constexpr uint64_t signed_value = 42;
+constexpr auto segwit_rules = flags::bip16_rule | flags::bip141_rule |
+    flags::bip143_rule;
+constexpr auto signing_secret = base16_array(
+    "b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef");
+
+static data_chunk signing_key() NOEXCEPT
+{
+    ec_compressed key{};
+    secret_to_public(key, signing_secret);
+    return to_chunk(key);
+}
+
+static endorsement endorse_hash(const hash_digest& hash,
+    uint8_t sighash_flags) NOEXCEPT
+{
+    endorsement out{};
+    ec_signature signature{};
+    ecdsa::sign(signature, signing_secret, hash);
+    ecdsa::encode_signature(out, signature);
+    out.push_back(sighash_flags);
+    return out;
+}
+
+// <endorsement> OP_DROP OP_CHECKSIG, with push opcode bytes as specified.
+static script to_embedding_script(const data_chunk& push,
+    const endorsement& signature) NOEXCEPT
+{
+    const data_chunk suffix
+    {
+        static_cast<uint8_t>(opcode::drop),
+        static_cast<uint8_t>(opcode::checksig)
+    };
+
+    return script{ build_chunk({ push, signature, suffix }), false };
+}
+
+// A script cannot be signed by a signature that it contains, so key is
+// recovered from the signature and the hash of the full (unstripped) script.
+static transaction recovered_key_tx(const script& prevout,
+    const endorsement& signature) NOEXCEPT
+{
+    hash_digest hash{};
+    const auto tx = connect_tx(script{}, prevout);
+    tx.signature_hash(hash, tx.inputs_ptr()->cbegin(), prevout, signed_value,
+        {}, script_version::unversioned, coverage::hash_all, flags::no_rules);
+
+    ec_compressed key{};
+    recoverable_signature recoverable{};
+    ecdsa::sign_recoverable(recoverable, signing_secret, one_hash);
+    ecdsa::recover_public(key, recoverable, hash);
+
+    const operations ops
+    {
+        operation{ signature, false },
+        operation{ to_chunk(key), false }
+    };
+
+    return connect_tx(script{ ops }, prevout);
+}
+
+// Second input has no corresponding output.
+static transaction single_overflow_tx() NOEXCEPT
+{
+    const operations input_ops
+    {
+        operation{ endorse_hash(one_hash, coverage::hash_single), false }
+    };
+
+    const operations prevout_ops
+    {
+        operation{ signing_key(), false },
+        operation{ opcode::checksig }
+    };
+
+    const inputs ins
+    {
+        input{ point{ one_hash, 0 }, script{}, max_input_sequence },
+        input{ point{ one_hash, 1 }, script{ input_ops }, max_input_sequence }
+    };
+
+    const outputs outs{ output{ signed_value, script{} } };
+    const transaction tx{ 1, ins, outs, 0 };
+    const output prevout{ signed_value, script{ prevout_ops } };
+    tx.inputs_ptr()->back()->prevout = to_shared(prevout);
+    return tx;
+}
+
+// <condition> OP_IF OP_CODESEPARATOR OP_ENDIF <key> OP_CHECKSIG, with signature
+// over the full script.
+static transaction conditional_separator_tx(opcode condition) NOEXCEPT
+{
+    const script embedded
+    {
+        operations
+        {
+            operation{ condition },
+            operation{ opcode::if_ },
+            operation{ opcode::codeseparator },
+            operation{ opcode::endif },
+            operation{ signing_key(), false },
+            operation{ opcode::checksig }
+        }
+    };
+
+    const auto program = witness_program(embedded);
+    const script prevout{ script::to_pay_witness_pattern(0, program) };
+
+    endorsement signature{};
+    connect_tx(script{}, prevout).create_endorsement(signature, signing_secret,
+        embedded, 0, signed_value, coverage::hash_all,
+        script_version::segwit, segwit_rules);
+
+    const chunk_cptrs stack
+    {
+        to_shared<data_chunk>(signature),
+        to_shared<data_chunk>(embedded.to_data(false))
+    };
+
+    return connect_tx(script{}, prevout, chain::witness{ stack });
+}
+
+// Only a nominal push of the endorsement is stripped from the subscript.
+BC_AUTO_TEST_CASE(interpreter__connect__embedded_endorsement_push_one_size__retained_script_success)
+{
+    const auto signature = endorse_hash(one_hash, coverage::hash_all);
+    const auto size = narrow_cast<uint8_t>(signature.size());
+    const auto prevout = to_embedding_script({ static_cast<uint8_t>(opcode::push_one_size), size }, signature);
+    const auto tx = recovered_key_tx(prevout, signature);
+    BC_REQUIRE_EQUAL(verifier::connect({ flags::bip66_rule }, tx, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(interpreter__connect__embedded_endorsement_nominal_push__stripped_stack_false)
+{
+    const auto signature = endorse_hash(one_hash, coverage::hash_all);
+    const auto size = narrow_cast<uint8_t>(signature.size());
+    const auto prevout = to_embedding_script({ size }, signature);
+    const auto tx = recovered_key_tx(prevout, signature);
+    BC_REQUIRE_EQUAL(verifier::connect({ flags::bip66_rule }, tx, 0), error::stack_false);
+}
+
+BC_AUTO_TEST_CASE(interpreter__connect__hash_single_output_overflow_signed_one_hash__script_success)
+{
+    const auto tx = single_overflow_tx();
+    BC_REQUIRE_EQUAL(verifier::connect({ flags::bip66_rule }, tx, 1), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(interpreter__connect__segwit_unexecuted_codeseparator_signed_full_script__script_success)
+{
+    const auto tx = conditional_separator_tx(opcode::push_size_0);
+    BC_REQUIRE_EQUAL(verifier::connect({ segwit_rules }, tx, 0), error::script_success);
+}
+
+BC_AUTO_TEST_CASE(interpreter__connect__segwit_executed_codeseparator_signed_full_script__stack_false)
+{
+    const auto tx = conditional_separator_tx(opcode::push_positive_1);
+    BC_REQUIRE_EQUAL(verifier::connect({ segwit_rules }, tx, 0), error::stack_false);
+}
+
 BC_AUTO_TEST_SUITE_END()
