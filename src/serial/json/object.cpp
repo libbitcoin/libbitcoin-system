@@ -146,14 +146,20 @@ object::iterator object::erase(const_iterator position) NOEXCEPT
 {
     const auto offset = std::distance(cbegin(), position);
     const auto index = possible_narrow_and_sign_cast<size_t>(offset);
-    if (index != sub1(members_.size()))
+    const auto last = sub1(members_.size());
+    if (buckets_)
+        relink(index, members_[index].next_);
+
+    if (index != last)
+    {
+        if (buckets_)
+            relink(last, index);
+
         members_[index] = std::move(members_.back());
+    }
 
     members_.pop_back();
-
-    BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
-    reindex();
-    BC_POP_WARNING()
+    unindex();
 
     return std::next(begin(), offset);
 }
@@ -171,11 +177,26 @@ size_t object::erase(std::string_view key) NOEXCEPT
 object::iterator object::stable_erase(const_iterator position) NOEXCEPT
 {
     const auto offset = std::distance(cbegin(), position);
-    members_.erase(std::next(members_.cbegin(), offset));
+    const auto index = possible_narrow_and_sign_cast<size_t>(offset);
+    if (buckets_)
+        relink(index, members_[index].next_);
 
-    BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
-    reindex();
-    BC_POP_WARNING()
+    members_.erase(std::next(members_.cbegin(), offset));
+    unindex();
+
+    if (buckets_)
+    {
+        const auto shift = [index](size_t next) NOEXCEPT
+        {
+            return next == npos || next < index ? next : sub1(next);
+        };
+
+        for (auto& bucket: *buckets_)
+            bucket = shift(bucket);
+
+        for (auto& member: members_)
+            member.next_ = shift(member.next_);
+    }
 
     return std::next(begin(), offset);
 }
@@ -266,14 +287,29 @@ void object::link(size_t position) NOEXCEPT
     buckets[bucket] = position;
 }
 
-void object::reindex() THROWS
+// Redirect the link to the from position.
+void object::relink(size_t from, size_t to) NOEXCEPT
+{
+    auto& buckets = *buckets_;
+    const auto bucket = std::hash<std::string_view>{}(members_[from].key_) %
+        buckets.size();
+
+    auto next = &buckets[bucket];
+    while (*next != from)
+        next = &members_[*next].next_;
+
+    *next = to;
+}
+
+// Drop the index when below its threshold.
+void object::unindex() NOEXCEPT
 {
     if (members_.size() <= indexed)
-    {
         buckets_.reset();
-        return;
-    }
+}
 
+void object::reindex() THROWS
+{
     const auto count = two * members_.size();
     if (!buckets_)
         buckets_ = std::make_unique<std::vector<size_t>>();

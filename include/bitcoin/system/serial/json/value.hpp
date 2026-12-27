@@ -365,6 +365,8 @@ private:
     size_t locate(std::string_view key) const NOEXCEPT;
     iterator append(key_value_pair&& member) THROWS;
     void link(size_t position) NOEXCEPT;
+    void relink(size_t from, size_t to) NOEXCEPT;
+    void unindex() NOEXCEPT;
     void reindex() THROWS;
 
     std::vector<key_value_pair> members_;
