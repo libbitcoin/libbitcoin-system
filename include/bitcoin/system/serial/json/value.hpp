@@ -64,6 +64,14 @@ struct value_from_tag {};
 template <typename Type>
 struct value_to_tag {};
 
+/// value_from/value_to resolve in order:
+/// - tag_invoke(value_from_tag, value&, const Type&) found by ADL, or
+///   tag_invoke(value_to_tag<Type>, const value&) found by ADL.
+/// - json value types, bool, numbers (exact), strings and nullptr_t.
+/// - std::optional (null when empty), std::variant (first that converts),
+///   std::monostate (null).
+/// - maps with string keys (object), ranges (array), tuples (array).
+/// Conversion failures throw json::exception.
 template <typename Type>
 value value_from(Type&& from) THROWS;
 template <typename Type>
@@ -344,6 +352,8 @@ public:
     template <typename Type>
     std::pair<iterator, bool> insert_or_assign(std::string_view key,
         Type&& element) THROWS;
+    std::pair<iterator, bool> insert_or_assign(
+        key_value_pair&& member) THROWS;
     template <typename Pair>
     std::pair<iterator, bool> insert(Pair&& pair) THROWS;
     void insert(init_list list) THROWS;
@@ -363,6 +373,8 @@ private:
     size_t locate(std::string_view key) const NOEXCEPT;
     iterator append(key_value_pair&& member) THROWS;
     void link(size_t position) NOEXCEPT;
+    void relink(size_t from, size_t to) NOEXCEPT;
+    void unindex() NOEXCEPT;
     void reindex() THROWS;
 
     std::vector<key_value_pair> members_;

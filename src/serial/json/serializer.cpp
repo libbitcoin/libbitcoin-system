@@ -50,6 +50,10 @@ constexpr auto escapes = []() NOEXCEPT
     return table;
 }();
 
+// Sign, the digits of the largest magnitude and ".0".
+constexpr auto whole_bytes = 4_size +
+    std::numeric_limits<double>::max_exponent10;
+
 static size_t format_double(char* data, char* end, double number) NOEXCEPT
 {
     if (std::isnan(number))
@@ -67,7 +71,11 @@ static size_t format_double(char* data, char* end, double number) NOEXCEPT
     }
 
     // Shortest round-trip decimal, with a fraction so that it parses as double.
-    auto out = std::to_chars(data, end, number, std::chars_format::fixed).ptr;
+    const auto result = std::to_chars(data, end, number,
+        std::chars_format::fixed);
+    BC_ASSERT(result.ec == std::errc{});
+
+    auto out = result.ptr;
     if (std::find(data, out, '.') == out)
     {
         *out++ = '.';
@@ -193,6 +201,7 @@ size_t serializer::format(char* data, const value& element) NOEXCEPT
         case kind::double_:
         default:
         {
+            static_assert(pending_bytes >= whole_bytes);
             return format_double(data, end, element.get_double());
         }
     }

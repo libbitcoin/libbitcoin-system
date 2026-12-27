@@ -319,7 +319,6 @@
 #include <bitcoin/system/serial/capnp/capnp.hpp>
 #include <bitcoin/system/serial/capnp/reader.hpp>
 #include <bitcoin/system/serial/capnp/types.hpp>
-#include <bitcoin/system/serial/json/conversion.hpp>
 #include <bitcoin/system/serial/json/json.hpp>
 #include <bitcoin/system/serial/json/parser.hpp>
 #include <bitcoin/system/serial/json/serializer.hpp>

@@ -55,7 +55,10 @@ void hex_writer<OStream>::do_write_bytes(const uint8_t* data,
 
     // Batching avoids writing to dynamically-allocated buffer of size.
     constexpr size_t batch = 128;
-    std::array<char, batch * octet_width> chars{};
+    BC_PUSH_WARNING(NO_UNINITIALZIED_VARIABLE)
+    std::array<char, batch * octet_width> chars;
+    BC_POP_WARNING()
+
     const auto bytes = pointer_cast<uint8_t>(chars.data());
 
     BC_PUSH_WARNING(NO_POINTER_ARITHMETIC)

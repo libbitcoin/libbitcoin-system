@@ -19,7 +19,6 @@
 #ifndef LIBBITCOIN_SYSTEM_SERIAL_JSON_JSON_HPP
 #define LIBBITCOIN_SYSTEM_SERIAL_JSON_JSON_HPP
 
-#include <bitcoin/system/serial/json/conversion.hpp>
 #include <bitcoin/system/serial/json/parser.hpp>
 #include <bitcoin/system/serial/json/serializer.hpp>
 #include <bitcoin/system/serial/json/value.hpp>

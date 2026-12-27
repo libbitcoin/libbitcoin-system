@@ -49,6 +49,38 @@ static std::string keys(const object& instance)
     return out;
 }
 
+// Every member is found by its key, at its own position.
+static bool is_indexed(const object& instance)
+{
+    return std::all_of(instance.cbegin(), instance.cend(),
+        [&](const key_value_pair& member)
+        {
+            return instance.find(member.key()) == &member;
+        });
+}
+
+// Erase by stride until empty, true if lookups are correct after each erase.
+static bool erases_match(size_t stride, bool stable)
+{
+    auto instance = make_many();
+    for (auto next = stride; !instance.empty(); next += stride)
+    {
+        const auto size = instance.size();
+        const auto it = std::next(instance.cbegin(), next % size);
+        const std::string key{ it->key() };
+        if (stable)
+            instance.stable_erase(it);
+        else
+            instance.erase(it);
+
+        if (instance.contains(key) || !is_indexed(instance) ||
+            instance.size() != sub1(size))
+            return false;
+    }
+
+    return true;
+}
+
 BC_AUTO_TEST_CASE(json_object__construct__default__empty)
 {
     const object instance{};
@@ -127,6 +159,23 @@ BC_AUTO_TEST_CASE(json_object__insert_or_assign__existing__replaced_in_place)
     BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":3,"b":2})");
 }
 
+BC_AUTO_TEST_CASE(json_object__insert_or_assign__existing_member__replaced_in_place)
+{
+    object instance{ { "a", 1 }, { "b", 2 } };
+    const auto result = instance.insert_or_assign({ std::string{ "a" }, value{ 3 } });
+    BC_REQUIRE(!result.second);
+    BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":3,"b":2})");
+}
+
+BC_AUTO_TEST_CASE(json_object__insert_or_assign__absent_member__appended)
+{
+    object instance{ { "a", 1 } };
+    const auto result = instance.insert_or_assign({ std::string{ "b" }, value{ 2 } });
+    BC_REQUIRE(result.second);
+    BC_REQUIRE_EQUAL(result.first->key(), "b");
+    BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":1,"b":2})");
+}
+
 BC_AUTO_TEST_CASE(json_object__insert__pair_and_list__not_replaced)
 {
     object instance{ { "a", 1 } };
@@ -193,6 +242,29 @@ BC_AUTO_TEST_CASE(json_object__indexed__erase_then_lookup__expected)
     BC_REQUIRE_EQUAL(instance.at("k39").as_string(), "k39");
     BC_REQUIRE_EQUAL(std::next(instance.cbegin(), 5)->key(), "k39");
     BC_REQUIRE_EQUAL(instance.size(), sub1(sub1(many_keys.size())));
+}
+
+BC_AUTO_TEST_CASE(json_object__indexed__erase_all__lookups_expected)
+{
+    BC_REQUIRE(erases_match(0, false));
+    BC_REQUIRE(erases_match(7, false));
+    BC_REQUIRE(erases_match(39, false));
+}
+
+BC_AUTO_TEST_CASE(json_object__indexed__stable_erase_all__lookups_expected)
+{
+    BC_REQUIRE(erases_match(0, true));
+    BC_REQUIRE(erases_match(7, true));
+    BC_REQUIRE(erases_match(39, true));
+}
+
+BC_AUTO_TEST_CASE(json_object__indexed__erase_then_emplace__lookups_expected)
+{
+    auto instance = make_many();
+    BC_REQUIRE_EQUAL(instance.erase("k05"), 1u);
+    BC_REQUIRE(instance.emplace("k05", 5).second);
+    BC_REQUIRE_EQUAL(instance.size(), many_keys.size());
+    BC_REQUIRE(is_indexed(instance));
 }
 
 BC_AUTO_TEST_CASE(json_object__indexed__copy__lookup_expected)

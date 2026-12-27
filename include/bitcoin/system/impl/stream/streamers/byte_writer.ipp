@@ -244,7 +244,10 @@ void byte_writer<OStream>::write_bytes(const uint8_t* data,
 template <typename OStream>
 void byte_writer<OStream>::write_bytes(bytereader& in, size_t size) NOEXCEPT
 {
-    data_array<256> buffer{};
+    BC_PUSH_WARNING(NO_UNINITIALZIED_VARIABLE)
+    data_array<256> buffer;
+    BC_POP_WARNING()
+
     while (!is_zero(size))
     {
         const auto part = std::min(size, buffer.size());
