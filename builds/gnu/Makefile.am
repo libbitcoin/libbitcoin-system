@@ -239,7 +239,6 @@ src_libbitcoin_system_la_SOURCES = \
     ${srcdir}/../../src/unicode/utf8_everywhere/unicode_ostream.cpp \
     ${srcdir}/../../src/unicode/utf8_everywhere/unicode_streambuf.cpp \
     ${srcdir}/../../src/wallet/account.cpp \
-    ${srcdir}/../../src/wallet/context.cpp \
     ${srcdir}/../../src/wallet/descriptor.cpp \
     ${srcdir}/../../src/wallet/message.cpp \
     ${srcdir}/../../src/wallet/neutrino.cpp \

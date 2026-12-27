@@ -327,7 +327,7 @@ namespace ctx
 {
     namespace btc
     {
-        const context main
+        inline const context main
         {
             prefix::hd::main::btc,
             prefix::p2w::main::btc,
@@ -339,7 +339,7 @@ namespace ctx
             prefix::sp_spend::main::btc,
             prefix::coin::main::btc
         };
-        const context test
+        inline const context test
         {
             prefix::hd::test::btc,
             prefix::p2w::test::btc,
@@ -351,7 +351,7 @@ namespace ctx
             prefix::sp_spend::test::btc,
             prefix::coin::test::btc
         };
-        const context regtest
+        inline const context regtest
         {
             prefix::hd::regtest::btc,
             prefix::p2w::regtest::btc,
@@ -366,7 +366,7 @@ namespace ctx
     }
     namespace ltc
     {
-        const context main
+        inline const context main
         {
             prefix::hd::main::ltc,
             prefix::p2w::main::ltc,
@@ -378,7 +378,7 @@ namespace ctx
             prefix::sp_spend::undefined,
             prefix::coin::main::ltc
         };
-        const context test
+        inline const context test
         {
             prefix::hd::test::ltc,
             prefix::p2w::test::ltc,
@@ -390,7 +390,7 @@ namespace ctx
             prefix::sp_spend::undefined,
             prefix::coin::test::ltc
         };
-        const context regtest
+        inline const context regtest
         {
             prefix::hd::regtest::ltc,
             prefix::p2w::regtest::ltc,
@@ -405,17 +405,15 @@ namespace ctx
     }
 }
 
-// TODO: these are static initializations.
-
 /// Predefined contexts for use as default parameter values.
-extern BC_API const context btc_mainnet;
-extern BC_API const context btc_testnet;
-extern BC_API const context btc_regtest;
-extern BC_API const context ltc_mainnet;
-extern BC_API const context ltc_testnet;
-extern BC_API const context ltc_regtest;
+inline const context btc_mainnet = ctx::btc::main;
+inline const context btc_testnet = ctx::btc::test;
+inline const context btc_regtest = ctx::btc::regtest;
+inline const context ltc_mainnet = ctx::ltc::main;
+inline const context ltc_testnet = ctx::ltc::test;
+inline const context ltc_regtest = ctx::ltc::regtest;
 
-extern BC_API const context btc;
+inline const context btc = btc_mainnet;
 
 } // namespace wallet
 } // namespace system
