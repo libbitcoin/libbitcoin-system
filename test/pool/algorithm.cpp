@@ -628,6 +628,45 @@ struct contest_state
     }
 };
 
+// Rows: R=0 and S=1 spend X:0, A=2 and B=3 spend R:0, N=4 spends R:1.
+// Confirmed X is not a row. Inputs: 0 R, 1 S, 2 A, 3 B, 4 N. Rings: X:0
+// (0, 1), R:0 (2, 3). B pays for A, N for S, the others for themselves.
+struct choice_state
+{
+    choice_state() NOEXCEPT
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 5> cells{ { 0, 0, 0, 0, 0 } };
+    std::array<link_t, 5> children{ { 2, none, none, none, none } };
+    std::array<edges_t, 5> edges
+    {
+        { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
+    };
+    std::array<totals_t, 5> totals
+    {
+        {
+            { 100, 100, 1 }, { 100, 100, 1 }, { 100, 100, 1 },
+            { 200, 100, 1 }, { 200, 100, 1 }
+        }
+    };
+    std::array<link_t, 5> parents{ { none, none, 0, 0, 0 } };
+    std::array<link_t, 5> siblings{ { none, none, 3, 4, none } };
+    std::array<link_t, 5> rivals{ { 1, 0, 3, 2, none } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
 // Rows: U=0, V=1, W=2, Z=3, K=4. Confirmed X and Y are not rows.
 // Inputs: 0 U spends X:0, 1 V spends X:0, 2 W spends Y:0, 3 Z spends Y:0,
 // 4 K spends U:0, 5 K spends W:0. Rings: X:0 (0, 1), Y:0 (2, 3).
@@ -2662,41 +2701,47 @@ BC_AUTO_TEST_CASE(pool_algorithm__coverage__rival_of_payer__sibling_pays_parent)
     BC_REQUIRE_EQUAL(out.bounded, 1u);
 }
 
-// Over three rows B is not gathered, so N pays for P as well.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rival_of_payer_over_outcomes__arrival_pays_parent)
+// Over three rows the region is not gathered.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__rival_of_payer_over_outcomes__limited)
 {
     auto labeled = label_of<link_t, contest_state>();
     labeled.totals[2] = accessor::to_column(totals_t{ 250, 100, 1 });
     const graph_t graph{ labeled.columns() };
-    std::vector<link_t> paying{}, short_by_one{};
-    const auto paid = cover(paying, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 3);
-    labeled.totals[4] = accessor::to_column(totals_t{ 299, 100, 1 });
-    const auto unpaid = cover(short_by_one, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 3);
-    BC_REQUIRE_EQUAL(paid.covered, 1u);
-    BC_REQUIRE_EQUAL(paid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.covered, 0u);
-    BC_REQUIRE_EQUAL(unpaid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.limited, 0u);
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 3);
+    BC_REQUIRE_EQUAL(out.covered, 0u);
+    BC_REQUIRE_EQUAL(out.bounded, 0u);
+    BC_REQUIRE_EQUAL(out.limited, 1u);
 }
 
-// Over one row neither P nor A is gathered, and N is charged for both.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rival_of_payer_ancestors_over_outcomes__arrival_charged)
+// Row 69 pays its cost and that of the other 70 rows, over eight rows.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_outcomes__limited)
 {
-    auto labeled = label_of<link_t, contest_state>();
+    auto labeled = label_of<link_t, crowd_state>();
+    labeled.totals[69] = accessor::to_column(totals_t{ 7'100, 100, 1 });
     const graph_t graph{ labeled.columns() };
-    std::vector<link_t> paying{}, short_by_one{};
-    const auto paid = cover(paying, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 1);
-    labeled.totals[4] = accessor::to_column(totals_t{ 299, 100, 1 });
-    const auto unpaid = cover(short_by_one, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 1);
-    BC_REQUIRE_EQUAL(paid.covered, 1u);
-    BC_REQUIRE_EQUAL(paid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.covered, 0u);
-    BC_REQUIRE_EQUAL(unpaid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.limited, 0u);
+    std::vector<uint64_t> marks(crowd_rows, 1);
+    marks[69] = 0;
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 69 }, marks, { 4'000 }, unlimited, 8);
+    BC_REQUIRE_EQUAL(out.covered, 0u);
+    BC_REQUIRE_EQUAL(out.bounded, 0u);
+    BC_REQUIRE_EQUAL(out.limited, 1u);
 }
 
-// Row 69 pays its cost and that of the other 70 rows.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_outcomes__all_charged)
+// One side is tried within five rows: B wins over A and pays for it.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__held_rivals_one_side_tried__greater_value_wins)
+{
+    auto labeled = label_of<link_t, choice_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> ancestry{};
+    const auto out = cover(ancestry, graph, { 4 }, { 1, 1, 1, 1, 0 }, { 4'000 }, unlimited, 5);
+    BC_REQUIRE_EQUAL(out.covered, 1u);
+    BC_REQUIRE_EQUAL(out.bounded, 1u);
+}
+
+// Ten of the rows left out fit a block, and all 70 are charged.
+BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_block__all_charged)
 {
     auto labeled = label_of<link_t, crowd_state>();
     labeled.totals[69] = accessor::to_column(totals_t{ 7'100, 100, 1 });
@@ -2704,44 +2749,9 @@ BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_outcomes__all_charged)
     std::vector<uint64_t> marks(crowd_rows, 1);
     marks[69] = 0;
     std::vector<link_t> paying{}, short_by_one{};
-    const auto paid = cover(paying, graph, { 69 }, marks, { 4'000 }, unlimited, 8);
-    labeled.totals[69] = accessor::to_column(totals_t{ 7'099, 100, 1 });
-    const auto unpaid = cover(short_by_one, graph, { 69 }, marks, { 4'000 }, unlimited, 8);
-    BC_REQUIRE_EQUAL(paid.covered, 1u);
-    BC_REQUIRE_EQUAL(paid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.covered, 0u);
-    BC_REQUIRE_EQUAL(unpaid.bounded, 1u);
-    BC_REQUIRE_EQUAL(unpaid.limited, 0u);
-}
-
-// Ten of the rows left out fit a block.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_block__first_block_charged)
-{
-    auto labeled = label_of<link_t, crowd_state>();
-    labeled.totals[69] = accessor::to_column(totals_t{ 1'100, 100, 1 });
-    const graph_t graph{ labeled.columns() };
-    std::vector<uint64_t> marks(crowd_rows, 1);
-    marks[69] = 0;
-    std::vector<link_t> paying{}, short_by_one{};
     const auto paid = cover(paying, graph, { 69 }, marks, { 4'000 }, ten_rows);
-    labeled.totals[69] = accessor::to_column(totals_t{ 1'099, 100, 1 });
+    labeled.totals[69] = accessor::to_column(totals_t{ 7'099, 100, 1 });
     const auto unpaid = cover(short_by_one, graph, { 69 }, marks, { 4'000 }, ten_rows);
-    BC_REQUIRE_EQUAL(paid.covered, 1u);
-    BC_REQUIRE_EQUAL(unpaid.covered, 0u);
-    BC_REQUIRE_EQUAL(unpaid.bounded, 1u);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_over_block_over_outcomes__first_block_charged)
-{
-    auto labeled = label_of<link_t, crowd_state>();
-    labeled.totals[69] = accessor::to_column(totals_t{ 1'100, 100, 1 });
-    const graph_t graph{ labeled.columns() };
-    std::vector<uint64_t> marks(crowd_rows, 1);
-    marks[69] = 0;
-    std::vector<link_t> paying{}, short_by_one{};
-    const auto paid = cover(paying, graph, { 69 }, marks, { 4'000 }, ten_rows, 8);
-    labeled.totals[69] = accessor::to_column(totals_t{ 1'099, 100, 1 });
-    const auto unpaid = cover(short_by_one, graph, { 69 }, marks, { 4'000 }, ten_rows, 8);
     BC_REQUIRE_EQUAL(paid.covered, 1u);
     BC_REQUIRE_EQUAL(unpaid.covered, 0u);
     BC_REQUIRE_EQUAL(unpaid.bounded, 1u);
@@ -4888,6 +4898,578 @@ BC_AUTO_TEST_CASE(pool_algorithm__relabel__component__lowest_row)
     BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 2u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 3), 2u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 2u);
+}
+
+// keep
+// ----------------------------------------------------------------------------
+
+// Rows taken as kept at a rate the fee of a row's weight pays, a template
+// within the weight.
+static bool keep(accessor::kept_t& kept, built_state& state,
+    const std::vector<link_t>& rows, uint32_t weight=max_uint32) NOEXCEPT
+{
+    const graph_t graph{ state.columns() };
+    return accessor::keep(kept, graph, rows, accessor::per_weight,
+        { 0, weight, max_uint32 }, 20);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__no_fee__not_kept)
+{
+    built_state state{};
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(!keep(kept, state, { 0 }));
+    BC_REQUIRE(kept.templates.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__fee_of_cost__template_of_its_own)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__child_of_no_fee__joined_to_parent_and_paid)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__children_of_no_fee_past_surplus__last_not_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(!keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates.size(), 3u);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 2u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_of_no_fee_with_child__one_template)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(200)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0, 1 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__child_of_no_fee_over_template__in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }, 150));
+    BC_REQUIRE(keep(kept, state, { 1 }, 150));
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_greater_fee__first_in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.ring(state.input(0), state.input(1));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_no_surplus_none_left__not_kept)
+{
+    built_state state{};
+    state.add(100);
+    state.add(200);
+    state.add(100);
+    state.rivals[0] = 1;
+    state.rivals[1] = 2;
+    state.rivals[2] = 0;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(!keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates.size(), 2u);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_surplus_left__in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.add(100);
+    state.rivals[0] = 1;
+    state.rivals[1] = 2;
+    state.rivals[2] = 0;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_leaves__row_in_conflict_with_it_alone_returns)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300, 2);
+    state.add(1'000);
+    state.ring(state.input(0), state.input(1));
+    state.ring(state.input(1, 1), state.input(2));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.templates[2] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__shortfall_paid_only_without_sibling__sibling_in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(400);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(200)), 0);
+    state.totals[0].weight = 200;
+    state.totals[2].weight = 300;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }, 500));
+    BC_REQUIRE(keep(kept, state, { 1 }, 500));
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE(keep(kept, state, { 2 }, 500));
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_present_and_not_kept__arrives_with_child_and_paid)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(300)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_present_and_not_kept_not_paid__child_not_kept)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(150)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(!keep(kept, state, { 1 }));
+    BC_REQUIRE(kept.templates.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_absent__child_kept_without_it)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(100)), 0);
+    state.label();
+    state.cells[0] = accessor::to_column(absent);
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__shortfall_past_surplus_left_of_parent__sibling_pays_rival_in_its_place)
+{
+    built_state state{};
+    state.add(100);
+    state.add(220);
+    state.ring(state.input(0), state.input(1));
+    state.spend(state.input(state.add(120)), 1);
+    state.spend(state.input(state.add(70)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.templates[3], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).size(), 2u);
+    BC_REQUIRE_EQUAL(kept.payments.at(3).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(3).front().amount, 30u * accessor::per_weight);
+}
+
+// decide
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__covered__kept_as_it_was_until_committed)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(kept.templates.empty());
+    BC_REQUIRE_EQUAL(change.rows.size(), 1u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 0u);
+    accessor::commit(kept, change);
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.made, change.made);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__fee_of_cost_no_rival__row_alone_changed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(100)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 1 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 1u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 1u);
+    BC_REQUIRE(change.templates.front() > kept.templates[0]);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__rival_of_one_child__parent_and_other_child_not_changed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(300)), 0);
+    state.spend(state.input(state.add(300)), 0);
+    state.ring(state.input(2), state.input(state.add(900)));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 3 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 2u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 2u);
+    BC_REQUIRE_EQUAL(change.rows.back(), 3u);
+    BC_REQUIRE_EQUAL(change.templates.front(), accessor::left_out);
+    BC_REQUIRE_EQUAL(change.payments.front().front().payer, 3u);
+}
+
+// commit
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__rows_of_one_template__each_next_of_other_and_row_paid_of_payer)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 0u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).front(), 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__row_in_none__next_of_itself_and_row_paid_of_payer)
+{
+    built_state state{};
+    state.add(100);
+    state.ring(state.input(0), state.input(state.add(300)));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+    BC_REQUIRE_EQUAL(kept.payees.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(1).front(), 0u);
+}
+
+// release
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_absent__leaves)
+{
+    built_state state{};
+    state.add(100);
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[0] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__payer_confirmed__row_paid_leaves_with_child)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(100)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_paid_absent__payer_stays)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[1] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+    BC_REQUIRE(kept.payees.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_of_template_absent__next_of_other_itself)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    state.cells[1] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__parent_confirmed__row_paid_by_sibling_leaves)
+{
+    built_state state{};
+    state.add(100);
+    state.spend(state.input(state.add(300)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 1u);
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+    BC_REQUIRE(kept.payees.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__parent_of_template_confirmed__children_in_templates_of_their_own)
+{
+    built_state state{};
+    state.add(150);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.totals[3].weight = 150;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates[3], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[0]);
+    const auto made = kept.made;
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[3], accessor::unpooled);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], add1(made));
+    BC_REQUIRE_EQUAL(kept.made, add1(made));
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[2], 2u);
+}
+
+// renew
+// ----------------------------------------------------------------------------
+
+// Kept renewed at the rate and limit of keep.
+static size_t renew(accessor::kept_t& kept, built_state& state) NOEXCEPT
+{
+    const graph_t graph{ state.columns() };
+    return accessor::renew(kept, graph, accessor::per_weight,
+        { 0, max_uint32, max_uint32 }, 20);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__none_kept__each_row_asked_in_order)
+{
+    built_state state{};
+    state.add(100);
+    state.add(0);
+    state.spend(state.input(state.add(300)), 1);
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE_EQUAL(renew(kept, state), 1u);
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 3u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__payer_confirmed_none_pays__row_not_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state), 1u);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__payer_confirmed_child_pays__row_kept_with_child)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(300)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state), 0u);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+// renumber
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__renumber__rows_retained__kept_of_each_at_its_position)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.spend(state.input(state.add(0)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    const auto first = kept.templates[1];
+    const std::vector<link_t> retained{ 1, 2 };
+    accessor::renumber(kept, retained);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 2u);
+    BC_REQUIRE_EQUAL(kept.templates[0], first);
+    BC_REQUIRE_EQUAL(kept.templates[1], first);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 0u);
+    BC_REQUIRE_EQUAL(kept.payees.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).front(), 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renumber__payer_not_retained__row_paid_leaves_at_release)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    const std::vector<link_t> retained{ 1 };
+    accessor::renumber(kept, retained);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, none);
+    built_state after{};
+    after.add(0);
+    after.label();
+    accessor::release(kept, graph_t{ after.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
 }
 
 BC_AUTO_TEST_SUITE_END()
