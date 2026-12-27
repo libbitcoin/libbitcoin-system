@@ -18,8 +18,6 @@
  */
 #include <bitcoin/system/unicode/code_points.hpp>
 
-#include <bitcoin/system/unicode/conversion.hpp>
-
 namespace libbitcoin {
 namespace system {
 
@@ -27,16 +25,6 @@ const char char_separators[]
 {
     // ASCII separator characters.
     0x20  // space ' '
-};
-
-const std::string ascii_space
-{
-    char_separators[0]
-};
-
-const string_list ascii_separators
-{
-    { char_separators[0] }
 };
 
 const char char_whitespace[]
@@ -48,16 +36,6 @@ const char char_whitespace[]
     0x0c, // form feed '\f'
     0x0d, // carriage return '\r'
     0x20  // space ' '
-};
-
-const string_list ascii_whitespace
-{
-    { char_whitespace[0] },
-    { char_whitespace[1] },
-    { char_whitespace[2] },
-    { char_whitespace[3] },
-    { char_whitespace[4] },
-    { char_whitespace[5] }
 };
 
 const char32_t char32_separators[]
@@ -80,32 +58,6 @@ const char32_t char32_separators[]
     0x0000202f, // narrow no-break space
     0x0000205f, // medium mathematical space
     0x00003000  // ideographic space
-};
-
-const std::string ideographic_space
-{
-    to_utf8(char32_separators[16])
-};
-
-const string_list unicode_separators
-{
-    { to_utf8(char32_separators[0]) },
-    { to_utf8(char32_separators[1]) },
-    { to_utf8(char32_separators[2]) },
-    { to_utf8(char32_separators[3]) },
-    { to_utf8(char32_separators[4]) },
-    { to_utf8(char32_separators[5]) },
-    { to_utf8(char32_separators[6]) },
-    { to_utf8(char32_separators[7]) },
-    { to_utf8(char32_separators[8]) },
-    { to_utf8(char32_separators[9]) },
-    { to_utf8(char32_separators[10]) },
-    { to_utf8(char32_separators[11]) },
-    { to_utf8(char32_separators[12]) },
-    { to_utf8(char32_separators[13]) },
-    { to_utf8(char32_separators[14]) },
-    { to_utf8(char32_separators[15]) },
-    { to_utf8(char32_separators[16]) }
 };
 
 // unicode.org/Public/UNIDATA/PropList.txt [White_Space (25 code points)]
@@ -143,35 +95,6 @@ const char32_t char32_whitespace[]
     0x00000085, // next line
     0x00002028, // line separator
     0x00002029  // paragraph separator
-};
-
-const string_list unicode_whitespace
-{
-    { to_utf8(char32_whitespace[0]) },
-    { to_utf8(char32_whitespace[1]) },
-    { to_utf8(char32_whitespace[2]) },
-    { to_utf8(char32_whitespace[3]) },
-    { to_utf8(char32_whitespace[4]) },
-    { to_utf8(char32_whitespace[5]) },
-    { to_utf8(char32_whitespace[6]) },
-    { to_utf8(char32_whitespace[7]) },
-    { to_utf8(char32_whitespace[8]) },
-    { to_utf8(char32_whitespace[9]) },
-    { to_utf8(char32_whitespace[10]) },
-    { to_utf8(char32_whitespace[11]) },
-    { to_utf8(char32_whitespace[12]) },
-    { to_utf8(char32_whitespace[13]) },
-    { to_utf8(char32_whitespace[14]) },
-    { to_utf8(char32_whitespace[15]) },
-    { to_utf8(char32_whitespace[16]) },
-    { to_utf8(char32_whitespace[17]) },
-    { to_utf8(char32_whitespace[18]) },
-    { to_utf8(char32_whitespace[19]) },
-    { to_utf8(char32_whitespace[20]) },
-    { to_utf8(char32_whitespace[21]) },
-    { to_utf8(char32_whitespace[22]) },
-    { to_utf8(char32_whitespace[23]) },
-    { to_utf8(char32_whitespace[24]) }
 };
 
 // Based on Electrum source (not Unicode standard).

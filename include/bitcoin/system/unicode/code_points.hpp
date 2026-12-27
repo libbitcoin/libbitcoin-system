@@ -21,8 +21,6 @@
 
 #include <bitcoin/system/define.hpp>
 
-// TODO: these are static initializations.
-
 namespace libbitcoin {
 namespace system {
 
@@ -30,14 +28,63 @@ typedef std::vector<std::string> string_list;
 typedef std::pair<char32_t, char32_t> char32_interval;
 
 /// The space (0x00000020) character is the only ASCII separator.
-extern BC_API const std::string ascii_space;
-extern BC_API const string_list ascii_separators;
-extern BC_API const string_list ascii_whitespace;
+inline const std::string ascii_space{ " " };
+inline const string_list ascii_separators{ " " };
+inline const string_list ascii_whitespace
+{
+    "\t", "\n", "\v", "\f", "\r", " "
+};
 
 /// The ideographic space (0x00003000) character is required for BIP39.
-extern BC_API const std::string ideographic_space;
-extern BC_API const string_list unicode_separators;
-extern BC_API const string_list unicode_whitespace;
+inline const std::string ideographic_space{ "\xe3\x80\x80" };
+inline const string_list unicode_separators
+{
+    " ", // space
+    "\xc2\xa0", // no-break space
+    "\xe1\x9a\x80", // ogham space mark
+    "\xe2\x80\x80", // en quad
+    "\xe2\x80\x81", // em quad
+    "\xe2\x80\x82", // en space
+    "\xe2\x80\x83", // em space
+    "\xe2\x80\x84", // three-per-em space
+    "\xe2\x80\x85", // four-per-em space
+    "\xe2\x80\x86", // six-per-em space
+    "\xe2\x80\x87", // figure space
+    "\xe2\x80\x88", // punctuation space
+    "\xe2\x80\x89", // thin space
+    "\xe2\x80\x8a", // hair space
+    "\xe2\x80\xaf", // narrow no-break space
+    "\xe2\x81\x9f", // medium mathematical space
+    "\xe3\x80\x80"  // ideographic space
+};
+inline const string_list unicode_whitespace
+{
+    "\t", // character tabulation
+    "\n", // line feed
+    "\v", // line tabulation
+    "\f", // form feed
+    "\r", // carriage return
+    " ", // space
+    "\xc2\xa0", // no-break space
+    "\xe1\x9a\x80", // ogham space mark
+    "\xe2\x80\x80", // en quad
+    "\xe2\x80\x81", // em quad
+    "\xe2\x80\x82", // en space
+    "\xe2\x80\x83", // em space
+    "\xe2\x80\x84", // three-per-em space
+    "\xe2\x80\x85", // four-per-em space
+    "\xe2\x80\x86", // six-per-em space
+    "\xe2\x80\x87", // figure space
+    "\xe2\x80\x88", // punctuation space
+    "\xe2\x80\x89", // thin space
+    "\xe2\x80\x8a", // hair space
+    "\xe2\x80\xaf", // narrow no-break space
+    "\xe2\x81\x9f", // medium mathematical space
+    "\xe3\x80\x80", // ideographic space
+    "\xc2\x85", // next line
+    "\xe2\x80\xa8", // line separator
+    "\xe2\x80\xa9"  // paragraph separator
+};
 
 /// ASCII subset of Unicode tables.
 constexpr size_t char_separators_count = 1;
