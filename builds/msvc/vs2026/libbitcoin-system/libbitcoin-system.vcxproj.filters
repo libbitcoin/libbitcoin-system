@@ -1002,9 +1002,6 @@
     <ClCompile Include="..\..\..\..\src\wallet\addresses\witness_address.cpp">
       <Filter>src\wallet\addresses</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\src\wallet\context.cpp">
-      <Filter>src\wallet</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\descriptor.cpp">
       <Filter>src\wallet</Filter>
     </ClCompile>

@@ -121,9 +121,7 @@
     <ClCompile Include="..\..\..\..\src\chain\checkpoint.cpp">
       <ObjectFileName>$(IntDir)src_chain_checkpoint.obj</ObjectFileName>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\src\chain\context.cpp">
-      <ObjectFileName>$(IntDir)src_chain_context.obj</ObjectFileName>
-    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\chain\context.cpp" />
     <ClCompile Include="..\..\..\..\src\chain\enums\opcode.cpp" />
     <ClCompile Include="..\..\..\..\src\chain\header.cpp">
       <ObjectFileName>$(IntDir)src_chain_header.obj</ObjectFileName>
@@ -418,9 +416,6 @@
     <ClCompile Include="..\..\..\..\src\wallet\addresses\tiff.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\uri.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\addresses\witness_address.cpp" />
-    <ClCompile Include="..\..\..\..\src\wallet\context.cpp">
-      <ObjectFileName>$(IntDir)src_wallet_context.obj</ObjectFileName>
-    </ClCompile>
     <ClCompile Include="..\..\..\..\src\wallet\descriptor.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\ec_point.cpp" />
     <ClCompile Include="..\..\..\..\src\wallet\keys\ec_private.cpp" />
