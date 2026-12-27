@@ -344,6 +344,8 @@ public:
     template <typename Type>
     std::pair<iterator, bool> insert_or_assign(std::string_view key,
         Type&& element) THROWS;
+    std::pair<iterator, bool> insert_or_assign(
+        key_value_pair&& member) THROWS;
     template <typename Pair>
     std::pair<iterator, bool> insert(Pair&& pair) THROWS;
     void insert(init_list list) THROWS;

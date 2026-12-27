@@ -704,7 +704,7 @@ code parser::push(json::value&& element) THROWS
         if (object->size() >= options_.max_object)
             return fail(error::json_object_too_large);
 
-        object->insert_or_assign(top.key, std::move(element));
+        object->insert_or_assign({ std::move(top.key), std::move(element) });
     }
     else
     {

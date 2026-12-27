@@ -127,6 +127,23 @@ BC_AUTO_TEST_CASE(json_object__insert_or_assign__existing__replaced_in_place)
     BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":3,"b":2})");
 }
 
+BC_AUTO_TEST_CASE(json_object__insert_or_assign__existing_member__replaced_in_place)
+{
+    object instance{ { "a", 1 }, { "b", 2 } };
+    const auto result = instance.insert_or_assign({ std::string{ "a" }, value{ 3 } });
+    BC_REQUIRE(!result.second);
+    BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":3,"b":2})");
+}
+
+BC_AUTO_TEST_CASE(json_object__insert_or_assign__absent_member__appended)
+{
+    object instance{ { "a", 1 } };
+    const auto result = instance.insert_or_assign({ std::string{ "b" }, value{ 2 } });
+    BC_REQUIRE(result.second);
+    BC_REQUIRE_EQUAL(result.first->key(), "b");
+    BC_REQUIRE_EQUAL(serialize(value{ instance }), R"({"a":1,"b":2})");
+}
+
 BC_AUTO_TEST_CASE(json_object__insert__pair_and_list__not_replaced)
 {
     object instance{ { "a", 1 } };

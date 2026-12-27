@@ -130,6 +130,18 @@ void object::insert(init_list list) THROWS
         emplace(pair.first, pair.second.make_value());
 }
 
+std::pair<object::iterator, bool> object::insert_or_assign(
+    key_value_pair&& member) THROWS
+{
+    if (const auto it = find(member.key_); it != end())
+    {
+        it->value_ = std::move(member.value_);
+        return { it, false };
+    }
+
+    return { append(std::move(member)), true };
+}
+
 object::iterator object::erase(const_iterator position) NOEXCEPT
 {
     const auto offset = std::distance(cbegin(), position);
