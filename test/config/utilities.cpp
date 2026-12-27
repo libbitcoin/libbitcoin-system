@@ -290,4 +290,58 @@ BC_AUTO_TEST_CASE(utilities__is_member__mixed_families__false)
     BC_REQUIRE(!is_member(ip6, ip4, 8));
 }
 
+// oversized
+
+BC_AUTO_TEST_CASE(utilities__parse_endpoint__maximum_token__expected)
+{
+    uint16_t port{};
+    std::string host{};
+    const std::string name(253, 'a');
+    BC_REQUIRE(parse_endpoint(host, port, name + ":65535"));
+    BC_REQUIRE_EQUAL(host, name);
+    BC_REQUIRE_EQUAL(port, 65535u);
+}
+
+BC_AUTO_TEST_CASE(utilities__parse_endpoint__oversized__false)
+{
+    uint16_t port{};
+    std::string host{};
+    BC_REQUIRE(!parse_endpoint(host, port, std::string(269, 'a')));
+    BC_REQUIRE(!parse_endpoint(host, port, std::string(1'000'000, 'a')));
+}
+
+BC_AUTO_TEST_CASE(utilities__parse_url__maximum_token__expected)
+{
+    uint16_t port{};
+    std::string host{};
+    std::string scheme{};
+    const std::string name(253, 'a');
+    BC_REQUIRE(parse_url(scheme, host, port, "inproc://" + name + ":65535"));
+    BC_REQUIRE_EQUAL(scheme, "inproc");
+    BC_REQUIRE_EQUAL(host, name);
+    BC_REQUIRE_EQUAL(port, 65535u);
+}
+
+BC_AUTO_TEST_CASE(utilities__parse_url__oversized__false)
+{
+    uint16_t port{};
+    std::string host{};
+    std::string scheme{};
+    BC_REQUIRE(!parse_url(scheme, host, port, "inproc://" + std::string(254, 'a') + ":65535"));
+    BC_REQUIRE(!parse_url(scheme, host, port, std::string(1'000'000, 'a')));
+}
+
+BC_AUTO_TEST_CASE(utilities__parse_authority__oversized__false)
+{
+    ip::address ip{};
+    uint16_t port{};
+    uint8_t cidr{};
+    BC_REQUIRE(!parse_authority(ip, port, cidr, std::string(1'000'000, '1')));
+}
+
+BC_AUTO_TEST_CASE(utilities__from_host__oversized__throws_invalid_option_value)
+{
+    BC_REQUIRE_THROW(from_host(std::string(1'000'000, '1')), istream_exception);
+}
+
 BC_AUTO_TEST_SUITE_END()

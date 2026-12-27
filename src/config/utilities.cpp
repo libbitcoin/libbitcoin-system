@@ -66,6 +66,16 @@ inline bool make_address(ip::address& out, const std::string& host) NOEXCEPT
 #define PORT   ":([1-9][0-9]{0,4})"
 #define CIDR   "\\/([1-9][0-9]{0,2})"
 
+// Longest scheme, domain name [rfc1035] and port. Regex stack use is
+// proportional to token length, so tokens are limited before matching.
+constexpr auto maximum_token = std::string_view{ "inproc://" }.size() +
+    253_size + std::string_view{ ":65535" }.size();
+
+inline bool is_oversized(const std::string& value) NOEXCEPT
+{
+    return value.size() > maximum_token;
+}
+
 // sregex_iterator doesn't provide `at()`.
 BC_PUSH_WARNING(NO_ARRAY_INDEXING)
 BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
@@ -73,6 +83,9 @@ BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
 // Excludes ipv4 mapped/compat and unbracketed ipv6.
 static bool parse_host(ip::address& ip, const std::string& value) NOEXCEPT
 {
+    if (is_oversized(value))
+        return false;
+
     static const std::regex regular
     {
         "^(" IPV4 "|" IPV6 ")$"
@@ -90,6 +103,9 @@ bool parse_authority(ip::address& ip, uint16_t& port, uint8_t& cidr,
 {
     constexpr uint8_t maximum_cidr_ip4 = 32;
     constexpr uint8_t maximum_cidr_ip6 = 128;
+    if (is_oversized(value))
+        return false;
+
     static const std::regex regular
     {
         "^(" IPV4 "|" IPV6 ")(" PORT ")?(" CIDR ")?$"
@@ -109,6 +125,9 @@ bool parse_authority(ip::address& ip, uint16_t& port, uint8_t& cidr,
 bool parse_url(std::string& scheme, std::string& host, uint16_t& port,
     const std::string& value) NOEXCEPT
 {
+    if (is_oversized(value))
+        return false;
+
     static const std::regex regular
     {
         "^(" SCHEME ")?(" IPV4 "|" IPV6 "|" HOST ")(" PORT ")?$"
@@ -126,6 +145,9 @@ bool parse_url(std::string& scheme, std::string& host, uint16_t& port,
 bool parse_endpoint(std::string& host, uint16_t& port,
     const std::string& value) NOEXCEPT
 {
+    if (is_oversized(value))
+        return false;
+
     static const std::regex regular
     {
         "^(" IPV4 "|" IPV6 "|" HOST ")(" PORT ")?$"
