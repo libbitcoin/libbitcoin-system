@@ -31,7 +31,7 @@ class BC_API point final
   : public chain::point
 {
 public:
-    static const std::string delimiter;
+    static inline const std::string delimiter{ ":" };
 
     point() NOEXCEPT;
     point(chain::point&& value) NOEXCEPT;

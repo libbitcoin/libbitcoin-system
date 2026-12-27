@@ -36,9 +36,6 @@ constexpr uint8_t version1 = 1;
 constexpr uint8_t version_maximum = 16;
 constexpr uint8_t version_invalid = max_uint8;
 
-const std::string witness_address::mainnet = "bc";
-const std::string witness_address::testnet = "tb";
-
 const char witness_address::prefix_minimum_character = '!';
 const char witness_address::prefix_maximum_character = '~';
 const size_t witness_address::prefix_minimum_length = 1;

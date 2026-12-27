@@ -29,8 +29,6 @@ namespace libbitcoin {
 namespace system {
 namespace config {
 
-const std::string point::delimiter = ":";
-
 // Point format private to bx:
 // "txhash:index"
 
