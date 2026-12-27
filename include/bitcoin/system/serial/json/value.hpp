@@ -64,6 +64,14 @@ struct value_from_tag {};
 template <typename Type>
 struct value_to_tag {};
 
+/// value_from/value_to resolve in order:
+/// - tag_invoke(value_from_tag, value&, const Type&) found by ADL, or
+///   tag_invoke(value_to_tag<Type>, const value&) found by ADL.
+/// - json value types, bool, numbers (exact), strings and nullptr_t.
+/// - std::optional (null when empty), std::variant (first that converts),
+///   std::monostate (null).
+/// - maps with string keys (object), ranges (array), tuples (array).
+/// Conversion failures throw json::exception.
 template <typename Type>
 value value_from(Type&& from) THROWS;
 template <typename Type>

@@ -2021,9 +2021,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\deserialize.hpp">
       <Filter>include\bitcoin\system\serial</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\json\conversion.hpp">
-      <Filter>include\bitcoin\system\serial\json</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\system\serial\json\json.hpp">
       <Filter>include\bitcoin\system\serial\json</Filter>
     </ClInclude>

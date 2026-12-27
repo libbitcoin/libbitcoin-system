@@ -1139,7 +1139,6 @@ include_bitcoin_system_serial_jsondir = \
     ${includedir}/bitcoin/system/serial/json
 
 include_bitcoin_system_serial_json_HEADERS = \
-    ${srcdir}/../../include/bitcoin/system/serial/json/conversion.hpp \
     ${srcdir}/../../include/bitcoin/system/serial/json/json.hpp \
     ${srcdir}/../../include/bitcoin/system/serial/json/parser.hpp \
     ${srcdir}/../../include/bitcoin/system/serial/json/serializer.hpp \
