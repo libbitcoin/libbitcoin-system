@@ -5265,7 +5265,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__renew__chains_refused_and_paid__kept_as_rows_a
     BC_REQUIRE(kept.payees == expected.payees);
     BC_REQUIRE(kept.templates[5] > accessor::left_out);
     BC_REQUIRE(kept.templates[8] > accessor::left_out);
-    BC_REQUIRE_EQUAL(kept.templates[9], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 9u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__renew__one_row_held__other_row_not_asked)
