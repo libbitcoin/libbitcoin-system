@@ -2347,11 +2347,11 @@ inline bool algorithm::pay(plan_t& plan, zone_t& zone, size_t row) NOEXCEPT
 inline bool algorithm::widen(plan_t& plan, zone_t& zone) NOEXCEPT
 {
     const auto& graph = zone.graph;
-    std::vector<link_t> near{};
+    std::vector<link_t> adjacent{};
     const auto meet = [&](link_t row) NOEXCEPT
     {
         if (row != none && present(zone, row) && !zone.places.contains(row))
-            near.push_back(row);
+            adjacent.push_back(row);
     };
 
     const auto count = zone.rows.size();
@@ -2373,10 +2373,10 @@ inline bool algorithm::widen(plan_t& plan, zone_t& zone) NOEXCEPT
     }
 
     zone.spread = count;
-    if (near.empty())
+    if (adjacent.empty())
         return false;
 
-    for (const auto row: near)
+    for (const auto row: adjacent)
         admit(zone, row);
 
     take(plan, zone);
@@ -2679,7 +2679,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
     const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT
 {
     zone_t zone{ kept, graph, rate, limit, bytes_per_sigop };
-    std::vector<link_t> near{};
+    std::vector<link_t> adjacent{};
     out.lack = {};
     out.rate = rate;
 
@@ -2699,7 +2699,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
             out.rows.assign(one, row);
             out.payments.assign(one, {});
             out.templates.assign(one, ++out.made);
-            out.near.clear();
+            out.adjacent.clear();
             out.before = {};
             out.after = { in.supply, 0_u64 };
             return true;
@@ -2731,7 +2731,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
 
             if (placed(kept, up))
             {
-                near.push_back(up);
+                adjacent.push_back(up);
                 continue;
             }
 
@@ -2778,7 +2778,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         for (size_t at{}; at < out.rows.size(); ++at)
             out.templates.push_back(++out.made);
 
-        out.near = std::move(near);
+        out.adjacent = std::move(adjacent);
         out.before = {};
         out.after = sums;
         return true;
@@ -2786,7 +2786,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
 
     // Rows in templates in conflict with those entering leave, with
     // descendants.
-    auto conflicted = false;
+    auto conflicting = false;
     for (const auto row: enters)
     {
         const auto slice = edges(graph, row);
@@ -2796,16 +2796,16 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
             {
                 const auto rival = owner(graph, other);
                 if (entering.contains(rival))
-                    conflicted = true;
+                    conflicting = true;
                 else if (pooled(kept, rival))
-                    near.push_back(rival);
+                    adjacent.push_back(rival);
 
                 if (placed(kept, rival))
                     pending.push_back(rival);
             });
     }
 
-    if (conflicted)
+    if (conflicting)
         return false;
 
     std::unordered_set<link_t> gone{};
@@ -2984,7 +2984,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
 
     if (summed)
     {
-        std::for_each(near.begin(), near.end(), seat);
+        std::for_each(adjacent.begin(), adjacent.end(), seat);
         std::for_each(enters.begin(), enters.end(), seat);
     }
 
@@ -3117,7 +3117,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
 
     take(best, zone);
     retain(out, zone, best);
-    out.near = std::move(near);
+    out.adjacent = std::move(adjacent);
     return true;
 }
 
@@ -3155,7 +3155,7 @@ inline void algorithm::commit(kept_t& kept, const change_t& change) NOEXCEPT
         for (const auto row: change.rows)
             seat = merge(kept, seat, row);
 
-        for (const auto row: change.near)
+        for (const auto row: change.adjacent)
             seat = merge(kept, seat, row);
 
         auto& sums = kept.sums[seat];
@@ -4013,7 +4013,7 @@ inline bool algorithm::collect(std::vector<link_t>& out,
 
     for (size_t at{}; at < out.size(); ++at)
     {
-        auto rivaled = false;
+        auto contended = false;
         const auto member = out[at];
         const auto slice = edges(graph, member);
         for (auto input = slice.first; input < slice.first + slice.count;
@@ -4036,10 +4036,10 @@ inline bool algorithm::collect(std::vector<link_t>& out,
             }))
                 return false;
 
-            rivaled = rivaled || is_nonzero(others);
+            contended = contended || is_nonzero(others);
         }
 
-        if (rivaled)
+        if (contended)
         {
             if (contested.size() == maximum_members)
                 return false;

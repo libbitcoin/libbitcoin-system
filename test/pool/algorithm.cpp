@@ -4788,7 +4788,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__decide__fee_over_cost__surplus_after_and_none_
     BC_REQUIRE_EQUAL(change.rows.size(), 1u);
     BC_REQUIRE_EQUAL(change.payments.size(), 1u);
     BC_REQUIRE(change.payments.front().empty());
-    BC_REQUIRE(change.near.empty());
+    BC_REQUIRE(change.adjacent.empty());
     BC_REQUIRE_EQUAL(change.made, add1(kept.made));
     BC_REQUIRE_EQUAL(change.after.supply, 40u * accessor::per_weight);
     BC_REQUIRE_EQUAL(change.after.demand, 0u);

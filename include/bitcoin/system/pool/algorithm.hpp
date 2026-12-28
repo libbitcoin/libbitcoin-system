@@ -142,7 +142,7 @@ public:
         uint64_t made{};
 
         /// Rows kept that are parent or rival of a row of the decision.
-        std::vector<link_t> near{};
+        std::vector<link_t> adjacent{};
 
         /// Sums of rows as kept, and as kept by the decision, at the rate.
         sums_t before{};
