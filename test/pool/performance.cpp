@@ -60,7 +60,6 @@ constexpr size_t pool_samples = 10'000;
 // Template: block less its coinbase, chunk depth, outcomes of component, bytes
 // charged a sigop, and blocks of fee projection.
 constexpr totals_t template_budget{ 0, 999'000, 80'000 };
-constexpr size_t template_depth = 25;
 constexpr size_t template_outcomes = 1'024;
 constexpr uint32_t template_sigop_bytes = 20;
 constexpr size_t template_blocks = 6;
@@ -865,7 +864,7 @@ static bool report_template(const std::string& name, table& columns,
         std::vector<algorithm::mark> marks(count);
         algorithm::resolve(marks, spans, template_outcomes, 0,
             template_sigop_bytes);
-        algorithm::pack(out, marks, spans, template_budget, template_depth,
+        algorithm::pack(out, marks, spans, template_budget,
             template_sigop_bytes);
 
         return out.size();
@@ -880,7 +879,7 @@ static bool report_template(const std::string& name, table& columns,
             template_sigop_bytes);
         for (size_t block{}; block < template_blocks; ++block)
             algorithm::project(out, projection, spans, template_budget,
-                template_depth, template_sigop_bytes);
+                template_sigop_bytes);
 
         return projection.blocks.size();
     });
@@ -892,7 +891,7 @@ static bool report_template(const std::string& name, table& columns,
         template_sigop_bytes);
     for (size_t block{}; block < template_blocks; ++block)
         algorithm::project(out, projection, spans, template_budget,
-            template_depth, template_sigop_bytes);
+            template_sigop_bytes);
 
     const auto arrivals = [](uint64_t rate) NOEXCEPT
     {
