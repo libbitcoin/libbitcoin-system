@@ -46,9 +46,6 @@ public:
     /// Members of a component, one bit each.
     using mask_t = uint64_t;
 
-    /// Pools holding or lacking row, one bit each.
-    using views_t = uint64_t;
-
     /// Fee, weight and sigops of a row.
     struct totals_t
     {
@@ -72,33 +69,38 @@ public:
         uint32_t median{};
     };
 
-    /// Pools where rows are within bounds, paid for, refused by bound, with
-    /// rows and ancestors reached and pools lacking each.
-    struct coverage_t
-    {
-        views_t bounded{};
-        views_t covered{};
-        views_t limited{};
-        std::vector<link_t> ancestry{};
-        std::vector<views_t> lacks{};
-    };
-
-    /// Pools of views, rate of each, and bounds coverage is decided within.
-    struct pools_t
-    {
-        views_t views{};
-        std::span<const uint64_t> rates{};
-        totals_t limit{};
-        uint32_t bytes_per_sigop{};
-        size_t maximum_outcomes{};
-    };
-
     /// Amount paid to a row by payer.
     struct payment_t
     {
         link_t payer{};
         uint64_t amount{};
     };
+
+    /// Surplus of rows in templates, and shortfalls of those with costs of
+    /// rows pooled in none.
+    struct sums_t
+    {
+        uint64_t supply{};
+        uint64_t demand{};
+    };
+
+    /// Demand over supply of rows refused of sums, with them in templates
+    /// (in) and pooled in none (zero if not refused of sums).
+    struct lack_t
+    {
+        uint64_t in{};
+        uint64_t out{};
+    };
+
+    /// Lack of a row refused of sums with its ancestors, none kept, and first
+    /// of those.
+    struct refusal_t
+    {
+        lack_t lack{};
+        link_t first{};
+    };
+
+    using refusals_t = std::vector<refusal_t>;
 
     /// Templates in order made, rows pooled in none and amounts paid, by which
     /// rows pooled are covered.
@@ -118,6 +120,16 @@ public:
 
         /// Templates made.
         uint64_t made{ left_out };
+
+        /// Row the cluster of each row is merged under (row if under none),
+        /// and count of rows and sums of those merged under each.
+        std::vector<link_t> clusters{};
+        std::vector<link_t> counts{};
+        std::vector<sums_t> sums{};
+
+        /// Clusters and sums are as kept, sums at the rate.
+        bool summed{ true };
+        uint64_t rate{};
     };
 
     /// Rows of a decision ascending, with template and payments of each as
@@ -128,6 +140,17 @@ public:
         std::vector<uint64_t> templates{};
         std::vector<std::vector<payment_t>> payments{};
         uint64_t made{};
+
+        /// Rows kept that are parent or rival of a row of the decision.
+        std::vector<link_t> near{};
+
+        /// Sums of rows as kept, and as kept by the decision, at the rate.
+        sums_t before{};
+        sums_t after{};
+        uint64_t rate{};
+
+        /// Lack of rows refused.
+        lack_t lack{};
     };
 
     /// An edge from a table row or input to a candidate input.
@@ -483,18 +506,20 @@ public:
         const std::span<const link_t>& rows, uint64_t limit,
         uint32_t bytes_per_sigop) NOEXCEPT;
 
-    /// Coverage of rows per pool at its rate, pool holding rows held(row)
-    /// names (with ancestors) and lacking rest of rows and their ancestry.
-    template <typename Held, typename Word = xint512_t>
-    static coverage_t coverage(const graph_t& graph,
-        const std::span<const link_t>& rows, const pools_t& pools,
-        const Held& held) NOEXCEPT;
-
     /// Change by which rows are pooled with those kept, if covered at rate.
     /// Each ancestor present and not kept arrives with them.
     static bool decide(change_t& out, const kept_t& kept, const graph_t& graph,
         const std::span<const link_t>& rows, uint64_t rate,
         const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// As decide of row at index, of ascending rows asked in turn of what is
+    /// kept: row of one parent present, that refused and none of its ancestors
+    /// since kept, is refused of the lack of those with its own (refusals by
+    /// index, if sized).
+    static bool decide(change_t& out, refusals_t& refusals, const kept_t& kept,
+        const graph_t& graph, const std::span<const link_t>& rows,
+        size_t index, uint64_t rate, const totals_t& limit,
+        uint32_t bytes_per_sigop) NOEXCEPT;
 
     /// Kept changed as decided.
     static void commit(kept_t& kept, const change_t& change) NOEXCEPT;
@@ -515,9 +540,20 @@ public:
     static size_t renew(kept_t& kept, const graph_t& graph, uint64_t rate,
         const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT;
 
+    /// As renew, of rows held(row) names only.
+    template <typename Held>
+    static size_t renew(kept_t& kept, const graph_t& graph, uint64_t rate,
+        const totals_t& limit, uint32_t bytes_per_sigop,
+        const Held& held) NOEXCEPT;
+
     /// Kept of each row that of the row retained at its position.
     static void renumber(kept_t& kept,
         const std::span<const link_t>& retained) NOEXCEPT;
+
+    /// Rows refused of sums are refused with row of totals, that of no parent
+    /// kept and no rival (lack with it).
+    static bool lacks(lack_t& lack, const totals_t& sum, uint64_t rate,
+        uint32_t bytes_per_sigop) NOEXCEPT;
 
     /// Outcomes.
     /// -----------------------------------------------------------------------
@@ -837,191 +873,6 @@ protected:
     static constexpr bool worth(uint64_t fee, uint64_t weight, uint64_t other_fee,
         uint64_t other_weight, uint64_t rate) NOEXCEPT;
 
-    /// Coverage as decided, pools holding row named by held(row).
-    template <typename Held>
-    struct covering_t
-    {
-        const graph_t& graph;
-        const pools_t& pools;
-        const Held& held;
-
-        /// Pools each row is reached in.
-        std::unordered_map<link_t, views_t> reached{};
-    };
-
-    /// Pools row is reached in and not held by.
-    template <typename Held>
-    static views_t lacking(const covering_t<Held>& state,
-        link_t row) NOEXCEPT;
-
-    /// Pools row is present in, held or lacked.
-    template <typename Held>
-    static views_t present(const covering_t<Held>& state,
-        link_t row) NOEXCEPT;
-
-    /// Rows and ancestors sought through rows lacked, with pools lacking each.
-    template <typename Held>
-    static void reach(coverage_t& out, covering_t<Held>& state,
-        const std::span<const link_t>& rows) NOEXCEPT;
-
-    /// Rows of a region, one bit each.
-    using set_t = std::span<const mask_t>;
-
-    /// Pools holding ancestor of rows reached that has shortfall at their rate
-    /// (all pools if ancestors exceed maximum_outcomes).
-    template <typename Held>
-    static views_t burdened(const covering_t<Held>& state,
-        const coverage_t& reached) NOEXCEPT;
-
-    /// Rows of a pool accounted together, with relations as sets by row.
-    struct region_t
-    {
-        /// Rows ascending, their places parents first (as they are, and by
-        /// greatest value with descendants), and words of a set.
-        std::vector<link_t> rows{};
-        std::vector<size_t> order{};
-        std::vector<size_t> choices{};
-        size_t words{};
-
-        /// Fee over cost, cost over fee and cost of each row. Block of each
-        /// winner among winners.
-        std::vector<uint64_t> surplus{};
-        std::vector<uint64_t> shortfall{};
-        std::vector<uint64_t> cost{};
-        std::vector<size_t> blocks{};
-
-        /// Parents of each row, from its first to first of next row.
-        std::vector<size_t> firsts{};
-        std::vector<size_t> parents{};
-
-        /// Each row with ancestors, with descendants, and its rows in conflict.
-        std::vector<mask_t> ancestors{};
-        std::vector<mask_t> descendants{};
-        std::vector<mask_t> conflicts{};
-
-        /// Rows that are rivals (first of second), rows each a rival of the
-        /// others (from each first to next), and if any.
-        std::vector<std::pair<link_t, link_t>> rivals{};
-        std::vector<link_t> rings{};
-        std::vector<size_t> starts{};
-        bool contested{};
-
-        /// Rows pool lacks, and rows held in no conflict with shortfall rows
-        /// held do not pay.
-        std::vector<mask_t> lacked{};
-        std::vector<mask_t> uncovered{};
-    };
-
-    /// Amounts owed, rows that may pay each (from first to first of next need)
-    /// and what each pays.
-    struct needs_t
-    {
-        std::vector<uint64_t> amounts{};
-        std::vector<size_t> firsts{};
-        std::vector<size_t> payers{};
-        std::vector<uint64_t> flows{};
-
-        /// Need of each payer entry, and entries of each row as payer, from
-        /// first to first of next row.
-        std::vector<size_t> owners{};
-        std::vector<size_t> starts{};
-        std::vector<size_t> entries{};
-    };
-
-    /// Set of row among sets by row.
-    static set_t to_set(const std::vector<mask_t>& sets, size_t words,
-        size_t row) NOEXCEPT;
-    static std::span<mask_t> to_set(std::vector<mask_t>& sets, size_t words,
-        size_t row) NOEXCEPT;
-
-    /// Row is in set, row put in set.
-    static constexpr bool includes(const set_t& set, size_t row) NOEXCEPT;
-    static constexpr void include(const std::span<mask_t>& set,
-        size_t row) NOEXCEPT;
-
-    /// Sets share a row.
-    static constexpr bool overlaps(const set_t& left,
-        const set_t& right) NOEXCEPT;
-
-    /// Rows of from put in to, true if any was not in it.
-    static constexpr bool unite(const std::span<mask_t>& to,
-        const set_t& from) NOEXCEPT;
-
-    /// Each row of set, ascending.
-    template <typename Visitor>
-    static constexpr void each_row(const set_t& set,
-        const Visitor& visit) NOEXCEPT;
-
-    /// Rows pool lacks, and if whole those that may pay for or be paid with
-    /// them (ancestors, rivals, descendants), false if over maximum_outcomes
-    /// rows. Pools of same are reduced to those of same rows.
-    template <typename Held>
-    static bool gather(region_t& out, views_t& same,
-        const covering_t<Held>& state, const coverage_t& reached, size_t view,
-        bool whole) NOEXCEPT;
-
-    /// Amounts at rate of pool and relations of rows of region. Pools of same
-    /// are reduced to those lacking same rows.
-    template <typename Held>
-    static void arrange(region_t& out, views_t& same,
-        const covering_t<Held>& state, size_t view) NOEXCEPT;
-
-    /// Block of each row of set, placed within limit, parents first.
-    static void divide(std::vector<size_t>& out, const region_t& region,
-        const graph_t& graph, const totals_t& limit,
-        const set_t& rows) NOEXCEPT;
-
-    /// Row has its ancestors in set and no conflict with a row of it.
-    static bool admissible(const region_t& region, const set_t& set,
-        size_t row) NOEXCEPT;
-
-    /// Sets of rows without conflict that leave out only rows in conflict
-    /// with them: rows lacked first, then up to limit by choices, true once
-    /// visit is.
-    template <typename Visitor>
-    static bool sides(const region_t& region, size_t limit,
-        const Visitor& visit) NOEXCEPT;
-
-    /// Payer entries of need added for rows of set that pay.
-    template <typename Pays>
-    static void entitle(needs_t& needs, const set_t& set,
-        const Pays& pays) NOEXCEPT;
-
-    /// Amount moved to need from surplus left, or from that paying another
-    /// (needs seen, then rows seen as payers).
-    static uint64_t route(needs_t& needs, std::vector<uint64_t>& left,
-        std::vector<bool>& seen, size_t need, uint64_t amount) NOEXCEPT;
-
-    /// Needs paid in full from surplus left, in order, unpaid set for each
-    /// not, false if any (the first, if stop).
-    static bool pay(std::vector<bool>& unpaid, needs_t& needs,
-        std::vector<uint64_t>& left, bool stop) NOEXCEPT;
-
-    /// Rows held in no conflict with a shortfall lineal rows held do not pay,
-    /// false if payer entries exceed most.
-    static bool uncovered(region_t& out, size_t most) NOEXCEPT;
-
-    /// Each shortfall of winners is paid by lineal winners and cost of each
-    /// other row by winners of one block that are ancestors or in conflict,
-    /// but for rows uncovered with no winner lacked below. Bounded false if
-    /// payer entries exceed most.
-    static bool paid(bool& bounded, const region_t& region,
-        const set_t& winners, size_t most) NOEXCEPT;
-
-    /// Region is paid by a side, of those tried within maximum_outcomes row
-    /// evaluations. Bounded false if payer entries exceed maximum_outcomes.
-    template <typename Held>
-    static bool settled(bool& bounded, region_t& region, views_t& same,
-        const covering_t<Held>& state, size_t view) NOEXCEPT;
-
-    /// Rows pool lacks are paid alone (if alone), else with those gathered.
-    /// Bounded false if rows gathered or payer entries exceed maximum_outcomes.
-    /// Pools of same are reduced to those of same rate decided with pool.
-    template <typename Held>
-    static bool decide(bool& bounded, views_t& same,
-        const covering_t<Held>& state, const coverage_t& reached, size_t view,
-        bool alone) NOEXCEPT;
-
     /// Rows a decision admits in order admitted, with amounts at rate.
     struct zone_t
     {
@@ -1047,11 +898,17 @@ protected:
         size_t spread{};
         std::unordered_set<link_t> rings{};
 
-        /// Ancestors and descendants of each row asked, and rows arriving
-        /// with their ancestors once related.
+        /// Rows lineal to each row asked, count of rows admitted with
+        /// surplus and of rows in templates whose shortfall is being paid.
         std::unordered_map<link_t, std::unordered_set<link_t>> lineal{};
+        size_t payers{};
+        size_t payees{};
+
+        /// Rows arriving with their ancestors once related, rows arriving
+        /// alone if those are over a template.
         std::unordered_set<link_t> family{};
         bool related{};
+        bool over{};
     };
 
     /// Amount paid to a row of a zone by payer.
@@ -1097,6 +954,13 @@ protected:
     static bool placed(const kept_t& kept, link_t row) NOEXCEPT;
     static bool present(const zone_t& zone, link_t row) NOEXCEPT;
 
+    /// Row has no parent present or pooled and no rival pooled.
+    static bool unrelated(const kept_t& kept, const graph_t& graph,
+        link_t row) NOEXCEPT;
+
+    /// Row has no rival present.
+    static bool unrivaled(const graph_t& graph, link_t row) NOEXCEPT;
+
     /// Row admitted, with its template and rows that pays if in one, and
     /// with its payers.
     static void admit(zone_t& zone, link_t row) NOEXCEPT;
@@ -1117,16 +981,18 @@ protected:
     static void retain(change_t& out, const zone_t& zone,
         const plan_t& plan) NOEXCEPT;
 
-    /// Rows arriving with their ancestors.
+    /// Rows arriving with their ancestors, read while within a template.
     static void relate(zone_t& zone) NOEXCEPT;
 
-    /// Ancestors and descendants of row.
+    /// Ancestors and descendants of row with a path to it within a template.
     static const std::unordered_set<link_t>& lineal(zone_t& zone,
         link_t row) NOEXCEPT;
 
-    /// Members are within limit of a template.
-    static bool fits(const zone_t& zone,
-        const std::vector<size_t>& members) NOEXCEPT;
+    /// Fee of row is over its cost.
+    static bool funded(const zone_t& zone, link_t row) NOEXCEPT;
+
+    /// Rows payee and payer of zone are lineal.
+    static bool related(zone_t& zone, size_t payee, size_t payer) NOEXCEPT;
 
     /// Members that may pay row: those lineal if it is in a template, else all.
     static void able(std::vector<size_t>& out, const plan_t& plan,
@@ -1162,7 +1028,8 @@ protected:
     static void each_unseen(std::unordered_set<link_t>& seen,
         const graph_t& graph, link_t input, const Visitor& visit) NOEXCEPT;
 
-    /// Row paid as by draw or whole, rows near admitted until it is.
+    /// Row paid as by draw or whole, rows in templates lineal to it with
+    /// surplus admitted, then rows near until it is.
     static bool pay(plan_t& plan, zone_t& zone, size_t row) NOEXCEPT;
 
     /// Each parent, child and rival of rows admitted is admitted, false if
@@ -1170,20 +1037,34 @@ protected:
     static bool widen(plan_t& plan, zone_t& zone) NOEXCEPT;
 
     /// Rows of enter in templates and of leave in none, those rows and rows
-    /// of owing and again paid anew, false if one is not (unpaid, if in a
-    /// template).
+    /// of owing paid anew, false if one is not (unpaid, if in a template).
     static bool redraw(plan_t& plan, size_t& unpaid, zone_t& zone,
         const std::vector<size_t>& enter, const std::vector<size_t>& leave,
-        const std::vector<size_t>& owing,
-        const std::vector<size_t>& again) NOEXCEPT;
+        const std::vector<size_t>& owing) NOEXCEPT;
 
-    /// Rows arriving and their ancestors the rows of their cluster in
-    /// templates, each other row of it paid whole.
+    /// Rows arriving and their ancestors, if within a template, the rows of
+    /// their cluster in templates, each other row of it paid whole.
     static bool resort(plan_t& out, const plan_t& plan,
         zone_t& zone) NOEXCEPT;
 
     /// Each row in a template with next of it, payees of each payer.
     static void link(kept_t& kept) NOEXCEPT;
+
+    /// Sums of row in a template (in) or pooled in none.
+    static sums_t balance(const totals_t& sum, bool in, uint64_t rate,
+        uint32_t bytes_per_sigop) NOEXCEPT;
+    static sums_t balance(const graph_t& graph, link_t row, bool in,
+        uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// Row the cluster of row is summed at.
+    static link_t rooted(const kept_t& kept, link_t row) NOEXCEPT;
+
+    /// Clusters of rows merged, row the one is summed at.
+    static link_t merge(kept_t& kept, link_t left, link_t right) NOEXCEPT;
+
+    /// Clusters of rows kept and sums of each, as read.
+    static void tally(kept_t& kept, const graph_t& graph, uint64_t rate,
+        uint32_t bytes_per_sigop) NOEXCEPT;
 
     /// The row and its descendants marked excluded.
     static void discard(std::vector<link_t>& pending, std::span<mark> marks,

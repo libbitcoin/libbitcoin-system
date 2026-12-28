@@ -379,68 +379,6 @@ inline bool algorithm::package(std::vector<link_t>& out, const graph_t& graph,
     return true;
 }
 
-template <typename Held, typename Word>
-inline algorithm::coverage_t algorithm::coverage(const graph_t& graph,
-    const std::span<const link_t>& rows, const pools_t& pools,
-    const Held& held) NOEXCEPT
-{
-    coverage_t out{};
-    covering_t<Held> state{ graph, pools, held };
-    reach(out, state, rows);
-    out.bounded = pools.views;
-
-    // Pools lacking a row with a shortfall at their rate, or in a component.
-    views_t owing{};
-    views_t lacking{};
-    views_t contested{};
-    for (size_t at{}; at < out.ancestry.size(); ++at)
-    {
-        const auto row = out.ancestry[at];
-        const auto lacks = out.lacks[at];
-        lacking = bit_or(lacking, lacks);
-        if (is_labeled(cell(graph, row)))
-            contested = bit_or(contested, lacks);
-
-        const auto sum = totals(graph, row);
-        const auto value = ceilinged_multiply(sum.fee, per_weight);
-        const auto weight = chargeable(sum, pools.bytes_per_sigop);
-        for (auto bits = lacks; is_nonzero(bits); bits &= sub1(bits))
-        {
-            const auto view = right_zeros(bits);
-            if (value < ceilinged_multiply(pools.rates[view], weight))
-                set_right_into(owing, view);
-        }
-    }
-
-    const auto burden = bit_and(burdened(state, out), lacking);
-    const auto joined = bit_or(contested, burden);
-    const auto tests = bit_or(owing, joined);
-    out.covered = bit_and(pools.views, bit_not(tests));
-    for (auto bits = tests; is_nonzero(bits);)
-    {
-        auto bounded = true;
-        const auto view = right_zeros(bits);
-        const auto alone = !get_right(joined, view);
-        const auto opposed = get_right(contested, view);
-        auto same = bit_and(bits, alone ? bit_not(joined) : joined);
-        same = bit_and(same, opposed ? contested : bit_not(contested));
-        if (decide(bounded, same, state, out, view, alone))
-        {
-            out.covered = bit_or(out.covered, same);
-        }
-        else if (!bounded)
-        {
-            out.bounded = bit_and(out.bounded, bit_not(same));
-            if (opposed)
-                out.limited = bit_or(out.limited, same);
-        }
-
-        bits = bit_and(bits, bit_not(same));
-    }
-
-    return out;
-}
-
 // Outcomes.
 // ----------------------------------------------------------------------------
 
@@ -1497,1095 +1435,6 @@ constexpr bool algorithm::worth(uint64_t fee, uint64_t weight,
     return value > other;
 }
 
-template <typename Held>
-inline algorithm::views_t algorithm::lacking(const covering_t<Held>& state,
-    link_t row) NOEXCEPT
-{
-    const auto it = state.reached.find(row);
-    return it == state.reached.end() ? views_t{} : bit_and(it->second,
-        bit_not(state.held(row)));
-}
-
-template <typename Held>
-inline algorithm::views_t algorithm::present(const covering_t<Held>& state,
-    link_t row) NOEXCEPT
-{
-    if (!is_present(cell(state.graph, row)))
-        return {};
-
-    return bit_or(bit_and(state.pools.views, state.held(row)),
-        lacking(state, row));
-}
-
-template <typename Held>
-inline void algorithm::reach(coverage_t& out, covering_t<Held>& state,
-    const std::span<const link_t>& rows) NOEXCEPT
-{
-    std::vector<std::pair<link_t, views_t>> ups{};
-    for (const auto row: rows)
-        ups.emplace_back(row, state.pools.views);
-
-    while (!ups.empty())
-    {
-        const auto row = ups.back().first;
-        auto to = ups.back().second;
-        ups.pop_back();
-        if (row == none || !is_present(cell(state.graph, row)))
-            continue;
-
-        const auto found = state.reached.try_emplace(row);
-        if (found.second)
-            out.ancestry.push_back(row);
-
-        to = bit_and(to, bit_not(found.first->second));
-        found.first->second = bit_or(found.first->second, to);
-        to = bit_and(to, bit_not(state.held(row)));
-        if (is_zero(to))
-            continue;
-
-        const auto slice = edges(state.graph, row);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-            ups.emplace_back(parent(state.graph, input), to);
-    }
-
-    for (const auto row: out.ancestry)
-        out.lacks.push_back(lacking(state, row));
-}
-
-inline algorithm::set_t algorithm::to_set(const std::vector<mask_t>& sets,
-    size_t words, size_t row) NOEXCEPT
-{
-    return { std::next(sets.data(), row * words), words };
-}
-
-inline std::span<algorithm::mask_t> algorithm::to_set(
-    std::vector<mask_t>& sets, size_t words, size_t row) NOEXCEPT
-{
-    return { std::next(sets.data(), row * words), words };
-}
-
-constexpr bool algorithm::includes(const set_t& set, size_t row) NOEXCEPT
-{
-    return get_right(set[row / bits<mask_t>], row % bits<mask_t>);
-}
-
-constexpr void algorithm::include(const std::span<mask_t>& set,
-    size_t row) NOEXCEPT
-{
-    set_right_into(set[row / bits<mask_t>], row % bits<mask_t>);
-}
-
-constexpr bool algorithm::overlaps(const set_t& left,
-    const set_t& right) NOEXCEPT
-{
-    for (size_t word{}; word < left.size(); ++word)
-        if (is_nonzero(bit_and(left[word], right[word])))
-            return true;
-
-    return false;
-}
-
-constexpr bool algorithm::unite(const std::span<mask_t>& to,
-    const set_t& from) NOEXCEPT
-{
-    auto changed = false;
-    for (size_t word{}; word < to.size(); ++word)
-    {
-        const auto both = bit_or(to[word], from[word]);
-        changed = changed || both != to[word];
-        to[word] = both;
-    }
-
-    return changed;
-}
-
-template <typename Visitor>
-constexpr void algorithm::each_row(const set_t& set,
-    const Visitor& visit) NOEXCEPT
-{
-    for (size_t word{}; word < set.size(); ++word)
-        for (auto rows = set[word]; is_nonzero(rows); rows &= sub1(rows))
-            visit(word * bits<mask_t> + right_zeros(rows));
-}
-
-template <typename Held>
-inline algorithm::views_t algorithm::burdened(const covering_t<Held>& state,
-    const coverage_t& reached) NOEXCEPT
-{
-    views_t out{};
-    uint64_t top{};
-    const auto& graph = state.graph;
-    const auto& pools = state.pools;
-    for (auto bits = pools.views; is_nonzero(bits); bits &= sub1(bits))
-        top = std::max(top, pools.rates[right_zeros(bits)]);
-
-    std::vector<link_t> ups{ reached.ancestry };
-    std::unordered_set<link_t> seen{};
-    while (!ups.empty())
-    {
-        const auto row = ups.back();
-        ups.pop_back();
-        const auto sum = totals(graph, row);
-        const auto value = ceilinged_multiply(sum.fee, per_weight);
-        const auto weight = chargeable(sum, pools.bytes_per_sigop);
-        const auto holds = value < ceilinged_multiply(top, weight) ?
-            bit_and(pools.views, state.held(row)) : views_t{};
-
-        for (auto bits = holds; is_nonzero(bits); bits &= sub1(bits))
-            if (value < ceilinged_multiply(pools.rates[right_zeros(bits)],
-                weight))
-                set_right_into(out, right_zeros(bits));
-
-        const auto slice = edges(graph, row);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-        {
-            const auto up = parent(graph, input);
-            if (up == none || !is_present(cell(graph, up)) ||
-                state.reached.contains(up) || !seen.insert(up).second)
-                continue;
-
-            if (seen.size() > pools.maximum_outcomes)
-                return pools.views;
-
-            ups.push_back(up);
-        }
-    }
-
-    return out;
-}
-
-template <typename Held>
-inline bool algorithm::gather(region_t& out, views_t& same,
-    const covering_t<Held>& state, const coverage_t& reached, size_t view,
-    bool whole) NOEXCEPT
-{
-    out.rows.clear();
-    out.rivals.clear();
-    out.rings.clear();
-    out.starts.assign(one, zero);
-    const auto& graph = state.graph;
-    const auto most = state.pools.maximum_outcomes;
-    for (size_t at{}; at < reached.ancestry.size(); ++at)
-    {
-        const auto lacks = reached.lacks[at];
-        const auto lacked = get_right(lacks, view);
-        same = bit_and(same, lacked ? lacks : bit_not(lacks));
-        if (lacked)
-            out.rows.push_back(reached.ancestry[at]);
-    }
-
-    if (out.rows.size() > most)
-        return false;
-
-    if (!whole)
-    {
-        // Each ring of rivals is read once, from its first input met.
-        std::unordered_set<link_t> ringed{};
-        std::sort(out.rows.begin(), out.rows.end());
-        for (const auto row: out.rows)
-        {
-            const auto slice = edges(graph, row);
-            for (auto input = slice.first; input < slice.first + slice.count;
-                ++input)
-            {
-                if (ringed.contains(input))
-                    continue;
-
-                each_rival(graph, input, [&](link_t other) NOEXCEPT
-                {
-                    ringed.insert(other);
-                    const auto rival = owner(graph, other);
-                    if (std::binary_search(out.rows.begin(), out.rows.end(),
-                        rival))
-                        out.rings.push_back(rival);
-                });
-
-                if (out.rings.size() == out.starts.back())
-                    continue;
-
-                out.rings.push_back(row);
-                out.starts.push_back(out.rings.size());
-            }
-        }
-
-        return true;
-    }
-
-    // Row, or a member it descends from, has surplus, shortfall or a rival.
-    constexpr size_t paying{ 1 };
-    constexpr size_t owing{ 2 };
-    constexpr size_t opposed{ 4 };
-    struct visit_t
-    {
-        link_t row{ none };
-        size_t own{};
-        size_t below{};
-        bool member{};
-    };
-
-    // Visits are probed from row, in a table no more than half full.
-    size_t visited{};
-    std::vector<link_t> met{};
-    std::unordered_map<link_t, size_t> rings{};
-    std::vector<link_t> joining{};
-    std::vector<link_t> falling{};
-    std::vector<visit_t> visits(std::bit_ceil(two * add1(out.rows.size())));
-    const auto rate = state.pools.rates[view];
-    const auto find = [&](link_t row) NOEXCEPT
-    {
-        const auto mask = sub1(visits.size());
-        auto at = bit_and(possible_wide_cast<size_t>(row), mask);
-        while (visits[at].row != none && visits[at].row != row)
-            at = bit_and(add1(at), mask);
-
-        return at;
-    };
-
-    const auto here = [&](link_t row) NOEXCEPT
-    {
-        if (row == none)
-            return false;
-
-        const auto views = present(state, row);
-        const auto in = get_right(views, view);
-        same = bit_and(same, in ? views : bit_not(views));
-        return in;
-    };
-
-    const auto sign = [&](link_t row) NOEXCEPT
-    {
-        const auto add = totals(graph, row);
-        const auto value = ceilinged_multiply(add.fee, per_weight);
-        const auto cost = ceilinged_multiply(rate, chargeable(add,
-            state.pools.bytes_per_sigop));
-
-        return value > cost ? paying : (value < cost ? owing : zero);
-    };
-
-    const auto meet = [&](link_t row) NOEXCEPT
-    {
-        if (visits[find(row)].row == row)
-            return true;
-
-        if (visited == most)
-            return false;
-
-        if (two * add1(visited) > visits.size())
-        {
-            std::vector<visit_t> prior(two * visits.size());
-            std::swap(visits, prior);
-            for (const auto& visit: prior)
-                if (visit.row != none)
-                    visits[find(visit.row)] = visit;
-        }
-
-        ++visited;
-        visits[find(row)].row = row;
-        return true;
-    };
-
-    const auto join = [&](link_t row) NOEXCEPT
-    {
-        if (!meet(row))
-            return false;
-
-        auto& visit = visits[find(row)];
-        if (!visit.member)
-        {
-            visit.member = true;
-            joining.push_back(row);
-        }
-
-        return true;
-    };
-
-    auto bounded = true;
-    for (const auto row: out.rows)
-        bounded = bounded && join(row);
-
-    while (bounded && !(joining.empty() && falling.empty()))
-    {
-        if (!joining.empty())
-        {
-            const auto row = joining.back();
-            joining.pop_back();
-            met.clear();
-            auto own = sign(row);
-            const auto slice = edges(graph, row);
-            for (auto input = slice.first; input < slice.first + slice.count;
-                ++input)
-            {
-                const auto up = parent(graph, input);
-                if (here(up))
-                    bounded = bounded && join(up);
-
-                // Ring is read once, from first input met: its rows here are
-                // rivals of each other, and of row if not here.
-                if (const auto ring = rings.find(input); ring != rings.end())
-                {
-                    const auto first = std::next(out.rings.begin(),
-                        out.starts[ring->second]);
-                    const auto last = std::next(out.rings.begin(),
-                        out.starts[add1(ring->second)]);
-
-                    const auto in = std::find(first, last, row) != last;
-                    if (std::distance(first, last) > (in ? 1 : 0))
-                        own = bit_or(own, opposed);
-
-                    if (!in)
-                        met.insert(met.end(), first, last);
-
-                    continue;
-                }
-
-                const auto ring = sub1(out.starts.size());
-                each_rival(graph, input, [&](link_t other) NOEXCEPT
-                {
-                    const auto rival = owner(graph, other);
-                    const auto in = here(rival);
-                    if (!bounded)
-                        return;
-
-                    rings.emplace(other, ring);
-                    if (in)
-                    {
-                        own = bit_or(own, opposed);
-                        bounded = join(rival);
-                        out.rings.push_back(rival);
-                    }
-                });
-
-                rings.emplace(input, ring);
-                const auto first = out.starts.back();
-                if (out.rings.size() == first)
-                {
-                    out.starts.push_back(first);
-                    continue;
-                }
-
-                // Rivals read the row as they are joined, if it is here.
-                if (here(row))
-                    out.rings.push_back(row);
-                else
-                    met.insert(met.end(), std::next(out.rings.begin(), first),
-                        out.rings.end());
-
-                out.starts.push_back(out.rings.size());
-            }
-
-            if (!bounded)
-                break;
-
-            std::sort(met.begin(), met.end());
-            met.erase(std::unique(met.begin(), met.end()), met.end());
-            for (const auto rival: met)
-                out.rivals.emplace_back(row, rival);
-
-            visits[find(row)].own = own;
-            if (is_nonzero(own))
-                falling.push_back(row);
-
-            continue;
-        }
-
-        const auto row = falling.back();
-        falling.pop_back();
-        const auto above = visits[find(row)];
-        const auto down = bit_or(above.below, above.member ? above.own : zero);
-        each_child(graph, row, [&](link_t child) NOEXCEPT
-        {
-            if (!bounded || !here(child))
-                return;
-
-            if (!meet(child))
-            {
-                bounded = false;
-                return;
-            }
-
-            auto& visit = visits[find(child)];
-            const auto below = bit_or(visit.below, down);
-            if (below == visit.below)
-                return;
-
-            visit.below = below;
-            falling.push_back(child);
-            if (visit.member)
-                return;
-
-            const auto own = sign(child);
-            if (is_nonzero(bit_and(below, opposed)) ||
-                is_labeled(cell(graph, child)) ||
-                (is_nonzero(bit_and(below, paying)) && own == owing) ||
-                (is_nonzero(bit_and(below, owing)) && own == paying))
-                bounded = join(child);
-        });
-    }
-
-    if (!bounded)
-        return false;
-
-    out.rows.clear();
-    for (const auto& visit: visits)
-        if (visit.member)
-            out.rows.push_back(visit.row);
-
-    std::sort(out.rows.begin(), out.rows.end());
-    return true;
-}
-
-template <typename Held>
-inline void algorithm::arrange(region_t& out, views_t& same,
-    const covering_t<Held>& state, size_t view) NOEXCEPT
-{
-    const auto& graph = state.graph;
-    const auto count = out.rows.size();
-    const auto words = ceilinged_divide(count, bits<mask_t>);
-    const auto rate = state.pools.rates[view];
-    out.words = words;
-    out.contested = !out.rivals.empty() || !out.rings.empty();
-    out.surplus.resize(count);
-    out.shortfall.resize(count);
-    out.cost.resize(count);
-    out.blocks.resize(count);
-    out.order.resize(count);
-    out.firsts.resize(add1(count));
-    out.parents.clear();
-    out.ancestors.assign(count * words, {});
-    out.descendants.assign(count * words, {});
-    out.lacked.assign(words, {});
-    const auto locate = [&](link_t row) NOEXCEPT
-    {
-        const auto at = std::lower_bound(out.rows.begin(), out.rows.end(),
-            row);
-
-        return at != out.rows.end() && *at == row ?
-            to_unsigned(std::distance(out.rows.begin(), at)) : count;
-    };
-
-    auto ordered = true;
-    for (size_t at{}; at < count; ++at)
-    {
-        const auto row = out.rows[at];
-        const auto sum = totals(graph, row);
-        const auto value = ceilinged_multiply(sum.fee, per_weight);
-        out.cost[at] = ceilinged_multiply(rate, chargeable(sum,
-            state.pools.bytes_per_sigop));
-
-        out.surplus[at] = floored_subtract(value, out.cost[at]);
-        out.shortfall[at] = floored_subtract(out.cost[at], value);
-        include(to_set(out.ancestors, words, at), at);
-        const auto lacks = lacking(state, row);
-        const auto lacked = get_right(lacks, view);
-        same = bit_and(same, lacked ? lacks : bit_not(lacks));
-        if (lacked)
-            include(out.lacked, at);
-
-        out.firsts[at] = out.parents.size();
-        const auto slice = edges(graph, row);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-        {
-            const auto up = locate(parent(graph, input));
-            if (up != count)
-            {
-                out.parents.push_back(up);
-                ordered = ordered && up < at;
-            }
-        }
-    }
-
-    // Sets of parents are put in those of each row (one pass where parents
-    // precede rows, else until none changes).
-    out.firsts[count] = out.parents.size();
-    const auto inherit = [&](std::vector<mask_t>& sets) NOEXCEPT
-    {
-        for (auto changed = true; changed;)
-        {
-            changed = false;
-            for (size_t at{}; at < count; ++at)
-                for (auto up = out.firsts[at]; up < out.firsts[add1(at)]; ++up)
-                    changed = unite(to_set(sets, words, at),
-                        to_set(std::as_const(sets), words,
-                            out.parents[up])) || changed;
-
-            changed = changed && !ordered;
-        }
-    };
-
-    inherit(out.ancestors);
-    std::vector<size_t> ranks(count);
-    std::vector<size_t> places(add1(count));
-    for (size_t at{}; at < count; ++at)
-    {
-        each_row(to_set(std::as_const(out.ancestors), words, at),
-            [&](size_t up) NOEXCEPT
-            {
-                ++ranks[at];
-                include(to_set(out.descendants, words, up), at);
-            });
-
-        ++places[ranks[at]];
-    }
-
-    // Rows are ordered by count of ancestors, then as they are.
-    size_t next{};
-    for (auto& place: places)
-        next += std::exchange(place, next);
-
-    for (size_t at{}; at < count; ++at)
-        out.order[places[ranks[at]]++] = at;
-
-    out.choices.clear();
-    out.conflicts.clear();
-    if (!out.contested)
-        return;
-
-    // Choices are ordered by count of ancestors, then by greatest value (fee,
-    // or cost if more) of row with descendants.
-    std::vector<uint64_t> values(count);
-    for (size_t at{}; at < count; ++at)
-        each_row(to_set(std::as_const(out.descendants), words, at),
-            [&](size_t down) NOEXCEPT
-            {
-                values[at] = ceilinged_add(values[at], ceilinged_add(
-                    out.surplus[down], out.cost[down]));
-            });
-
-    out.choices = out.order;
-    std::stable_sort(out.choices.begin(), out.choices.end(),
-        [&](size_t left, size_t right) NOEXCEPT
-        {
-            return ranks[left] < ranks[right] ||
-                (ranks[left] == ranks[right] && values[left] > values[right]);
-        });
-
-    // Row conflicts with rivals (and descendants) of itself and each ancestor.
-    out.conflicts.assign(count * words, {});
-    for (const auto& [row, rival]: out.rivals)
-        unite(to_set(out.conflicts, words, locate(row)),
-            to_set(std::as_const(out.descendants), words, locate(rival)));
-
-    // Each row of a ring has the descendants of those before and after it.
-    std::vector<mask_t> met(words);
-    for (size_t ring{}; add1(ring) < out.starts.size(); ++ring)
-    {
-        const auto first = out.starts[ring];
-        const auto last = out.starts[add1(ring)];
-        std::fill(met.begin(), met.end(), mask_t{});
-        for (auto at = first; at < last; ++at)
-        {
-            const auto row = locate(out.rings[at]);
-            unite(to_set(out.conflicts, words, row), met);
-            unite(met, to_set(std::as_const(out.descendants), words, row));
-        }
-
-        std::fill(met.begin(), met.end(), mask_t{});
-        for (auto at = last; at > first; --at)
-        {
-            const auto row = locate(out.rings[sub1(at)]);
-            unite(to_set(out.conflicts, words, row), met);
-            unite(met, to_set(std::as_const(out.descendants), words, row));
-        }
-    }
-
-    inherit(out.conflicts);
-}
-
-inline void algorithm::divide(std::vector<size_t>& out,
-    const region_t& region, const graph_t& graph, const totals_t& limit,
-    const set_t& rows) NOEXCEPT
-{
-    size_t block{};
-    totals_t sum{};
-    auto empty = true;
-    for (const auto at: region.order)
-    {
-        out[at] = block;
-        if (!includes(rows, at))
-            continue;
-
-        const auto add = totals(graph, region.rows[at]);
-        const auto weight = ceilinged_add(sum.weight, add.weight);
-        const auto sigops = ceilinged_add(sum.sigops, add.sigops);
-        if (!empty && (weight > limit.weight || sigops > limit.sigops))
-        {
-            ++block;
-            sum = add;
-        }
-        else
-        {
-            sum.weight = weight;
-            sum.sigops = sigops;
-        }
-
-        empty = false;
-        out[at] = block;
-    }
-}
-
-inline bool algorithm::admissible(const region_t& region, const set_t& set,
-    size_t row) NOEXCEPT
-{
-    const auto words = region.words;
-    const auto ancestors = to_set(region.ancestors, words, row);
-    const auto conflicts = to_set(region.conflicts, words, row);
-    if (includes(conflicts, row) || overlaps(conflicts, set))
-        return false;
-
-    for (size_t word{}; word < words; ++word)
-    {
-        auto above = bit_and(ancestors[word], bit_not(set[word]));
-        if (word == row / bits<mask_t>)
-            set_right_into(above, row % bits<mask_t>, false);
-
-        if (is_nonzero(above))
-            return false;
-    }
-
-    return true;
-}
-
-template <typename Visitor>
-inline bool algorithm::sides(const region_t& region, size_t limit,
-    const Visitor& visit) NOEXCEPT
-{
-    const auto count = region.rows.size();
-    const auto words = region.words;
-    std::vector<mask_t> in(words);
-    if (!region.contested)
-    {
-        for (size_t at{}; at < count; ++at)
-            include(in, at);
-
-        return visit(in);
-    }
-
-    // Rows lacked with their ancestors, then each other row admissible.
-    auto sound = true;
-    each_row(region.lacked, [&](size_t at) NOEXCEPT
-    {
-        unite(in, to_set(region.ancestors, words, at));
-    });
-
-    each_row(in, [&](size_t at) NOEXCEPT
-    {
-        sound = sound && !overlaps(to_set(region.conflicts, words, at), in);
-    });
-
-    size_t tried{};
-    if (sound)
-    {
-        for (const auto at: region.choices)
-            if (!includes(in, at) && admissible(region, in, at))
-                include(in, at);
-
-        ++tried;
-        if (visit(in))
-            return true;
-    }
-
-    // Each row in or out where a row not yet placed is in conflict with it.
-    struct frame_t
-    {
-        size_t place{};
-        std::vector<mask_t> in{};
-        std::vector<mask_t> out{};
-    };
-
-    std::vector<frame_t> frames{};
-    frames.push_back({ zero, std::vector<mask_t>(words),
-        std::vector<mask_t>(words) });
-
-    for (; !frames.empty() && tried < limit; ++tried)
-    {
-        auto frame = std::move(frames.back());
-        frames.pop_back();
-        for (; frame.place < count; ++frame.place)
-        {
-            const auto at = region.choices[frame.place];
-            if (!admissible(region, frame.in, at))
-            {
-                include(frame.out, at);
-                continue;
-            }
-
-            auto contended = false;
-            const auto conflicts = to_set(region.conflicts, words, at);
-            for (size_t word{}; !contended && word < words; ++word)
-                contended = is_nonzero(bit_and(conflicts[word],
-                    bit_not(bit_or(frame.in[word], frame.out[word]))));
-
-            if (contended)
-            {
-                frames.push_back({ add1(frame.place), frame.in, frame.out });
-                include(frames.back().out, at);
-            }
-
-            include(frame.in, at);
-        }
-
-        auto whole = true;
-        each_row(frame.out, [&](size_t at) NOEXCEPT
-        {
-            whole = whole && overlaps(to_set(region.conflicts, words, at),
-                frame.in);
-        });
-
-        if (whole && visit(frame.in))
-            return true;
-    }
-
-    return false;
-}
-
-template <typename Pays>
-inline void algorithm::entitle(needs_t& needs, const set_t& set,
-    const Pays& pays) NOEXCEPT
-{
-    each_row(set, [&](size_t payer) NOEXCEPT
-    {
-        if (pays(payer))
-            needs.payers.push_back(payer);
-    });
-}
-
-inline uint64_t algorithm::route(needs_t& needs, std::vector<uint64_t>& left,
-    std::vector<bool>& seen, size_t need, uint64_t amount) NOEXCEPT
-{
-    seen[need] = true;
-    const auto first = needs.firsts[need];
-    const auto last = needs.firsts[add1(need)];
-    for (auto entry = first; entry < last; ++entry)
-    {
-        auto& spare = left[needs.payers[entry]];
-        if (is_nonzero(spare))
-        {
-            const auto moved = std::min(amount, spare);
-            spare -= moved;
-            needs.flows[entry] += moved;
-            return moved;
-        }
-    }
-
-    const auto count = needs.amounts.size();
-    for (auto entry = first; entry < last; ++entry)
-    {
-        const auto payer = needs.payers[entry];
-        if (seen[count + payer])
-            continue;
-
-        seen[count + payer] = true;
-        for (auto at = needs.starts[payer]; at < needs.starts[add1(payer)];
-            ++at)
-        {
-            const auto other = needs.entries[at];
-            const auto owner = needs.owners[other];
-            if (seen[owner] || is_zero(needs.flows[other]))
-                continue;
-
-            const auto moved = route(needs, left, seen, owner,
-                std::min(amount, needs.flows[other]));
-
-            if (is_nonzero(moved))
-            {
-                needs.flows[other] -= moved;
-                needs.flows[entry] += moved;
-                return moved;
-            }
-        }
-    }
-
-    return {};
-}
-
-inline bool algorithm::pay(std::vector<bool>& unpaid, needs_t& needs,
-    std::vector<uint64_t>& left, bool stop) NOEXCEPT
-{
-    const auto count = needs.amounts.size();
-    needs.flows.assign(needs.payers.size(), {});
-    needs.starts.clear();
-    unpaid.assign(count, false);
-    std::vector<bool> seen{};
-    auto all = true;
-    for (size_t need{}; need < count; ++need)
-    {
-        // Surplus left to a payer of need is taken first.
-        auto amount = needs.amounts[need];
-        for (auto entry = needs.firsts[need]; is_nonzero(amount) &&
-            entry < needs.firsts[add1(need)]; ++entry)
-        {
-            auto& spare = left[needs.payers[entry]];
-            const auto moved = std::min(amount, spare);
-            spare -= moved;
-            amount -= moved;
-            needs.flows[entry] += moved;
-        }
-
-        // Entries of each payer are listed once a need is not so paid.
-        if (is_nonzero(amount) && needs.starts.empty())
-        {
-            const auto rows = left.size();
-            needs.owners.resize(needs.payers.size());
-            needs.entries.resize(needs.payers.size());
-            needs.starts.assign(add1(rows), {});
-            for (size_t owner{}; owner < count; ++owner)
-            {
-                for (auto entry = needs.firsts[owner];
-                    entry < needs.firsts[add1(owner)]; ++entry)
-                {
-                    needs.owners[entry] = owner;
-                    ++needs.starts[add1(needs.payers[entry])];
-                }
-            }
-
-            for (size_t row{}; row < rows; ++row)
-                needs.starts[add1(row)] += needs.starts[row];
-
-            auto next = needs.starts;
-            for (size_t entry{}; entry < needs.payers.size(); ++entry)
-                needs.entries[next[needs.payers[entry]]++] = entry;
-        }
-
-        while (is_nonzero(amount))
-        {
-            seen.assign(count + left.size(), false);
-            const auto moved = route(needs, left, seen, need, amount);
-            if (is_zero(moved))
-                break;
-
-            amount -= moved;
-        }
-
-        if (is_zero(amount))
-            continue;
-
-        all = false;
-        unpaid[need] = true;
-        if (stop)
-            break;
-
-        // What is paid of a need not paid in full is left to others.
-        for (auto entry = needs.firsts[need];
-            entry < needs.firsts[add1(need)]; ++entry)
-        {
-            auto& spare = left[needs.payers[entry]];
-            spare = ceilinged_add(spare, std::exchange(needs.flows[entry],
-                {}));
-        }
-    }
-
-    return all;
-}
-
-inline bool algorithm::uncovered(region_t& out, size_t most) NOEXCEPT
-{
-    const auto count = out.rows.size();
-    const auto words = out.words;
-    out.uncovered.assign(words, {});
-    auto owing = false;
-    std::vector<mask_t> payers(words);
-    std::vector<uint64_t> left(count);
-    for (size_t at{}; at < count; ++at)
-    {
-        if (includes(out.lacked, at))
-            continue;
-
-        left[at] = out.surplus[at];
-        owing = owing || is_nonzero(out.shortfall[at]);
-        if (is_nonzero(left[at]))
-            include(payers, at);
-    }
-
-    if (!owing)
-        return true;
-
-    needs_t needs{};
-    std::vector<size_t> rows{};
-    std::vector<mask_t> lineage(words);
-    for (size_t at{}; at < count; ++at)
-    {
-        if (includes(out.lacked, at) || is_zero(out.shortfall[at]))
-            continue;
-
-        if (out.contested)
-        {
-            const set_t conflicts{ to_set(out.conflicts, words, at) };
-            if (overlaps(conflicts, conflicts))
-                continue;
-        }
-
-        const set_t above{ to_set(out.ancestors, words, at) };
-        const set_t below{ to_set(out.descendants, words, at) };
-        for (size_t word{}; word < words; ++word)
-            lineage[word] = bit_and(bit_or(above[word], below[word]),
-                payers[word]);
-
-        rows.push_back(at);
-        needs.amounts.push_back(out.shortfall[at]);
-        needs.firsts.push_back(needs.payers.size());
-        entitle(needs, lineage, [](size_t) NOEXCEPT
-        {
-            return true;
-        });
-
-        if (needs.payers.size() > most)
-            return false;
-    }
-
-    std::vector<bool> unpaid{};
-    needs.firsts.push_back(needs.payers.size());
-    pay(unpaid, needs, left, false);
-    for (size_t need{}; need < rows.size(); ++need)
-        if (unpaid[need])
-            include(out.uncovered, rows[need]);
-
-    return true;
-}
-
-inline bool algorithm::paid(bool& bounded, const region_t& region,
-    const set_t& winners, size_t most) NOEXCEPT
-{
-    const auto count = region.rows.size();
-    const auto words = region.words;
-    std::vector<mask_t> payers(words);
-    std::vector<uint64_t> left(count);
-    each_row(winners, [&](size_t at) NOEXCEPT
-    {
-        left[at] = region.surplus[at];
-        if (is_nonzero(left[at]))
-            include(payers, at);
-    });
-
-    const auto extended = [&](size_t at) NOEXCEPT
-    {
-        const auto below = to_set(region.descendants, words, at);
-        for (size_t word{}; word < words; ++word)
-            if (is_nonzero(bit_and(bit_and(below[word], winners[word]),
-                region.lacked[word])))
-                return true;
-
-        return false;
-    };
-
-    needs_t needs{};
-    std::vector<mask_t> able(words);
-    std::vector<uint64_t> sums(add1(region.blocks[region.order.back()]));
-    for (size_t at{}; at < count; ++at)
-    {
-        const auto wins = includes(winners, at);
-        const auto amount = wins ? region.shortfall[at] : region.cost[at];
-        if (is_zero(amount) ||
-            (wins && includes(region.uncovered, at) && !extended(at)))
-            continue;
-
-        // Winner is paid by lineal winners of its block, another row by
-        // winners that are ancestors or in conflict, of one block where those
-        // have most surplus.
-        const auto above = to_set(region.ancestors, words, at);
-        const auto other = wins ? to_set(region.descendants, words, at) :
-            to_set(region.conflicts, words, at);
-
-        for (size_t word{}; word < words; ++word)
-            able[word] = bit_and(bit_or(above[word], other[word]),
-                payers[word]);
-
-        auto block = region.blocks[at];
-        if (!wins && !is_one(sums.size()))
-        {
-            uint64_t greatest{};
-            each_row(able, [&](size_t payer) NOEXCEPT
-            {
-                auto& sum = sums[region.blocks[payer]];
-                sum = ceilinged_add(sum, region.surplus[payer]);
-                if (sum > greatest)
-                {
-                    greatest = sum;
-                    block = region.blocks[payer];
-                }
-            });
-
-            each_row(able, [&](size_t payer) NOEXCEPT
-            {
-                sums[region.blocks[payer]] = {};
-            });
-        }
-
-        const auto first = needs.payers.size();
-        needs.amounts.push_back(amount);
-        needs.firsts.push_back(first);
-        entitle(needs, able, [&](size_t payer) NOEXCEPT
-        {
-            return region.blocks[payer] == block;
-        });
-
-        if (needs.payers.size() == first)
-            return false;
-
-        if (needs.payers.size() > most)
-        {
-            bounded = false;
-            return false;
-        }
-    }
-
-    std::vector<bool> unpaid{};
-    needs.firsts.push_back(needs.payers.size());
-    return pay(unpaid, needs, left, true);
-}
-
-template <typename Held>
-inline bool algorithm::settled(bool& bounded, region_t& region, views_t& same,
-    const covering_t<Held>& state, size_t view) NOEXCEPT
-{
-    const auto most = state.pools.maximum_outcomes;
-    arrange(region, same, state, view);
-    bounded = uncovered(region, most);
-    if (!bounded)
-        return false;
-
-    return sides(region, std::max(most / region.rows.size(), one),
-        [&](const set_t& winners) NOEXCEPT
-        {
-            const auto& limit = state.pools.limit;
-            divide(region.blocks, region, state.graph, limit, winners);
-            return paid(bounded, region, winners, most);
-        });
-}
-
-template <typename Held>
-inline bool algorithm::decide(bool& bounded, views_t& same,
-    const covering_t<Held>& state, const coverage_t& reached, size_t view,
-    bool alone) NOEXCEPT
-{
-    const auto rate = state.pools.rates[view];
-    for (auto bits = same; is_nonzero(bits); bits &= sub1(bits))
-        if (state.pools.rates[right_zeros(bits)] != rate)
-            set_right_into(same, right_zeros(bits), false);
-
-    size_t lacked{};
-    region_t region{};
-    if (alone)
-    {
-        bounded = gather(region, same, state, reached, view, false);
-        if (!bounded)
-            return false;
-
-        lacked = region.rows.size();
-        if (settled(bounded, region, same, state, view))
-            return true;
-    }
-
-    const auto gathered = gather(region, same, state, reached, view, true);
-    if (alone && bounded && gathered && region.rows.size() == lacked)
-        return false;
-
-    bounded = gathered;
-    return bounded && settled(bounded, region, same, state, view);
-}
-
 // keep
 // ----------------------------------------------------------------------------
 
@@ -2602,6 +1451,39 @@ inline bool algorithm::placed(const kept_t& kept, link_t row) NOEXCEPT
 inline bool algorithm::present(const zone_t& zone, link_t row) NOEXCEPT
 {
     return pooled(zone.kept, row) || zone.arriving.contains(row);
+}
+
+inline bool algorithm::unrelated(const kept_t& kept, const graph_t& graph,
+    link_t row) NOEXCEPT
+{
+    const auto slice = edges(graph, row);
+    for (auto input = slice.first; input < slice.first + slice.count; ++input)
+    {
+        const auto up = parent(graph, input);
+        if (up != none && (pooled(kept, up) || is_present(cell(graph, up))))
+            return false;
+
+        if (any_rival(graph, input, [&](link_t other) NOEXCEPT
+            {
+                return pooled(kept, owner(graph, other));
+            }))
+            return false;
+    }
+
+    return true;
+}
+
+inline bool algorithm::unrivaled(const graph_t& graph, link_t row) NOEXCEPT
+{
+    const auto slice = edges(graph, row);
+    for (auto input = slice.first; input < slice.first + slice.count; ++input)
+        if (any_rival(graph, input, [&](link_t other) NOEXCEPT
+            {
+                return is_present(cell(graph, owner(graph, other)));
+            }))
+            return false;
+
+    return true;
 }
 
 inline void algorithm::admit(zone_t& zone, link_t row) NOEXCEPT
@@ -2628,6 +1510,9 @@ inline void algorithm::admit(zone_t& zone, link_t row) NOEXCEPT
         zone.cost.push_back(cost);
         zone.surplus.push_back(floored_subtract(value, cost));
         zone.shortfall.push_back(floored_subtract(cost, value));
+        if (value > cost)
+            ++zone.payers;
+
         if (placed(kept, next))
         {
             for (auto other = kept.nexts[next]; other != next;
@@ -2749,6 +1634,25 @@ inline void algorithm::retain(change_t& out, const zone_t& zone,
         for (const auto& paid: plan.paid[at])
             out.payments[to].push_back({ zone.rows[paid.payer], paid.amount });
     }
+
+    out.before = {};
+    out.after = {};
+    const auto add = [&](sums_t& to, size_t at, bool in) NOEXCEPT
+    {
+        to.demand = ceilinged_add(to.demand, in ? zone.shortfall[at] :
+            zone.cost[at]);
+
+        if (in)
+            to.supply = ceilinged_add(to.supply, zone.surplus[at]);
+    };
+
+    for (size_t at{}; at < count; ++at)
+    {
+        if (pooled(zone.kept, zone.rows[at]))
+            add(out.before, at, placed(zone.kept, zone.rows[at]));
+
+        add(out.after, at, plan.homes[at] != unplaced);
+    }
 }
 
 inline void algorithm::relate(zone_t& zone) NOEXCEPT
@@ -2758,20 +1662,40 @@ inline void algorithm::relate(zone_t& zone) NOEXCEPT
 
     zone.related = true;
     zone.family = zone.arriving;
-    std::vector<link_t> pending{ zone.arriving.begin(), zone.arriving.end() };
-    while (!pending.empty())
+    const auto& graph = zone.graph;
+    uint64_t weight{};
+    uint64_t sigops{};
+    const auto add = [&](link_t row) NOEXCEPT
     {
-        const auto slice = edges(zone.graph, pending.back());
+        const auto sum = totals(graph, row);
+        weight += sum.weight;
+        sigops += sum.sigops;
+        zone.over = weight > zone.limit.weight || sigops > zone.limit.sigops;
+    };
+
+    for (const auto row: zone.arriving)
+        add(row);
+
+    std::vector<link_t> pending{ zone.arriving.begin(), zone.arriving.end() };
+    while (!zone.over && !pending.empty())
+    {
+        const auto slice = edges(graph, pending.back());
         pending.pop_back();
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
+        for (auto input = slice.first; !zone.over &&
+            input < slice.first + slice.count; ++input)
         {
-            const auto up = parent(zone.graph, input);
-            if (up != none && present(zone, up) &&
-                zone.family.insert(up).second)
-                pending.push_back(up);
+            const auto up = parent(graph, input);
+            if (up == none || !present(zone, up) ||
+                !zone.family.insert(up).second)
+                continue;
+
+            add(up);
+            pending.push_back(up);
         }
     }
+
+    if (zone.over)
+        zone.family = zone.arriving;
 }
 
 inline const std::unordered_set<algorithm::link_t>& algorithm::lineal(
@@ -2782,47 +1706,98 @@ inline const std::unordered_set<algorithm::link_t>& algorithm::lineal(
     if (!found.second)
         return out;
 
-    std::vector<link_t> pending{ row };
-    while (!pending.empty())
+    // Least weight of a path from row to each row met, both counted.
+    using step_t = std::pair<uint64_t, link_t>;
+    const auto& graph = zone.graph;
+    const uint64_t own{ totals(graph, row).weight };
+    std::unordered_map<link_t, uint64_t> least{};
+    std::vector<step_t> next{};
+    const auto meet = [&](uint64_t weight, link_t other) NOEXCEPT
     {
-        const auto slice = edges(zone.graph, pending.back());
-        pending.pop_back();
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
+        if (other == none || !present(zone, other))
+            return;
+
+        auto reach = weight;
+        reach += totals(graph, other).weight;
+        if (reach > zone.limit.weight)
+            return;
+
+        const auto met = least.try_emplace(other, reach);
+        if (!met.second)
         {
-            const auto up = parent(zone.graph, input);
-            if (up != none && present(zone, up) && out.insert(up).second)
-                pending.push_back(up);
+            if (met.first->second <= reach)
+                return;
+
+            met.first->second = reach;
         }
-    }
 
-    pending.assign(one, row);
-    while (!pending.empty())
+        next.emplace_back(reach, other);
+        std::push_heap(next.begin(), next.end(), std::greater<>{});
+    };
+
+    const auto walk = [&](bool up) NOEXCEPT
     {
-        const auto at = pending.back();
-        pending.pop_back();
-        each_child(zone.graph, at, [&](link_t down) NOEXCEPT
+        least.clear();
+        least.emplace(row, own);
+        next.assign(one, step_t{ own, row });
+        while (!next.empty())
         {
-            if (present(zone, down) && out.insert(down).second)
-                pending.push_back(down);
-        });
-    }
+            std::pop_heap(next.begin(), next.end(), std::greater<>{});
+            const auto weight = next.back().first;
+            const auto at = next.back().second;
+            next.pop_back();
+            if (weight > least.find(at)->second)
+                continue;
 
+            if (up)
+            {
+                const auto slice = edges(graph, at);
+                for (auto input = slice.first;
+                    input < slice.first + slice.count; ++input)
+                    meet(weight, parent(graph, input));
+            }
+            else
+            {
+                each_child(graph, at, [&](link_t down) NOEXCEPT
+                {
+                    meet(weight, down);
+                });
+            }
+        }
+
+        for (const auto& met: least)
+            if (met.first != row)
+                out.insert(met.first);
+    };
+
+    walk(true);
+    walk(false);
     return out;
 }
 
-inline bool algorithm::fits(const zone_t& zone,
-    const std::vector<size_t>& members) NOEXCEPT
+inline bool algorithm::funded(const zone_t& zone, link_t row) NOEXCEPT
 {
-    uint64_t weight{};
-    uint64_t sigops{};
-    for (const auto member: members)
-    {
-        weight += zone.totals[member].weight;
-        sigops += zone.totals[member].sigops;
-    }
+    const auto sum = totals(zone.graph, row);
+    return ceilinged_multiply(sum.fee, per_weight) > ceilinged_multiply(
+        zone.rate, chargeable(sum, zone.bytes_per_sigop));
+}
 
-    return weight <= zone.limit.weight && sigops <= zone.limit.sigops;
+inline bool algorithm::related(zone_t& zone, size_t payee,
+    size_t payer) NOEXCEPT
+{
+    const auto to = zone.rows[payee];
+    const auto from = zone.rows[payer];
+    const auto kin = zone.lineal.find(to);
+    if (kin != zone.lineal.end())
+        return kin->second.contains(from);
+
+    const auto other = zone.lineal.find(from);
+    if (other != zone.lineal.end())
+        return other->second.contains(to);
+
+    // Read from the fewer of rows paid and rows that may pay.
+    return zone.payees > zone.payers ? lineal(zone, from).contains(to) :
+        lineal(zone, to).contains(from);
 }
 
 inline void algorithm::able(std::vector<size_t>& out, const plan_t& plan,
@@ -2835,9 +1810,8 @@ inline void algorithm::able(std::vector<size_t>& out, const plan_t& plan,
         return;
     }
 
-    const auto& kin = lineal(zone, zone.rows[row]);
     for (const auto member: members)
-        if (kin.contains(zone.rows[member]))
+        if (is_nonzero(zone.surplus[member]) && related(zone, row, member))
             out.push_back(member);
 }
 
@@ -2853,9 +1827,8 @@ inline uint64_t algorithm::spare(const plan_t& plan, zone_t& zone, size_t row,
         return out;
     }
 
-    const auto& kin = lineal(zone, zone.rows[row]);
     for (const auto member: members)
-        if (kin.contains(zone.rows[member]))
+        if (is_nonzero(plan.left[member]) && related(zone, row, member))
             out = ceilinged_add(out, plan.left[member]);
 
     return out;
@@ -3167,33 +2140,26 @@ inline bool algorithm::join(std::vector<size_t>& out,
 inline bool algorithm::draw(plan_t& plan, zone_t& zone, size_t row,
     size_t base) NOEXCEPT
 {
-    // Row in a template is paid by rows lineal to it, each admitted.
-    const auto out = plan.homes[row] == unplaced;
-    if (!out)
-    {
-        for (const auto other: lineal(zone, zone.rows[row]))
-            if (inside(plan, zone, other))
-                admit(zone, other);
-
-        take(plan, zone);
-    }
-
     // Surplus left to rows in templates bounds what row is paid, as does
     // surplus of those that may pay it.
+    const auto out = plan.homes[row] == unplaced;
+    const auto owed = out ? zone.cost[row] : zone.shortfall[row];
     uint64_t total{};
+    for (const auto slot: plan.live)
+        for (const auto at: plan.templates[slot])
+            total = ceilinged_add(total, plan.left[at]);
+
+    if (total < owed)
+        return false;
+
     uint64_t bound{};
     for (const auto slot: plan.live)
-    {
         for (const auto at: plan.templates[slot])
-        {
-            total = ceilinged_add(total, plan.left[at]);
-            if (out || lineal(zone, zone.rows[row]).contains(zone.rows[at]))
+            if (is_nonzero(zone.surplus[at]) && (out ||
+                related(zone, row, at)))
                 bound = ceilinged_add(bound, zone.surplus[at]);
-        }
-    }
 
-    const auto owed = out ? zone.cost[row] : zone.shortfall[row];
-    if (total < owed || bound < owed)
+    if (bound < owed)
         return false;
 
     // Other templates with surplus left that may pay row, most first, then
@@ -3330,15 +2296,28 @@ inline bool algorithm::pay(plan_t& plan, zone_t& zone, size_t row) NOEXCEPT
     if (attempt())
         return true;
 
-    // Surplus of rows lineal to it bounds what a row in a template is paid.
+    // Rows in templates lineal to one in a template that have surplus are
+    // admitted, and their surplus bounds what it is paid.
     const auto owed = out ? zone.cost[row] : zone.shortfall[row];
     if (!out)
     {
+        const auto first = zone.rows.size();
+        for (const auto other: lineal(zone, zone.rows[row]))
+            if (!zone.places.contains(other) && placed(zone.kept, other) &&
+                funded(zone, other))
+                admit(zone, other);
+
+        if (zone.rows.size() != first)
+        {
+            take(plan, zone);
+            if (attempt())
+                return true;
+        }
+
         uint64_t bound{};
-        const auto& kin = lineal(zone, zone.rows[row]);
         for (const auto slot: plan.live)
             for (const auto at: plan.templates[slot])
-                if (kin.contains(zone.rows[at]))
+                if (is_nonzero(zone.surplus[at]) && related(zone, row, at))
                     bound = ceilinged_add(bound, zone.surplus[at]);
 
         if (bound < owed)
@@ -3406,7 +2385,7 @@ inline bool algorithm::widen(plan_t& plan, zone_t& zone) NOEXCEPT
 
 inline bool algorithm::redraw(plan_t& plan, size_t& unpaid, zone_t& zone,
     const std::vector<size_t>& enter, const std::vector<size_t>& leave,
-    const std::vector<size_t>& owing, const std::vector<size_t>& again) NOEXCEPT
+    const std::vector<size_t>& owing) NOEXCEPT
 {
     take(plan, zone);
     unpaid = unplaced;
@@ -3434,7 +2413,6 @@ inline bool algorithm::redraw(plan_t& plan, size_t& unpaid, zone_t& zone,
 
     mark(enter);
     mark(owing);
-    mark(again);
 
     for (auto& members: plan.templates)
         std::erase_if(members, [&](size_t row) NOEXCEPT
@@ -3483,6 +2461,11 @@ inline bool algorithm::redraw(plan_t& plan, size_t& unpaid, zone_t& zone,
             changed.push_back(at);
 
     std::sort(changed.begin(), changed.end(), ascending);
+    zone.payees = zero;
+    for (const auto at: changed)
+        if (plan.homes[at] != unplaced && is_nonzero(zone.shortfall[at]))
+            ++zone.payees;
+
     for (const auto at: changed)
     {
         if (plan.homes[at] == unplaced || is_zero(zone.shortfall[at]) ||
@@ -3508,10 +2491,12 @@ inline bool algorithm::redraw(plan_t& plan, size_t& unpaid, zone_t& zone,
             return zone.cost[left] > zone.cost[right];
         });
 
-    // Ancestors of rows arriving are admitted, then rows near as needed.
+    // Ancestors of rows arriving that have surplus are admitted, then rows
+    // near as needed.
     relate(zone);
     for (const auto row: zone.family)
-        admit(zone, row);
+        if (funded(zone, row))
+            admit(zone, row);
 
     take(plan, zone);
     for (const auto at: rest)
@@ -3526,6 +2511,9 @@ inline bool algorithm::resort(plan_t& out, const plan_t& plan,
 {
     const auto& graph = zone.graph;
     relate(zone);
+    if (zone.over)
+        return false;
+
     for (const auto row: zone.family)
         admit(zone, row);
 
@@ -3604,24 +2592,12 @@ inline bool algorithm::resort(plan_t& out, const plan_t& plan,
     const auto members = places(family);
     const auto rest = places(others);
 
-    // Over a template, family is paid from templates kept.
-    if (!fits(zone, members))
-    {
-        size_t unpaid{};
-        std::vector<size_t> enter{};
-        std::vector<size_t> leave{};
-        for (const auto at: members)
-            if (out.homes[at] == unplaced)
-                enter.push_back(at);
-
-        for (const auto at: rest)
-            if (out.homes[at] != unplaced)
-                leave.push_back(at);
-
-        return redraw(out, unpaid, zone, enter, leave, {}, rest);
-    }
-
     // Shortfalls of family by lineal rows of it.
+    zone.payees = zero;
+    for (const auto member: members)
+        if (is_nonzero(zone.shortfall[member]))
+            ++zone.payees;
+
     std::vector<demand_t> demands{};
     for (const auto member: members)
     {
@@ -3629,9 +2605,9 @@ inline bool algorithm::resort(plan_t& out, const plan_t& plan,
             continue;
 
         demands.push_back({ member, zone.shortfall[member] });
-        const auto& kin = lineal(zone, zone.rows[member]);
         for (const auto payer: members)
-            if (kin.contains(zone.rows[payer]))
+            if (is_nonzero(zone.surplus[payer]) &&
+                related(zone, member, payer))
                 demands.back().payers.push_back(payer);
     }
 
@@ -3703,6 +2679,39 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
     const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT
 {
     zone_t zone{ kept, graph, rate, limit, bytes_per_sigop };
+    std::vector<link_t> near{};
+    out.lack = {};
+    out.rate = rate;
+
+    // Sums are read if kept at the rate.
+    const auto summed = kept.summed && (kept.sums.empty() ||
+        kept.rate == rate);
+
+    // Row unrelated that pays its cost is a template of its own, and is
+    // else refused of sums.
+    if (rows.size() == one && unrelated(kept, graph, rows.front()))
+    {
+        const auto row = rows.front();
+        const auto in = balance(graph, row, true, rate, bytes_per_sigop);
+        if (is_zero(in.demand))
+        {
+            out.made = kept.made;
+            out.rows.assign(one, row);
+            out.payments.assign(one, {});
+            out.templates.assign(one, ++out.made);
+            out.near.clear();
+            out.before = {};
+            out.after = { in.supply, 0_u64 };
+            return true;
+        }
+
+        if (summed)
+        {
+            out.lack = { in.demand, balance(graph, row, false, rate,
+                bytes_per_sigop).demand };
+            return false;
+        }
+    }
 
     // Rows arrive with each ancestor present and not kept, and enter
     // templates with each ancestor kept in none.
@@ -3717,8 +2726,14 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
             ++input)
         {
             const auto up = parent(graph, input);
-            if (up == none || placed(kept, up))
+            if (up == none)
                 continue;
+
+            if (placed(kept, up))
+            {
+                near.push_back(up);
+                continue;
+            }
 
             if (!pooled(kept, up))
             {
@@ -3738,14 +2753,14 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
 
     // Rows arriving that pay their cost, in conflict with no row pooled or
     // arriving, are templates of their own.
+    sums_t sums{};
     auto plain = entering.size() == zone.arriving.size();
     for (auto row = enters.begin(); plain && row != enters.end(); ++row)
     {
-        const auto sum = totals(graph, *row);
+        const auto in = balance(graph, *row, true, rate, bytes_per_sigop);
         const auto slice = edges(graph, *row);
-        plain = ceilinged_multiply(sum.fee, per_weight) >= ceilinged_multiply(
-            rate, chargeable(sum, bytes_per_sigop));
-
+        plain = is_zero(in.demand);
+        sums.supply = ceilinged_add(sums.supply, in.supply);
         for (auto input = slice.first; plain &&
             input < slice.first + slice.count; ++input)
             plain = !any_rival(graph, input, [&](link_t other) NOEXCEPT
@@ -3763,11 +2778,11 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         for (size_t at{}; at < out.rows.size(); ++at)
             out.templates.push_back(++out.made);
 
+        out.near = std::move(near);
+        out.before = {};
+        out.after = sums;
         return true;
     }
-
-    for (const auto row: enters)
-        admit(zone, row);
 
     // Rows in templates in conflict with those entering leave, with
     // descendants.
@@ -3782,7 +2797,10 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
                 const auto rival = owner(graph, other);
                 if (entering.contains(rival))
                     conflicted = true;
-                else if (placed(kept, rival))
+                else if (pooled(kept, rival))
+                    near.push_back(rival);
+
+                if (placed(kept, rival))
                     pending.push_back(rival);
             });
     }
@@ -3791,14 +2809,6 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         return false;
 
     std::unordered_set<link_t> gone{};
-    if (!pending.empty())
-    {
-        relate(zone);
-        for (const auto rival: pending)
-            if (zone.family.contains(rival))
-                return false;
-    }
-
     while (!pending.empty())
     {
         const auto row = pending.back();
@@ -3813,8 +2823,16 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         });
     }
 
-    for (const auto row: gone)
-        admit(zone, row);
+    // Row that leaves is parent of none entering.
+    for (auto row = enters.begin(); !gone.empty() && row != enters.end();
+        ++row)
+    {
+        const auto slice = edges(graph, *row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+            if (gone.contains(parent(graph, input)))
+                return false;
+    }
 
     // Rows in no template in conflict with a row that leaves are asked in
     // order, as is each child in none of one that stays.
@@ -3909,9 +2927,6 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         each_child(graph, row, loose);
     }
 
-    for (const auto row: back)
-        admit(zone, row);
-
     const auto places = [&](const auto& from) NOEXCEPT
     {
         std::vector<size_t> to{};
@@ -3945,7 +2960,7 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
             return;
 
         auto trial = plan;
-        if (!redraw(trial, unpaid, zone, enter, leave, owing, {}))
+        if (!redraw(trial, unpaid, zone, enter, leave, owing))
             return;
 
         best = std::move(trial);
@@ -3954,35 +2969,124 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
         found = true;
     };
 
-    // Entering with rows that return, entering alone, then arriving in none.
-    size_t unpaid{ unplaced };
-    size_t other{};
+    // Sums of clusters of rows kept that those entering are of or next to.
+    sums_t base{};
+    std::unordered_set<link_t> seats{};
+    const auto seat = [&](link_t row) NOEXCEPT
+    {
+        if (!pooled(kept, row) || !seats.insert(rooted(kept, row)).second)
+            return;
+
+        const auto& total = kept.sums[rooted(kept, row)];
+        base.supply = ceilinged_add(base.supply, total.supply);
+        base.demand = ceilinged_add(base.demand, total.demand);
+    };
+
+    if (summed)
+    {
+        std::for_each(near.begin(), near.end(), seat);
+        std::for_each(enters.begin(), enters.end(), seat);
+    }
+
+    // Demand over supply with rows of enter in templates and rows of leave
+    // in none (rows arriving in none, if outside).
+    const auto lacked = [&](const auto& enter, const auto& leave,
+        bool outside) NOEXCEPT
+    {
+        if (!summed)
+            return 0_u64;
+
+        auto have = base.supply;
+        auto need = base.demand;
+        for (const auto row: enter)
+        {
+            const auto in = balance(graph, row, true, rate, bytes_per_sigop);
+            have = ceilinged_add(have, in.supply);
+            need = ceilinged_add(need, in.demand);
+            if (pooled(kept, row))
+                have = ceilinged_add(have, balance(graph, row, false, rate,
+                    bytes_per_sigop).demand);
+        }
+
+        for (const auto row: leave)
+        {
+            const auto in = balance(graph, row, true, rate, bytes_per_sigop);
+            have = ceilinged_add(have, in.demand);
+            need = ceilinged_add(need, in.supply);
+            need = ceilinged_add(need, balance(graph, row, false, rate,
+                bytes_per_sigop).demand);
+        }
+
+        for (auto row = zone.arriving.begin(); outside &&
+            row != zone.arriving.end(); ++row)
+            need = ceilinged_add(need, balance(graph, *row, false, rate,
+                bytes_per_sigop).demand);
+
+        return floored_subtract(need, have);
+    };
+
+    // Rows are refused of sums if those lack however asked.
     auto side = entering;
     side.insert(back.begin(), back.end());
-    ask(unpaid, places(side), places(gone), {});
-    if (!back.empty())
+    const std::unordered_set<link_t> nothing{};
+    const auto with = lacked(side, gone, false);
+    const auto without = lacked(entering, gone, false);
+    const auto outside = lacked(nothing, nothing, true);
+    const auto alone = lacked(entering, nothing, false);
+    if (is_nonzero(with) && is_nonzero(without) && is_nonzero(outside) &&
+        is_nonzero(alone))
+    {
+        out.lack = { std::min({ with, without, alone }), outside };
+        return false;
+    }
+
+    // Entering with rows that return, entering alone, then arriving in none,
+    // each if afforded.
+    size_t unpaid{ unplaced };
+    size_t other{};
+    const auto both = is_zero(with);
+    const auto lone = !back.empty() && is_zero(without);
+    const auto left = is_zero(outside);
+    if (both || lone || left)
+    {
+        for (const auto row: enters)
+            admit(zone, row);
+
+        for (const auto row: gone)
+            admit(zone, row);
+
+        for (const auto row: back)
+            admit(zone, row);
+    }
+
+    if (both)
+        ask(unpaid, places(side), places(gone), {});
+
+    if (lone)
         ask(other, places(entering), places(gone), {});
 
-    ask(other, {}, {}, places(zone.arriving));
+    if (left)
+        ask(other, {}, {}, places(zone.arriving));
 
-    // Else each row not of family whose shortfall is not paid leaves, with
-    // descendants.
+    // Else each row whose shortfall is not paid leaves, with descendants,
+    // unless a row arriving is of those.
+    std::vector<link_t> shed{};
+    std::unordered_set<link_t> seen{};
     while (!found && unpaid != unplaced)
     {
-        relate(zone);
-        if (zone.family.contains(zone.rows[unpaid]))
-            break;
-
+        auto ours = false;
+        shed.clear();
+        seen.clear();
         pending.assign(one, zone.rows[unpaid]);
-        while (!pending.empty())
+        while (!ours && !pending.empty())
         {
             const auto row = pending.back();
             pending.pop_back();
-            if (is_zero(side.erase(row)) && (!placed(kept, row) ||
-                !gone.insert(row).second))
+            if (!seen.insert(row).second)
                 continue;
 
-            admit(zone, row);
+            ours = zone.arriving.contains(row);
+            shed.push_back(row);
             each_child(graph, row, [&](link_t down) NOEXCEPT
             {
                 if (side.contains(down) || (placed(kept, down) &&
@@ -3991,15 +3095,29 @@ inline bool algorithm::decide(change_t& out, const kept_t& kept,
             });
         }
 
+        if (ours)
+            break;
+
+        for (const auto row: shed)
+            if (is_zero(side.erase(row)))
+                gone.insert(row);
+
+        if (is_nonzero(lacked(side, gone, false)))
+            break;
+
+        for (const auto row: shed)
+            admit(zone, row);
+
         ask(unpaid, places(side), places(gone), {});
     }
 
-    // Else family alone in templates.
-    if (!found && !resort(best, plan, zone))
+    // Else family alone in templates, if afforded.
+    if (!found && (is_nonzero(alone) || !resort(best, plan, zone)))
         return false;
 
     take(best, zone);
     retain(out, zone, best);
+    out.near = std::move(near);
     return true;
 }
 
@@ -4017,6 +3135,35 @@ inline void algorithm::commit(kept_t& kept, const change_t& change) NOEXCEPT
 
     for (auto row = kept.nexts.size(); row < kept.templates.size(); ++row)
         kept.nexts.push_back(possible_narrow_cast<link_t>(row));
+
+    // Rows of change and rows near are of one cluster.
+    kept.summed = kept.summed && (kept.sums.empty() ||
+        kept.rate == change.rate);
+
+    if (kept.summed)
+    {
+        kept.rate = change.rate;
+        for (auto row = kept.clusters.size(); row < kept.templates.size();
+            ++row)
+        {
+            kept.clusters.push_back(possible_narrow_cast<link_t>(row));
+            kept.counts.push_back(possible_narrow_cast<link_t>(one));
+            kept.sums.emplace_back();
+        }
+
+        auto seat = rooted(kept, change.rows.front());
+        for (const auto row: change.rows)
+            seat = merge(kept, seat, row);
+
+        for (const auto row: change.near)
+            seat = merge(kept, seat, row);
+
+        auto& sums = kept.sums[seat];
+        sums.supply = ceilinged_add(floored_subtract(sums.supply,
+            change.before.supply), change.after.supply);
+        sums.demand = ceilinged_add(floored_subtract(sums.demand,
+            change.before.demand), change.after.demand);
+    }
 
     for (const auto row: change.rows)
         kept.payees.erase(row);
@@ -4048,6 +3195,71 @@ inline void algorithm::commit(kept_t& kept, const change_t& change) NOEXCEPT
         kept.nexts[row] = ring.first->second.first;
         ring.first->second.second = row;
     }
+}
+
+inline bool algorithm::decide(change_t& out, refusals_t& refusals,
+    const kept_t& kept, const graph_t& graph,
+    const std::span<const link_t>& rows, size_t index, uint64_t rate,
+    const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    const auto row = rows[index];
+    const auto self = rows.subspan(index, one);
+    const auto summed = kept.summed && (kept.sums.empty() ||
+        kept.rate == rate);
+
+    if (!summed || index >= refusals.size())
+        return decide(out, kept, graph, self, rate, limit, bytes_per_sigop);
+
+    // One parent present, and none kept.
+    auto up = none;
+    auto chained = true;
+    const auto slice = edges(graph, row);
+    for (auto input = slice.first; chained &&
+        input < slice.first + slice.count; ++input)
+    {
+        const auto above = parent(graph, input);
+        if (above == none)
+            continue;
+
+        if (pooled(kept, above))
+        {
+            chained = false;
+        }
+        else if (is_present(cell(graph, above)))
+        {
+            chained = (up == none || up == above);
+            up = above;
+        }
+    }
+
+    const auto asked = rows.first(index);
+    const auto at = std::lower_bound(asked.begin(), asked.end(), up);
+    if (chained && at != asked.end() && *at == up)
+    {
+        const auto& from = refusals[to_unsigned(std::distance(asked.begin(),
+            at))];
+
+        auto lack = from.lack;
+        if (is_nonzero(lack.out) && !pooled(kept, from.first) &&
+            unrivaled(graph, row) &&
+            lacks(lack, totals(graph, row), rate, bytes_per_sigop))
+        {
+            refusals[index] = { lack, from.first };
+            out.lack = lack;
+            out.rate = rate;
+            return false;
+        }
+    }
+
+    // Row refused alone is first of those refused with it.
+    const auto first = chained && up == none;
+    const auto taken = decide(out, kept, graph, self, rate, limit,
+        bytes_per_sigop);
+
+    refusals[index] = !taken && first && unrivaled(graph, row) ?
+        refusal_t{ out.lack, row } : refusal_t{};
+
+    return taken;
 }
 
 inline bool algorithm::keep(kept_t& kept, const graph_t& graph,
@@ -4090,8 +3302,126 @@ inline void algorithm::link(kept_t& kept) NOEXCEPT
                 kept.payees[payment.payer].push_back(payee);
 }
 
+inline bool algorithm::lacks(lack_t& lack, const totals_t& sum, uint64_t rate,
+    uint32_t bytes_per_sigop) NOEXCEPT
+{
+    if (is_zero(lack.in) || is_zero(lack.out))
+        return false;
+
+    const auto in = balance(sum, true, rate, bytes_per_sigop);
+    const auto owed = ceilinged_add(lack.in, in.demand);
+    if (owed <= in.supply)
+        return false;
+
+    lack.in = owed - in.supply;
+    lack.out = ceilinged_add(lack.out, balance(sum, false, rate,
+        bytes_per_sigop).demand);
+
+    return true;
+}
+
+inline algorithm::sums_t algorithm::balance(const graph_t& graph, link_t row,
+    bool in, uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    return balance(totals(graph, row), in, rate, bytes_per_sigop);
+}
+
+inline algorithm::sums_t algorithm::balance(const totals_t& sum, bool in,
+    uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    const auto value = ceilinged_multiply(sum.fee, per_weight);
+    const auto cost = ceilinged_multiply(rate, chargeable(sum,
+        bytes_per_sigop));
+
+    return in ? sums_t{ floored_subtract(value, cost), floored_subtract(cost,
+        value) } : sums_t{ 0_u64, cost };
+}
+
+inline algorithm::link_t algorithm::rooted(const kept_t& kept,
+    link_t row) NOEXCEPT
+{
+    while (kept.clusters[row] != row)
+        row = kept.clusters[row];
+
+    return row;
+}
+
+inline algorithm::link_t algorithm::merge(kept_t& kept, link_t left,
+    link_t right) NOEXCEPT
+{
+    auto to = rooted(kept, left);
+    auto from = rooted(kept, right);
+    if (to == from)
+        return to;
+
+    // Fewer rows are merged under more.
+    if (kept.counts[to] < kept.counts[from])
+        std::swap(to, from);
+
+    kept.clusters[from] = to;
+    kept.counts[to] += kept.counts[from];
+    kept.sums[to].supply = ceilinged_add(kept.sums[to].supply,
+        kept.sums[from].supply);
+    kept.sums[to].demand = ceilinged_add(kept.sums[to].demand,
+        kept.sums[from].demand);
+
+    return to;
+}
+
+inline void algorithm::tally(kept_t& kept, const graph_t& graph,
+    uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    const auto size = kept.templates.size();
+    kept.clusters.resize(size);
+    std::iota(kept.clusters.begin(), kept.clusters.end(), link_t{});
+    kept.counts.assign(size, possible_narrow_cast<link_t>(one));
+    kept.sums.assign(size, {});
+    kept.summed = true;
+    kept.rate = rate;
+
+    // Row kept is merged with each parent and rival kept.
+    std::unordered_set<link_t> rings{};
+    for (size_t at{}; at < size; ++at)
+    {
+        const auto row = possible_narrow_cast<link_t>(at);
+        if (!pooled(kept, row))
+            continue;
+
+        const auto slice = edges(graph, row);
+        for (auto input = slice.first; input < slice.first + slice.count;
+            ++input)
+        {
+            const auto up = parent(graph, input);
+            if (up != none && pooled(kept, up))
+                merge(kept, row, up);
+
+            each_unseen(rings, graph, input, [&](link_t other) NOEXCEPT
+            {
+                const auto rival = owner(graph, other);
+                if (pooled(kept, rival))
+                    merge(kept, row, rival);
+            });
+        }
+    }
+
+    for (size_t at{}; at < size; ++at)
+    {
+        const auto row = possible_narrow_cast<link_t>(at);
+        if (!pooled(kept, row))
+            continue;
+
+        const auto add = balance(graph, row, placed(kept, row), rate,
+            bytes_per_sigop);
+
+        auto& sums = kept.sums[rooted(kept, row)];
+        sums.supply = ceilinged_add(sums.supply, add.supply);
+        sums.demand = ceilinged_add(sums.demand, add.demand);
+    }
+}
+
 inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
 {
+    kept.summed = false;
     auto& templates = kept.templates;
     const auto count = rows(graph);
     const auto size = possible_narrow_cast<link_t>(templates.size());
@@ -4326,21 +3656,39 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
 inline size_t algorithm::renew(kept_t& kept, const graph_t& graph,
     uint64_t rate, const totals_t& limit, uint32_t bytes_per_sigop) NOEXCEPT
 {
+    return renew(kept, graph, rate, limit, bytes_per_sigop,
+        [](link_t) NOEXCEPT
+        {
+            return true;
+        });
+}
+
+template <typename Held>
+inline size_t algorithm::renew(kept_t& kept, const graph_t& graph,
+    uint64_t rate, const totals_t& limit, uint32_t bytes_per_sigop,
+    const Held& held) NOEXCEPT
+{
     release(kept, graph);
+    tally(kept, graph, rate, bytes_per_sigop);
     const auto count = possible_narrow_cast<link_t>(rows(graph));
     const auto lacking = [&](link_t row) NOEXCEPT
     {
-        return is_present(cell(graph, row)) && (row >= kept.templates.size() ||
-            kept.templates[row] == unpooled);
+        return held(row) && is_present(cell(graph, row)) &&
+            !pooled(kept, row);
     };
 
-    // Row not kept alone may be kept as ancestor of later row.
+    std::vector<link_t> asked{};
     for (link_t row{}; row < count; ++row)
-    {
-        const std::span<const link_t> self{ &row, one };
         if (lacking(row))
-            keep(kept, graph, self, rate, limit, bytes_per_sigop);
-    }
+            asked.push_back(row);
+
+    // Row not kept alone may be kept as ancestor of later row.
+    change_t change{};
+    refusals_t refusals(asked.size());
+    for (size_t index{}; index < asked.size(); ++index)
+        if (!pooled(kept, asked[index]) && decide(change, refusals, kept,
+            graph, asked, index, rate, limit, bytes_per_sigop))
+            commit(kept, change);
 
     size_t out{};
     for (link_t row{}; row < count; ++row)
@@ -4385,6 +3733,7 @@ inline void algorithm::renumber(kept_t& kept,
 
     kept.templates = std::move(templates);
     kept.payments = std::move(payments);
+    kept.summed = false;
     link(kept);
 }
 
