@@ -5410,6 +5410,225 @@ BC_AUTO_TEST_CASE(pool_algorithm__renew__not_summed__same_rows_kept_and_summed)
     BC_REQUIRE(!keep(kept, state, { 3 }));
 }
 
+// Kept as renewed with clusters and sums read whole.
+static accessor::kept_t renewed_whole(accessor::kept_t kept,
+    built_state& state) NOEXCEPT
+{
+    kept.summed = false;
+    renew(kept, state);
+    return kept;
+}
+
+// Least row, supply and demand of cluster of each row kept.
+static std::vector<std::tuple<link_t, uint64_t, uint64_t>> clustered(
+    const accessor::kept_t& kept) NOEXCEPT
+{
+    const auto size = kept.templates.size();
+    std::vector<link_t> least(size, accessor::none);
+    std::vector<std::tuple<link_t, uint64_t, uint64_t>> out(size);
+    for (size_t at{}; at < size; ++at)
+    {
+        const auto row = possible_narrow_cast<link_t>(at);
+        if (kept.templates[row] == accessor::unpooled)
+            continue;
+
+        const auto seat = accessor::rooted(kept, row);
+        if (least[seat] == accessor::none)
+            least[seat] = row;
+
+        out[row] = { least[seat], kept.sums[seat].supply,
+            kept.sums[seat].demand };
+    }
+
+    return out;
+}
+
+// Payer and row paid of each payee, ascending.
+static std::vector<std::pair<link_t, link_t>> paying(
+    const accessor::kept_t& kept) NOEXCEPT
+{
+    std::vector<std::pair<link_t, link_t>> out{};
+    for (const auto& [payer, payees]: kept.payees)
+        for (const auto payee: payees)
+            out.emplace_back(payer, payee);
+
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// Payer and row paid of each payment, ascending.
+static std::vector<std::pair<link_t, link_t>> paid(
+    const accessor::kept_t& kept) NOEXCEPT
+{
+    std::vector<std::pair<link_t, link_t>> out{};
+    for (const auto& [payee, payments]: kept.payments)
+        for (const auto& payment: payments)
+            out.emplace_back(payment.payer, payee);
+
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_none_leaves__as_read_whole)
+{
+    auto state = two_broods();
+    auto kept = asked_in_turn(state);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paying(kept) == paid(kept));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_payer_confirmed__as_read_whole)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(300)), 1);
+    state.label();
+    auto kept = asked_in_turn(state);
+    state.cells[0] = accessor::to_column(boundary);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paying(kept) == paid(kept));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_parent_of_template_confirmed__as_read_whole)
+{
+    built_state state{};
+    state.add(150);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.totals[3].weight = 150;
+    state.label();
+    auto kept = asked_in_turn(state);
+    state.cells[0] = accessor::to_column(boundary);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE_EQUAL(kept.made, expected.made);
+    BC_REQUIRE(kept.nexts == expected.nexts);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paying(kept) == paid(kept));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_rival_confirmed__as_read_whole)
+{
+    auto state = two_broods();
+    auto kept = asked_in_turn(state);
+    std::fill_n(state.cells.begin(), 72, accessor::to_column(absent));
+    state.cells[1] = accessor::to_column(boundary);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates[71], accessor::unpooled);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paying(kept) == paid(kept));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_parent_of_joints_confirmed__as_read_whole)
+{
+    auto state = joints_of(4, 5);
+    auto kept = asked_in_turn(state);
+    state.cells[0] = accessor::to_column(boundary);
+    state.cells[1] = accessor::to_column(absent);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE_EQUAL(kept.made, expected.made);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paying(kept) == paid(kept));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_rows_confirmed_in_turn__as_read_whole_each)
+{
+    auto state = path_of(9);
+    auto kept = asked_in_turn(state);
+    state.cells[0] = accessor::to_column(boundary);
+    state.cells[1] = accessor::to_column(absent);
+    auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    state.cells[4] = accessor::to_column(boundary);
+    state.cells[3] = accessor::to_column(absent);
+    state.cells[5] = accessor::to_column(absent);
+    expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    state.cells[8] = accessor::to_column(boundary);
+    state.cells[7] = accessor::to_column(absent);
+    expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+    BC_REQUIRE(paid(kept) == paid(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_row_of_one_cluster_confirmed__sums_of_other_as_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(300)), 0);
+    state.add(300);
+    state.spend(state.input(state.add(500)), 2);
+    state.label();
+    auto kept = asked_in_turn(state);
+    const auto seat = accessor::rooted(kept, 2);
+    const auto supply = kept.sums[seat].supply;
+    state.cells[0] = accessor::to_column(boundary);
+    renew(kept, state);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE_EQUAL(accessor::rooted(kept, 3), seat);
+    BC_REQUIRE_EQUAL(kept.sums[seat].supply, supply);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 1)].supply, 200u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_row_not_of_graph__as_read_whole)
+{
+    built_state state{};
+    state.add(300);
+    state.add(300);
+    state.spend(state.input(state.add(300)), 1);
+    state.label();
+    auto kept = asked_in_turn(state);
+    built_state fewer{};
+    fewer.add(300);
+    fewer.add(300);
+    fewer.label();
+    const auto expected = renewed_whole(kept, fewer);
+    renew(kept, fewer);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::unpooled);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__summed_at_other_rate__summed_at_rate)
+{
+    auto state = two_broods();
+    auto kept = asked_in_turn(state);
+    kept.rate = add1(kept.rate);
+    const auto expected = renewed_whole(kept, state);
+    renew(kept, state);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE_EQUAL(kept.rate, accessor::per_weight);
+    BC_REQUIRE(clustered(kept) == clustered(expected));
+}
+
 // renumber
 // ----------------------------------------------------------------------------
 
