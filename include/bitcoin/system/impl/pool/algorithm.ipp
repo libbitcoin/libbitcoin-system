@@ -3368,6 +3368,43 @@ inline algorithm::link_t algorithm::merge(kept_t& kept, link_t left,
     return to;
 }
 
+inline void algorithm::cluster(kept_t& kept,
+    std::unordered_set<link_t>& rings, const graph_t& graph,
+    link_t row) NOEXCEPT
+{
+    if (!pooled(kept, row))
+        return;
+
+    const auto slice = edges(graph, row);
+    for (auto input = slice.first; input < slice.first + slice.count; ++input)
+    {
+        const auto up = parent(graph, input);
+        if (up != none && pooled(kept, up))
+            merge(kept, row, up);
+
+        each_unseen(rings, graph, input, [&](link_t other) NOEXCEPT
+        {
+            const auto rival = owner(graph, other);
+            if (pooled(kept, rival))
+                merge(kept, row, rival);
+        });
+    }
+}
+
+inline void algorithm::weigh(kept_t& kept, const graph_t& graph, link_t row,
+    uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
+{
+    if (!pooled(kept, row))
+        return;
+
+    const auto add = balance(graph, row, placed(kept, row), rate,
+        bytes_per_sigop);
+
+    auto& sums = kept.sums[rooted(kept, row)];
+    sums.supply = ceilinged_add(sums.supply, add.supply);
+    sums.demand = ceilinged_add(sums.demand, add.demand);
+}
+
 inline void algorithm::tally(kept_t& kept, const graph_t& graph,
     uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT
 {
@@ -3379,48 +3416,40 @@ inline void algorithm::tally(kept_t& kept, const graph_t& graph,
     kept.summed = true;
     kept.rate = rate;
 
-    // Row kept is merged with each parent and rival kept.
     std::unordered_set<link_t> rings{};
-    for (size_t at{}; at < size; ++at)
-    {
-        const auto row = possible_narrow_cast<link_t>(at);
-        if (!pooled(kept, row))
-            continue;
+    for (size_t row{}; row < size; ++row)
+        cluster(kept, rings, graph, possible_narrow_cast<link_t>(row));
 
-        const auto slice = edges(graph, row);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-        {
-            const auto up = parent(graph, input);
-            if (up != none && pooled(kept, up))
-                merge(kept, row, up);
-
-            each_unseen(rings, graph, input, [&](link_t other) NOEXCEPT
-            {
-                const auto rival = owner(graph, other);
-                if (pooled(kept, rival))
-                    merge(kept, row, rival);
-            });
-        }
-    }
-
-    for (size_t at{}; at < size; ++at)
-    {
-        const auto row = possible_narrow_cast<link_t>(at);
-        if (!pooled(kept, row))
-            continue;
-
-        const auto add = balance(graph, row, placed(kept, row), rate,
+    for (size_t row{}; row < size; ++row)
+        weigh(kept, graph, possible_narrow_cast<link_t>(row), rate,
             bytes_per_sigop);
-
-        auto& sums = kept.sums[rooted(kept, row)];
-        sums.supply = ceilinged_add(sums.supply, add.supply);
-        sums.demand = ceilinged_add(sums.demand, add.demand);
-    }
 }
 
-inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
+inline void algorithm::tally(kept_t& kept, const graph_t& graph,
+    uint64_t rate, uint32_t bytes_per_sigop,
+    const std::span<const link_t>& rows) NOEXCEPT
 {
+    kept.summed = true;
+    kept.rate = rate;
+    for (const auto row: rows)
+    {
+        kept.clusters[row] = row;
+        kept.counts[row] = possible_narrow_cast<link_t>(one);
+        kept.sums[row] = {};
+    }
+
+    std::unordered_set<link_t> rings{};
+    for (const auto row: rows)
+        cluster(kept, rings, graph, row);
+
+    for (const auto row: rows)
+        weigh(kept, graph, row, rate, bytes_per_sigop);
+}
+
+inline std::vector<algorithm::link_t> algorithm::release(kept_t& kept,
+    const graph_t& graph) NOEXCEPT
+{
+    const auto paired = kept.summed;
     kept.summed = false;
     auto& templates = kept.templates;
     const auto count = rows(graph);
@@ -3433,6 +3462,17 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
     // Rows that leave, and whether one is not of graph.
     std::vector<link_t> left{};
     auto beyond = false;
+    const auto unpay = [&](link_t payer, link_t payee) NOEXCEPT
+    {
+        const auto paying = kept.payees.find(payer);
+        if (paying == kept.payees.end())
+            return;
+
+        std::erase(paying->second, payee);
+        if (paying->second.empty())
+            kept.payees.erase(paying);
+    };
+
     const auto leave = [&](link_t row) NOEXCEPT
     {
         auto prior = row;
@@ -3442,8 +3482,15 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
         kept.nexts[prior] = kept.nexts[row];
         kept.nexts[row] = row;
         templates[row] = unpooled;
-        kept.payments.erase(row);
         left.push_back(row);
+        const auto paid = kept.payments.find(row);
+        if (paid == kept.payments.end())
+            return;
+
+        for (const auto& payment: paid->second)
+            unpay(payment.payer, row);
+
+        kept.payments.erase(paid);
     };
 
     for (link_t row{}; row < size; ++row)
@@ -3456,16 +3503,20 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
     }
 
     std::vector<link_t> unpaid{};
-    for (const auto& [payee, payments]: kept.payments)
-        if (!std::all_of(payments.begin(), payments.end(),
+    for (auto paid = kept.payments.begin(); !paired &&
+        paid != kept.payments.end(); ++paid)
+        if (!std::all_of(paid->second.begin(), paid->second.end(),
             [&](const payment_t& payment) NOEXCEPT
             {
                 return held(payment.payer);
             }))
-            unpaid.push_back(payee);
+            unpaid.push_back(paid->first);
 
     for (const auto row: unpaid)
         leave(row);
+
+    if (paired && left.empty())
+        return {};
 
     // Cluster of each row reached, as a row of it.
     std::vector<link_t> clusters(size, none);
@@ -3518,9 +3569,13 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
             const auto row = left[settled++];
             const auto paying = kept.payees.find(row);
             if (paying != kept.payees.end())
-                for (const auto payee: paying->second)
+            {
+                const auto payees = std::move(paying->second);
+                kept.payees.erase(paying);
+                for (const auto payee: payees)
                     if (held(payee))
                         leave(payee);
+            }
 
             if (row < count && is_present(cell(graph, row)))
                 each_child(graph, row, [&](link_t down) NOEXCEPT
@@ -3647,10 +3702,16 @@ inline void algorithm::release(kept_t& kept, const graph_t& graph) NOEXCEPT
         }
     }
 
+    reached.insert(reached.end(), left.begin(), left.end());
+    if (paired)
+        return reached;
+
     kept.payees.clear();
     for (const auto& [payee, payments]: kept.payments)
         for (const auto& payment: payments)
             kept.payees[payment.payer].push_back(payee);
+
+    return reached;
 }
 
 inline size_t algorithm::renew(kept_t& kept, const graph_t& graph,
@@ -3668,8 +3729,16 @@ inline size_t algorithm::renew(kept_t& kept, const graph_t& graph,
     uint64_t rate, const totals_t& limit, uint32_t bytes_per_sigop,
     const Held& held) NOEXCEPT
 {
-    release(kept, graph);
-    tally(kept, graph, rate, bytes_per_sigop);
+    const auto summed = kept.summed &&
+        (kept.sums.empty() || kept.rate == rate) &&
+        kept.clusters.size() == kept.templates.size();
+
+    const auto read = release(kept, graph);
+    if (summed)
+        tally(kept, graph, rate, bytes_per_sigop, read);
+    else
+        tally(kept, graph, rate, bytes_per_sigop);
+
     const auto count = possible_narrow_cast<link_t>(rows(graph));
     const auto lacking = [&](link_t row) NOEXCEPT
     {

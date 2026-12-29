@@ -127,7 +127,7 @@ public:
         std::vector<link_t> counts{};
         std::vector<sums_t> sums{};
 
-        /// Clusters and sums are as kept, sums at the rate.
+        /// Clusters, sums and payees as kept at the rate, each payer pooled.
         bool summed{ true };
         uint64_t rate{};
     };
@@ -531,8 +531,10 @@ public:
 
     /// Rows kept that are not present leave, with each row one that leaves
     /// paid, each child in a template of one present that leaves, and each
-    /// row paid from outside its cluster. Template is then of one cluster.
-    static void release(kept_t& kept, const graph_t& graph) NOEXCEPT;
+    /// row paid from outside its cluster. Template is then of one cluster
+    /// (rows that left, and rows kept of clusters they were of).
+    static std::vector<link_t> release(kept_t& kept,
+        const graph_t& graph) NOEXCEPT;
 
     /// Kept released, then each row present and not kept asked in order
     /// (count of rows left present and not kept).
@@ -1061,9 +1063,22 @@ protected:
     /// Clusters of rows merged, row the one is summed at.
     static link_t merge(kept_t& kept, link_t left, link_t right) NOEXCEPT;
 
+    /// Row kept merged with each parent and rival kept.
+    static void cluster(kept_t& kept, std::unordered_set<link_t>& rings,
+        const graph_t& graph, link_t row) NOEXCEPT;
+
+    /// Sums of row kept added to those of its cluster.
+    static void weigh(kept_t& kept, const graph_t& graph, link_t row,
+        uint64_t rate, uint32_t bytes_per_sigop) NOEXCEPT;
+
     /// Clusters of rows kept and sums of each, as read.
     static void tally(kept_t& kept, const graph_t& graph, uint64_t rate,
         uint32_t bytes_per_sigop) NOEXCEPT;
+
+    /// As tally, of clusters of the rows only (each whole in them).
+    static void tally(kept_t& kept, const graph_t& graph, uint64_t rate,
+        uint32_t bytes_per_sigop,
+        const std::span<const link_t>& rows) NOEXCEPT;
 
     /// The row and its descendants marked excluded.
     static void discard(std::vector<link_t>& pending, std::span<mark> marks,
