@@ -1,0 +1,161 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: MacOS staple
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: >
+          Name (or pattern) of the artifact(s) containing the binaries to package.
+        type: string
+        required: true
+
+      exact-name:
+        description: >
+          If true, artifact-name is an exact artifact name.
+          If false, artifact-name is treated as a pattern; each matching
+          artifact is downloaded into its own subdirectory (no merge).
+        type: boolean
+        required: false
+        default: true
+
+      output-name:
+        description: >
+          Name of the artifact that will contain all generated .pkg files.
+        type: string
+        required: true
+
+      pkg-glob:
+        description: >
+          Glob (relative to the downloaded tree) of packages to staple.
+          Default: all **/*.pkg under the download root.
+        type: string
+        required: false
+        default: '**/*.pkg'
+
+      retention-days:
+        description: >
+          Artifact retention days. Empty → vars.ARTIFACT_RETENTION or 1.
+        type: string
+        required: false
+        default: ''
+
+      runner:
+        description: >
+          Runner label - must provide macos tools.
+        type: string
+        required: false
+        default: 'macos-latest'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (staple)
+
+    runs-on: ${{ inputs.runner }}
+
+    steps:
+      - name: Retrieve artifact(s)
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.exact-name && inputs.artifact-name || '' }}
+          pattern: ${{ inputs.exact-name && '' || inputs.artifact-name }}
+          path: incoming
+
+      - name: Inventory incoming packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Download tree:"
+          ls -laR incoming/ || true
+
+      - name: Staple packages
+        shell: bash
+        env:
+          PKG_GLOB: ${{ inputs.pkg-glob }}
+        run: |
+          set -euo pipefail
+          mkdir -p stapled
+          failed=0
+          found=0
+
+          while IFS= read -r -d '' SRC; do
+            REL="${SRC#incoming/}"
+
+            if [[ -n "${PKG_GLOB}" \
+                && "${PKG_GLOB}" != '**/*.pkg' \
+                && "${PKG_GLOB}" != '*.pkg' ]]; then
+
+              case "${REL}" in
+                ${PKG_GLOB}) ;;
+                *)
+                  echo "Skip (glob): ${REL}"
+                  continue
+                  ;;
+              esac
+            fi
+
+            found=$((found + 1))
+            BASE="$(basename "${SRC}")"
+            DEST_DIR="stapled/$(dirname "${REL}")"
+            mkdir -p "${DEST_DIR}"
+            DEST="${DEST_DIR}/${BASE}"
+
+            echo "----"
+            echo "Stapling ${REL}"
+
+            cp -a "${SRC}" "${DEST}"
+            if ! xcrun stapler validate "${DEST}" >/dev/null 2>&1; then
+              echo "Stapling ${REL} with Apple's stapler"
+              if ! xcrun stapler staple "${DEST}"; then
+                echo "ERROR: staple failed for ${REL}"
+                failed=$((failed + 1))
+                if [[ "${FAIL_FAST}" == "true" ]]; then
+                  exit 1
+                fi
+                continue
+              fi
+            else
+              echo "Ticket already present; copying as-is"
+            fi
+
+            VERIFY=(xcrun stapler validate "${DEST}")
+
+            if ! "${VERIFY[@]}"; then
+              echo "ERROR: stapled-package verification failed for ${REL}"
+              failed=$((failed + 1))
+              if [[ "${FAIL_FAST}" == "true" ]]; then
+                exit 1
+              fi
+              continue
+            fi
+          done < <(find incoming -type f -name '*.pkg' -print0)
+
+          if [[ "${found}" -eq 0 ]]; then
+            echo "No packages matched pkg-glob='${PKG_GLOB}'"
+            exit 1
+          fi
+
+          echo "----"
+          echo "Stapled ${found} package(s); failures=${failed}"
+          ls -lahR stapled/
+
+          if [[ "${failed}" -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: Upload stapled packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ inputs.output-name }}
+          path: stapled/**
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days != '' && inputs.retention-days || vars.ARTIFACT_RETENTION || '1' }}
