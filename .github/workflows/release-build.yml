@@ -233,11 +233,14 @@ jobs:
     secrets: inherit
 
     with:
+      artifact-kind: macho
+      notarize: true
+      require-signing: false
       environment: apple-application-developer
+      output-name: signed-apple
       artifact-name: "selector-macos-*"
       exact-name: false
       file-glob: "selector-macos-*/*"
-      output-name: signed-apple
 
   # ---------------------------------------------------------------------------
   # Merge principle + platform-signed overlays (ordered overwrite)

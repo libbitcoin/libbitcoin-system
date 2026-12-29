@@ -1,0 +1,265 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: Release - append MacOS .pkg files
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: >
+          Release tag (draft, prerelease, or published) whose MacOS assets
+          will be packaged.
+        type: string
+        required: true
+
+      intermediate-artifact-name:
+        description: >
+          Name of the Actions artifact that will hold the generated .pkg files.
+        type: string
+        default: 'macos-packages'
+        required: false
+
+      identifier-prefix:
+        description: >
+          Base reverse-DNS identifier (arch/slug or full stem are appended).
+        type: string
+        default: 'org.libbitcoin.system.macos'
+        required: false
+
+      install-dir:
+        description: >
+          Directory (relative to install-location) where the binary is placed.
+        type: string
+        default: 'usr/local/bin'
+        required: false
+
+      install-location:
+        description: >
+          Root install location passed to pkgbuild.
+        type: string
+        default: '/'
+        required: false
+
+      macos-task-runner:
+        description: Runner used by the package-building and stapling workflows.
+        type: string
+        default: macos-latest
+        required: false
+
+  workflow_call:
+    inputs:
+      tag:
+        description: >
+          Release tag (draft, prerelease, or published) whose MacOS assets
+          will be packaged.
+        type: string
+        required: true
+
+      intermediate-artifact-name:
+        description: >
+          Name of the Actions artifact that will hold the generated .pkg files.
+        type: string
+        default: 'macos-packages'
+        required: false
+
+      identifier-prefix:
+        description: >
+          Base reverse-DNS identifier (arch/slug or full stem are appended).
+        type: string
+        default: 'org.libbitcoin.system.macos'
+        default: ''
+        required: false
+
+      install-dir:
+        description: >
+          Directory (relative to install-location) where the binary is placed.
+        type: string
+        default: 'usr/local/bin'
+        required: false
+
+      install-location:
+        description: >
+          Root install location passed to pkgbuild.
+        type: string
+        default: '/'
+        required: false
+
+      macos-task-runner:
+        description: Runner used by the package-building and stapling workflows.
+        type: string
+        default: macos-latest
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Compute version from tag
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
+
+      - Download MacOS release assets
+        shell: bash
+        env:
+          BINARY_NAME: 'selector'
+          PATTERN: '*-macos-*'
+          TAG: ${{ intputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-assets staging
+
+          gh release download "${TAG}" \
+            --repo "${{ github.repository }}" \
+            --pattern "${PATTERN}" \
+            --dir release-assets \
+            --clobber
+
+          echo "Downloaded assets:"
+          ls -lah release-assets/
+
+          if [ -z "$(ls -A release-assets 2>/dev/null)" ]; then
+            echo "No assets matched '${PATTERN}' for tag '${TAG}'"
+            exit 1
+          fi
+
+          for ASSET in release-assets/*; do
+            [ -f "${ASSET}" ] || continue
+            NAME=$(basename "${ASSET}")
+            case "${NAME}" in
+              *.asc|*.sig|*.sha256|*.sha512|*.txt|*.md) continue ;;
+            esac
+
+            mkdir -p "staging/${NAME}"
+            cp "${ASSET}" "staging/${NAME}/${BINARY_NAME}"
+            chmod 0755 "staging/${NAME}/${BINARY_NAME}"
+            echo "Staged ${NAME}/${BINARY_NAME}"
+          done
+
+          if [ -z "$(ls -A staging 2>/dev/null)" ]; then
+            echo "Nothing to stage after filtering sidecars"
+            exit 1
+          fi
+
+      - name: Upload staging tree
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          if-no-files-found: error
+          name: ${{ inputs.intermediate-artifact-name }}-staging-tree
+          path: staging
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+  package:
+    needs: [ stage ]
+
+    uses: ./.github/workflows/macos-pkgbuild.yml
+
+    with:
+      # input
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-staging-tree
+      exact-name: true
+      # output
+      output-name: ${{ inputs.intermediate-artifact-name }}-pkgs
+      # compute parameters
+      version: ${{ needs.stage.outputs.version }}
+      binary-name: 'selector'
+      identifier-prefix: ${{ inputs.identifier-prefix }}
+      install-dir: ${{ inputs.install-dir }}
+      install-location: ${{ inputs.install-location }}
+      stem-prefix: 'selector-macos'
+      # workflow manipulation
+      runner: ${{ inputs.macos-task-runner }}
+
+  sign:
+    needs: [ package ]
+
+    uses: ./.github/workflows/sign_artifacts-apple.yml
+
+    secrets: inherit
+
+    with:
+     # input
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-pkgs
+      exact-name: true
+      # output
+      output-name: ${{ inputs.intermediate-artifact-name }}-signed
+      # compute parameters
+      artifact-kind: pkg
+      notarize: true
+      require-signing: true
+      file-glob: '**/*.pkg'
+       # credentials
+      environment: apple-installer-developer
+
+  staple:
+    needs: [ sign ]
+
+    uses: ./.github/workflows/macos-staple.yml
+
+    with:
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-signed
+      exact-name: true
+      output-name: ${{ inputs.intermediate-artifact-name }}-stapled
+      pkg-glob: '**/*.pkg'
+      runner: ${{ inputs.macos-task-runner }}
+
+  append-release:
+    needs: [ staple ]
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download stapled packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.intermediate-artifact-name }}-stapled
+          path: packages
+
+      - name: List packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Stapled packages:"
+          find packages -type f -name '*.pkg' -ls
+
+      - name: Attach packages to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          mapfile -t PKGS < <(find packages -type f -name '*.pkg' | sort)
+          if [ "${#PKGS[@]}" -eq 0 ]; then
+            echo "No .pkg files to upload"
+            exit 1
+          fi
+
+          gh release upload "${TAG}" \
+            --repo "${{ github.repository }}" \
+            --clobber \
+            "${PKGS[@]}"
+
+          echo "Uploaded:"
+          printf '%s\n' "${PKGS[@]}"

@@ -1,0 +1,221 @@
+###############################################################################
+#  Copyright (c) 2014-2026 libbitcoin-system developers (see COPYING).
+#
+#         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
+#
+###############################################################################
+
+name: MacOS pkgbuild
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: >
+          Name (or pattern) of the artifact(s) containing the binaries to package.
+        type: string
+        required: true
+
+      exact-name:
+        description: >
+          If true, artifact-name is an exact artifact name.
+          If false, artifact-name is treated as a pattern; each matching
+          artifact is downloaded into its own subdirectory (no merge).
+        type: boolean
+        required: false
+        default: true
+
+      output-name:
+        description: >
+          Name of the artifact that will contain all generated .pkg files.
+        type: string
+        required: true
+
+      version:
+        description: >
+          Package version passed to pkgbuild --version (not used in the filename).
+        type: string
+        required: true
+
+      binary-name:
+        description: >
+          Name under which each binary is installed inside its package.
+        type: string
+        required: true
+
+      identifier-prefix:
+        description: >
+          Base reverse-DNS identifier (arch/slug or full stem are appended).
+        type: string
+        required: true
+
+      install-dir:
+        description: >
+          Directory (relative to install-location) where the binary is placed.
+        type: string
+        required: false
+        default: 'usr/local/bin'
+
+      install-location:
+        description: >
+          Root install location passed to pkgbuild.
+        type: string
+        required: false
+        default: '/'
+
+      stem-prefix:
+        description: >
+          Prefix of the package stem before {arch}-{slug}.
+          Example: "bs-macos" matches stems of the form bs-macos-{arch}-{slug}.
+          Leave empty to disable parsing (identifier uses the full stem).
+        type: string
+        required: false
+        default: ''
+
+      retention-days:
+        description: >
+          Artifact retention days. Empty → vars.ARTIFACT_RETENTION or 1.
+        type: string
+        required: false
+        default: ''
+
+      runner:
+        description: >
+          Runner label (must support pkgbuild).
+        type: string
+        required: false
+        default: 'macos-latest'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (pkgbuild)
+
+    runs-on: ${{ inputs.runner }}
+
+    steps:
+      - name: Retrieve artifact(s)
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.exact-name && inputs.artifact-name || '' }}
+          pattern: ${{ inputs.exact-name && '' || inputs.artifact-name }}
+          path: binaries
+
+      - name: Build package
+        shell: bash
+        env:
+          BINARY_NAME: ${{ inputs.binary-name }}
+          IDENTIFIER_PREFIX: ${{ inputs.identifier-prefix }}
+          INSTALL_DIR: ${{ inputs.install-dir }}
+          INSTALL_LOCATION: ${{ inputs.install-location }}
+          STEM_PREFIX: ${{ inputs.stem-prefix }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p packages
+          found=0
+
+          while IFS= read -r -d '' BINARY; do
+            if ! file "${BINARY}" | grep -q 'Mach-O'; then
+              continue
+            fi
+            found=1
+
+            REL="${BINARY#binaries/}"
+            PARENT=$(dirname "${REL}")
+            BASE=$(basename "${BINARY}")
+
+            # ---------------------------------------------------------------
+            # Package stem
+            #   Pattern download → parent directory is the artifact name
+            #                      (bs-macos-arm64-sha3) → use it directly.
+            #   Exact-name / flat → fall back to the binary basename.
+            # ---------------------------------------------------------------
+            if [[ "${PARENT}" != "." ]]; then
+              PKG_STEM="${PARENT}"
+            else
+              PKG_STEM="${BASE}"
+            fi
+
+            # ---------------------------------------------------------------
+            # Architecture + optional slug
+            # When stem-prefix is set, parse {prefix}-{arch}-{slug}.
+            # Otherwise fall back to file(1) and use the full stem as the
+            # identifier suffix.  Always normalize x86_64 → x64.
+            # ---------------------------------------------------------------
+            ARCH=""
+            SLUG=""
+            ID_SUFFIX="${PKG_STEM}"
+
+            if [[ -n "${STEM_PREFIX}" ]]; then
+              # Escape the prefix for safe use in a regex, then match
+              # {prefix}-{arch} or {prefix}-{arch}-{slug}
+              ESCAPED_PREFIX=$(printf '%s\n' "${STEM_PREFIX}" | sed -e 's/[][(){}.^$*+?|\\]/\\&/g')
+              if [[ "${PKG_STEM}" =~ ^${ESCAPED_PREFIX}-([^-]+)(-(.+))?$ ]]; then
+                ARCH="${BASH_REMATCH[1]}"
+                SLUG="${BASH_REMATCH[3]:-}"
+                if [[ -n "${SLUG}" ]]; then
+                  ID_SUFFIX="${ARCH}.${SLUG}"
+                else
+                  ID_SUFFIX="${ARCH}"
+                fi
+              fi
+            fi
+
+            # If parsing did not yield an arch, detect from the binary
+            if [[ -z "${ARCH}" ]]; then
+              if file "${BINARY}" | grep -q 'arm64'; then
+                ARCH=arm64
+              elif file "${BINARY}" | grep -q 'x86_64'; then
+                ARCH=x64
+              else
+                ARCH=unknown
+              fi
+            fi
+
+            echo "Packaging ${REL} → ${PKG_STEM}.pkg  (identifier …${ID_SUFFIX})"
+
+            ROOT="$(mktemp -d)"
+            trap 'rm -rf "${ROOT}"' EXIT
+
+            mkdir -p "${ROOT}/${INSTALL_DIR}"
+            install -m 0755 "${BINARY}" \
+              "${ROOT}/${INSTALL_DIR}/${BINARY_NAME}"
+
+            # Filename is exactly the stem + .pkg  (no version in the name)
+            PKG="packages/${PKG_STEM}.pkg"
+
+            pkgbuild \
+              --root "${ROOT}" \
+              --identifier "${IDENTIFIER_PREFIX}.${ID_SUFFIX}" \
+              --version "${VERSION}" \
+              --install-location "${INSTALL_LOCATION}" \
+              --ownership recommended \
+              "${PKG}"
+
+            pkgutil --payload-files "${PKG}" || true
+
+            rm -rf "${ROOT}"
+            trap - EXIT
+
+          done < <(find binaries -type f -print0)
+
+          if [ "${found}" -eq 0 ]; then
+            echo "No Mach-O binaries found under binaries/"
+            ls -laR binaries/ || true
+            exit 1
+          fi
+
+          echo "Generated packages:"
+          ls -lah packages/
+
+      - name: Upload packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ inputs.output-name }}
+          path: packages/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days != '' && inputs.retention-days || vars.ARTIFACT_RETENTION || '1' }}
