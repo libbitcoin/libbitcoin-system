@@ -5339,24 +5339,24 @@ inline algorithm::link_t algorithm::resolved(walk_t& walk,
         if (rival(graph, input) == none)
             continue;
 
-        using ring = walk_t::ring;
-        walk.rings.resize(graph.table.rows.size(), ring::unread);
-        if (walk.rings[input] == ring::unread)
+        auto read = walk.rings.find(input);
+        if (read == walk.rings.end())
         {
-            const auto read = any_rival(graph, input,
+            const auto confirmed = any_rival(graph, input,
                 [&](link_t other) NOEXCEPT
                 {
                     return is_boundary(cell(graph, owner(graph, other)));
-                }) ? ring::confirmed : ring::unconfirmed;
+                });
 
-            walk.rings[input] = read;
             each_rival(graph, input, [&](link_t other) NOEXCEPT
             {
-                walk.rings[other] = read;
+                walk.rings.insert_or_assign(other, confirmed);
             });
+
+            read = walk.rings.insert_or_assign(input, confirmed).first;
         }
 
-        if (walk.rings[input] == ring::confirmed)
+        if (read->second)
             next = raised(next, rivaled);
     }
 

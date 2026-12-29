@@ -253,12 +253,11 @@ public:
     /// component of more than maximum_members was met.
     struct walk_t
     {
-        /// Whether a row of the ring of an input is confirmed, if read.
-        enum class ring : uint8_t { unread, unconfirmed, confirmed };
-
         std::vector<link_t> pending{};
         std::vector<link_t> affected{};
-        std::vector<ring> rings{};
+
+        /// Whether a row of ring of each input read is confirmed.
+        std::unordered_map<link_t, bool> rings{};
         bool complete{ true };
     };
 
