@@ -28,17 +28,20 @@ class accessor
 public:
     using algorithm::best;
     using algorithm::package;
-    using algorithm::coverage;
     using algorithm::cell;
     using algorithm::edges;
     using algorithm::parent;
     using algorithm::each_child;
+    using algorithm::drop;
     using algorithm::greedy;
     using algorithm::index;
     using algorithm::losers;
     using algorithm::owner;
     using algorithm::totals;
+    using algorithm::to_values;
+    using algorithm::weigh;
     using algorithm::worth;
+    using algorithm::rooted;
 };
 
 using link_t = accessor::link_t;
@@ -518,6 +521,152 @@ struct package_state
     }
 };
 
+// Rows: P=0, A=1 spends P:0, B=2 spends P:1, L=3 spends P:2. P spends a
+// confirmed output. Inputs: 0 P, 1 A, 2 B, 3 L.
+struct fan_state
+{
+    fan_state(const std::array<totals_t, 4>& values) NOEXCEPT
+      : totals(stored(values))
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 4> cells
+    {
+        { unlabeled, unlabeled, unlabeled, unlabeled }
+    };
+    std::array<link_t, 4> children{ { 1, none, none, none } };
+    std::array<edges_t, 4> edges{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } };
+    std::array<totals_t, 4> totals{};
+    std::array<link_t, 4> parents{ { none, 0, 0, 0 } };
+    std::array<link_t, 4> siblings{ { none, 2, 3, none } };
+    std::array<link_t, 4> rivals{ { none, none, none, none } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows: E=0, F=1, P=2 spends F:0, C=3 spends P:0 and E:0, D=4 spends P:1. E
+// and F spend confirmed outputs. Inputs: 0 E, 1 F, 2 P, 3 C of P, 4 C of E,
+// 5 D.
+struct split_state
+{
+    split_state(const std::array<totals_t, 5>& values) NOEXCEPT
+      : totals(stored(values))
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 5> cells
+    {
+        { unlabeled, unlabeled, unlabeled, unlabeled, unlabeled }
+    };
+    std::array<link_t, 5> children{ { 4, 2, 3, none, none } };
+    std::array<edges_t, 5> edges
+    {
+        { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 2 }, { 5, 1 } }
+    };
+    std::array<totals_t, 5> totals{};
+    std::array<link_t, 6> parents{ { none, none, 1, 2, 0, 2 } };
+    std::array<link_t, 6> siblings{ { none, none, none, 5, none, none } };
+    std::array<link_t, 6> rivals{ { none, none, none, none, none, none } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows: P=0, A=1 spends P:0, B=2 spends P:1, L=3 spends P:2, N=4 spends P:0.
+// P spends a confirmed output. Inputs: 0 P, 1 A, 2 B, 3 L, 4 N. Ring: P:0
+// (1, 4). P pays no fee, A pays for both, B and L for themselves.
+struct contest_state
+{
+    contest_state() NOEXCEPT
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 5> cells{ { 0, 0, 0, 0, 0 } };
+    std::array<link_t, 5> children{ { 1, none, none, none, none } };
+    std::array<edges_t, 5> edges
+    {
+        { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
+    };
+    std::array<totals_t, 5> totals
+    {
+        {
+            { 0, 100, 1 }, { 250, 100, 1 }, { 100, 100, 1 },
+            { 100, 100, 1 }, { 300, 100, 1 }
+        }
+    };
+    std::array<link_t, 5> parents{ { none, 0, 0, 0, 0 } };
+    std::array<link_t, 5> siblings{ { none, 2, 3, 4, none } };
+    std::array<link_t, 5> rivals{ { none, 4, none, none, 1 } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows: R=0 and S=1 spend X:0, A=2 and B=3 spend R:0, N=4 spends R:1.
+// Confirmed X is not a row. Inputs: 0 R, 1 S, 2 A, 3 B, 4 N. Rings: X:0
+// (0, 1), R:0 (2, 3). B pays for A, N for S, the others for themselves.
+struct choice_state
+{
+    choice_state() NOEXCEPT
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, 5> cells{ { 0, 0, 0, 0, 0 } };
+    std::array<link_t, 5> children{ { 2, none, none, none, none } };
+    std::array<edges_t, 5> edges
+    {
+        { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 } }
+    };
+    std::array<totals_t, 5> totals
+    {
+        {
+            { 100, 100, 1 }, { 100, 100, 1 }, { 100, 100, 1 },
+            { 200, 100, 1 }, { 200, 100, 1 }
+        }
+    };
+    std::array<link_t, 5> parents{ { none, none, 0, 0, 0 } };
+    std::array<link_t, 5> siblings{ { none, none, 3, 4, none } };
+    std::array<link_t, 5> rivals{ { 1, 0, 3, 2, none } };
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
 // Rows: U=0, V=1, W=2, Z=3, K=4. Confirmed X and Y are not rows.
 // Inputs: 0 U spends X:0, 1 V spends X:0, 2 W spends Y:0, 3 Z spends Y:0,
 // 4 K spends U:0, 5 K spends W:0. Rings: X:0 (0, 1), Y:0 (2, 3).
@@ -659,6 +808,367 @@ struct wide_state
         return { cells, children, edges, totals, parents, siblings, rivals };
     }
 };
+
+// Rows 0..69, each spending the row before it, and row 70 apart. Row 69 pays
+// for the line.
+constexpr size_t deep_line = 70;
+constexpr size_t deep_rows = 71;
+
+struct deep_state
+{
+    deep_state() NOEXCEPT
+    {
+        cells.fill(unlabeled);
+        children.fill(none);
+        parents.fill(none);
+        siblings.fill(none);
+        rivals.fill(none);
+        for (link_t row{}; row < deep_rows; ++row)
+        {
+            totals[row] = { 0, 100, 0 };
+            edges[row] = { row, 1 };
+            if (is_zero(row) || row >= deep_line)
+                continue;
+
+            parents[row] = sub1(row);
+            children[sub1(row)] = row;
+        }
+
+        totals[sub1(deep_line)] = { 7'000, 100, 0 };
+        totals[deep_line] = { 90, 100, 0 };
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, deep_rows> cells{};
+    std::array<link_t, deep_rows> children{};
+    std::array<edges_t, deep_rows> edges{};
+    std::array<totals_t, deep_rows> totals{};
+    std::array<link_t, deep_rows> parents{};
+    std::array<link_t, deep_rows> siblings{};
+    std::array<link_t, deep_rows> rivals{};
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows 0..69, each with one input, in one ring, and row 70 spends row 0.
+// Fee of a rival is ten times its number more than ten, and of row 70 five.
+constexpr size_t crowd_rivals = 70;
+constexpr size_t crowd_rows = 71;
+
+struct crowd_state
+{
+    crowd_state() NOEXCEPT
+    {
+        children.fill(none);
+        parents.fill(none);
+        siblings.fill(none);
+        rivals.fill(none);
+        for (link_t row{}; row < crowd_rows; ++row)
+        {
+            totals[row] = { 10 + 10 * row, 100, 1 };
+            edges[row] = { row, 1 };
+            if (row < crowd_rivals)
+                rivals[row] = (row + 1) % crowd_rivals;
+        }
+
+        totals[crowd_rivals] = { 5, 100, 1 };
+        parents[crowd_rivals] = 0;
+        children[0] = crowd_rivals;
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    std::array<link_t, crowd_rows> cells{};
+    std::array<link_t, crowd_rows> children{};
+    std::array<edges_t, crowd_rows> edges{};
+    std::array<totals_t, crowd_rows> totals{};
+    std::array<link_t, crowd_rows> parents{};
+    std::array<link_t, crowd_rows> siblings{};
+    std::array<link_t, crowd_rows> rivals{};
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows 0 (fee 100) and 1 (fee 300) spend one point. Rows 2..71 (fee 10) each
+// spend row 0, and row 72 (fee 50) spends row 1.
+constexpr size_t brood_rows = 73;
+
+struct brood_state
+{
+    brood_state() NOEXCEPT
+    {
+        children.fill(none);
+        parents.fill(none);
+        siblings.fill(none);
+        rivals.fill(none);
+        for (link_t row{}; row < brood_rows; ++row)
+        {
+            totals[row] = { 10, 100, 1 };
+            edges[row] = { row, 1 };
+            if (row > 1)
+                spend(row, row == sub1(brood_rows) ? 1 : 0);
+        }
+
+        totals[0] = { 100, 100, 1 };
+        totals[1] = { 300, 100, 1 };
+        totals[sub1(brood_rows)] = { 50, 100, 1 };
+        rivals[0] = 1;
+        rivals[1] = 0;
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    void spend(link_t input, link_t parent) NOEXCEPT
+    {
+        parents[input] = parent;
+        siblings[input] = children[parent];
+        children[parent] = input;
+    }
+
+    std::array<link_t, brood_rows> cells{};
+    std::array<link_t, brood_rows> children{};
+    std::array<edges_t, brood_rows> edges{};
+    std::array<totals_t, brood_rows> totals{};
+    std::array<link_t, brood_rows> parents{};
+    std::array<link_t, brood_rows> siblings{};
+    std::array<link_t, brood_rows> rivals{};
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Rows 0 (fee 10) and 1 (fee 100) spend one point, as do rows 2 (fee 10) and
+// 3 (fee 100). Row 4 spends rows 0 and 2, and rows 5..69 each spend row 4
+// (fee 10 each).
+constexpr size_t joint_rows = 70;
+constexpr size_t joint_inputs = 71;
+
+struct joint_state
+{
+    joint_state() NOEXCEPT
+    {
+        children.fill(none);
+        parents.fill(none);
+        siblings.fill(none);
+        rivals.fill(none);
+        for (link_t row{}; row < joint_rows; ++row)
+        {
+            totals[row] = { 10, 100, 1 };
+            edges[row] = { row < 5 ? row : add1(row), row == 4 ? 2u : 1u };
+            if (row > 4)
+                spend(add1(row), 4);
+        }
+
+        totals[1] = { 100, 100, 1 };
+        totals[3] = { 100, 100, 1 };
+        spend(4, 0);
+        spend(5, 2);
+        rivals[0] = 1;
+        rivals[1] = 0;
+        rivals[2] = 3;
+        rivals[3] = 2;
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+    }
+
+    void spend(link_t input, link_t parent) NOEXCEPT
+    {
+        parents[input] = parent;
+        siblings[input] = children[parent];
+        children[parent] = input;
+    }
+
+    std::array<link_t, joint_rows> cells{};
+    std::array<link_t, joint_rows> children{};
+    std::array<edges_t, joint_rows> edges{};
+    std::array<totals_t, joint_rows> totals{};
+    std::array<link_t, joint_inputs> parents{};
+    std::array<link_t, joint_inputs> siblings{};
+    std::array<link_t, joint_inputs> rivals{};
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+};
+
+// Table built by row, then labeled.
+struct built_state
+{
+    // Row of the fee and count of inputs, each spending no row.
+    link_t add(uint64_t fee, link_t inputs=1) NOEXCEPT
+    {
+        const auto row = possible_narrow_cast<link_t>(cells.size());
+        const auto first = possible_narrow_cast<link_t>(parents.size());
+        cells.push_back(unlabeled);
+        children.push_back(none);
+        edges.push_back({ first, inputs });
+        totals.push_back({ fee, 100, 1 });
+        for (link_t input{}; input < inputs; ++input)
+        {
+            parents.push_back(none);
+            siblings.push_back(none);
+            rivals.push_back(none);
+        }
+
+        return row;
+    }
+
+    link_t input(link_t row, link_t index=0) const NOEXCEPT
+    {
+        return edges[row].first + index;
+    }
+
+    void spend(link_t input, link_t parent) NOEXCEPT
+    {
+        parents[input] = parent;
+        siblings[input] = children[parent];
+        children[parent] = input;
+    }
+
+    void ring(link_t first, link_t second) NOEXCEPT
+    {
+        rivals[first] = second;
+        rivals[second] = first;
+    }
+
+    void label() NOEXCEPT
+    {
+        cells = stored(cells);
+        children = stored(children);
+        edges = stored(edges);
+        totals = stored(totals);
+        parents = stored(parents);
+        siblings = stored(siblings);
+        rivals = stored(rivals);
+        accessor::initialize<link_t>(columns());
+        while (accessor::propagate<link_t>(columns()));
+    }
+
+    columns_t columns() NOEXCEPT
+    {
+        return { cells, children, edges, totals, parents, siblings, rivals };
+    }
+
+    std::vector<link_t> cells{};
+    std::vector<link_t> children{};
+    std::vector<edges_t> edges{};
+    std::vector<totals_t> totals{};
+    std::vector<link_t> parents{};
+    std::vector<link_t> siblings{};
+    std::vector<link_t> rivals{};
+};
+
+// Rows of two inputs (fee 10), the second of each in a ring with the first of
+// the next.
+static built_state path_of(link_t count) NOEXCEPT
+{
+    built_state out{};
+    for (link_t row{}; row < count; ++row)
+        out.add(10, 2);
+
+    for (link_t row{ 1 }; row < count; ++row)
+        out.ring(out.input(sub1(row), 1), out.input(row));
+
+    out.label();
+    return out;
+}
+
+// Pairs of rival rows (fees 10 and 100), then joints (fee 10) that each spend
+// the first rows of two of the pairs, no two the same.
+static built_state joints_of(link_t pairs, link_t joints) NOEXCEPT
+{
+    built_state out{};
+    for (link_t pair{}; pair < pairs; ++pair)
+    {
+        const auto first = out.add(10);
+        out.ring(out.input(first), out.input(out.add(100)));
+    }
+
+    link_t made{};
+    for (link_t left{}; left < pairs; ++left)
+    {
+        for (auto right = add1(left); right < pairs && made < joints;
+            ++right, ++made)
+        {
+            const auto joint = out.add(10, 2);
+            out.spend(out.input(joint, 0), left * 2u);
+            out.spend(out.input(joint, 1), right * 2u);
+        }
+    }
+
+    out.label();
+    return out;
+}
+
+// Rows with an input for each other row (fee 10 more by row), each two rows in
+// a ring of two up to the count of rings.
+static built_state mesh_of(link_t count, link_t rings) NOEXCEPT
+{
+    built_state out{};
+    for (link_t row{}; row < count; ++row)
+        out.add(10u + row, sub1(count));
+
+    link_t made{};
+    for (link_t left{}; left < count; ++left)
+        for (auto right = add1(left); right < count && made < rings;
+            ++right, ++made)
+            out.ring(out.input(left, sub1(right)), out.input(right, left));
+
+    out.label();
+    return out;
+}
+
+// Row of the fee and its rival of its fee, then children of the row (fee 10).
+static void brood(built_state& out, uint64_t fee, uint64_t rival,
+    link_t children) NOEXCEPT
+{
+    const auto parent = out.add(fee);
+    out.ring(out.input(parent), out.input(out.add(rival)));
+    for (link_t child{}; child < children; ++child)
+        out.spend(out.input(out.add(10)), parent);
+}
+
+// Rows 0 (fee 100) and 1 (fee 300) are rivals, and rows 2..71 each spend row
+// 0. Rows 72 (fee 10) and 73 (fee 1,000) are rivals, and rows 74..139 each
+// spend row 72.
+static built_state two_broods() NOEXCEPT
+{
+    built_state out{};
+    brood(out, 100, 300, 70);
+    brood(out, 10, 1'000, 66);
+    out.label();
+    return out;
+}
 
 template <typename Word, typename State>
 static State label_of() NOEXCEPT
@@ -842,10 +1352,11 @@ static bool bests_as_integral() NOEXCEPT
         return accessor::outcome(out, at++ % 4);
     });
 
-    return accessor::best<Word>(masks, out, graph, 0, 20) ==
-        accessor::best<uint64_t>(masks, out, graph, 0, 20) &&
-        accessor::best<Word>(masks, out, graph, 2'000, 20) ==
-        accessor::best<uint64_t>(masks, out, graph, 2'000, 20);
+    const auto values = accessor::to_values(out, graph, 20);
+    return accessor::best<Word>(masks, values, out.count, 0) ==
+        accessor::best<uint64_t>(masks, values, out.count, 0) &&
+        accessor::best<Word>(masks, values, out.count, 2'000) ==
+        accessor::best<uint64_t>(masks, values, out.count, 2'000);
 }
 
 // The template rows of the resolved scenario within the budget size.
@@ -855,7 +1366,7 @@ static std::vector<link_t> template_of(uint32_t size) NOEXCEPT
     std::array<mark, rows> marks{};
     std::vector<link_t> out{};
     accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
-    accessor::pack(out, marks, labeled.columns(), { 0, size, 100 }, 25, 20);
+    accessor::pack(out, marks, labeled.columns(), { 0, size, 100 }, 20);
     return out;
 }
 
@@ -867,7 +1378,7 @@ static projection_t projection_of(size_t count) NOEXCEPT
     std::vector<link_t> rows{};
     out.marks.resize(3);
     for (size_t block{}; block < count; ++block)
-        accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 2, 20);
+        accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 20);
 
     return out;
 }
@@ -1856,43 +2367,6 @@ BC_AUTO_TEST_CASE(pool_algorithm__chargeable__component__sum_of_members)
 // template
 // ----------------------------------------------------------------------------
 
-// Coverage of rows in pools holding rows by marks, each at its rate.
-static accessor::coverage_t cover(std::vector<link_t>& ancestry,
-    const graph_t& graph, const std::vector<link_t>& rows,
-    const std::vector<uint64_t>& marks, const std::vector<uint64_t>& rates,
-    const totals_t& limit, size_t maximum_outcomes=1'024) NOEXCEPT
-{
-    const accessor::pools_t pools{ unmask_right<uint64_t>(rates.size()),
-        rates, limit, 20, maximum_outcomes };
-
-    auto out = accessor::coverage(graph, rows, pools,
-        [&](link_t row) NOEXCEPT
-        {
-            return marks[row];
-        });
-
-    ancestry = out.ancestry;
-    return out;
-}
-
-// Package of rows pays for them in a pool holding every other row, false if
-// beyond limit.
-static bool paid(bool& out, const graph_t& graph,
-    const std::span<const link_t>& rows, uint32_t limit, uint64_t rate,
-    size_t maximum_outcomes) NOEXCEPT
-{
-    std::vector<link_t> ancestry{};
-    std::vector<uint64_t> marks(graph.table.cells.size(), 1);
-    for (const auto row: rows)
-        marks[row] = 0;
-
-    const auto coverage = cover(ancestry, graph, { rows.begin(), rows.end() },
-        marks, { rate }, { 0, limit, max_uint32 }, maximum_outcomes);
-
-    out = is_nonzero(bit_and(coverage.bounded, coverage.covered));
-    return is_nonzero(coverage.bounded);
-}
-
 BC_AUTO_TEST_CASE(pool_algorithm__package__connected__all_rows)
 {
     auto labeled = label<link_t>();
@@ -1916,216 +2390,13 @@ BC_AUTO_TEST_CASE(pool_algorithm__package__child__self_and_ancestors)
     BC_REQUIRE(std::ranges::find(out, 1u) == out.end());
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__paid__component__best_outcome_all_bytes)
-{
-    auto labeled = label<link_t>();
-    const graph_t graph{ labeled.columns() };
-    const std::array<link_t, 1> rows{ { 4 } };
-    bool at_rate{}, above_rate{};
-    BC_REQUIRE(paid(at_rate, graph, rows, 500, 5'200, 1'024));
-    BC_REQUIRE(paid(above_rate, graph, rows, 500, 5'201, 1'024));
-    BC_REQUIRE(at_rate);
-    BC_REQUIRE(!above_rate);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit__false)
-{
-    auto labeled = label<link_t>();
-    const graph_t graph{ labeled.columns() };
-    const std::array<link_t, 1> rows{ { 4 } };
-    bool out{};
-    BC_REQUIRE(!paid(out, graph, rows, 499, 0, 1'024));
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__outcomes_over_bound__first_and_greedy)
-{
-    auto labeled = label<link_t>();
-    const graph_t graph{ labeled.columns() };
-    const std::array<link_t, 1> rows{ { 4 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'200, 1));
-    BC_REQUIRE(out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__no_outcomes__false)
-{
-    auto labeled = label<link_t>();
-    const graph_t graph{ labeled.columns() };
-    const std::array<link_t, 1> rows{ { 4 } };
-    bool out{};
-    BC_REQUIRE(!paid(out, graph, rows, max_uint32, 0, 0));
-}
-
-// At rate 5,000 a row of weight 100 costs fee 125.
-BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_surplus__pays_child)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
-    BC_REQUIRE(out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__parent_shortfall__charged_to_child)
-{
-    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
-    BC_REQUIRE(!out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_shortfall__consumes_parent_surplus)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 0, 200, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
-    BC_REQUIRE(!out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__sibling_surplus__not_counted)
-{
-    package_state scenario{ { { { 0, 100, 1 }, { 1'000, 100, 1 }, { 200, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
-    BC_REQUIRE(!out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__coparent_surplus__pays_parent_shortfall)
-{
-    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 300, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(paid(out, graph, rows, max_uint32, 5'000, 1'024));
-    BC_REQUIRE(out);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__paid__over_limit_with_descendants__false)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    const std::array<link_t, 1> rows{ { 2 } };
-    bool out{};
-    BC_REQUIRE(!paid(out, graph, rows, 300, 5'000, 1'024));
-}
-
-constexpr totals_t unlimited{ 0, max_uint32, max_uint32 };
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__parent_held__surplus_pays_child)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 1, 0, 0, 1 }, { 5'000 }, unlimited);
-    BC_REQUIRE_EQUAL(out.covered, 1u);
-    BC_REQUIRE_EQUAL(out.bounded, 1u);
-    BC_REQUIRE_EQUAL(out.limited, 0u);
-    BC_REQUIRE_EQUAL(ancestry.size(), 3u);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__parent_held_without_surplus__child_not_covered)
-{
-    package_state scenario{ { { { 125, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 1, 0, 0, 1 }, { 5'000 }, unlimited);
-    BC_REQUIRE_EQUAL(out.covered, 0u);
-    BC_REQUIRE_EQUAL(out.bounded, 1u);
-}
-
-// Pool 0 holds the sibling whose shortfall of 250 exceeds the parent's surplus of 175.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__sibling_held__shortfall_consumes_surplus)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 0, 200, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0b01, 0, 0b11 }, { 5'000, 5'000 }, unlimited);
-    BC_REQUIRE_EQUAL(out.covered, 0b10u);
-    BC_REQUIRE_EQUAL(out.bounded, 0b11u);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__sibling_surplus_held__not_counted)
-{
-    package_state scenario{ { { { 125, 100, 1 }, { 1'000, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 1, 1, 0, 1 }, { 5'000 }, unlimited);
-    BC_REQUIRE_EQUAL(out.covered, 0u);
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__same_rows_held__each_pool_at_own_rate)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0, 0, 0b11 }, { 5'000, 20'000 }, unlimited);
-    BC_REQUIRE_EQUAL(out.covered, 0b01u);
-}
-
-// The pool lacks the parents, so is sent them and the three fees of 375 pay for the three rows.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__parents_lacked__paid_with_child)
-{
-    package_state scenario{ { { { 100, 100, 1 }, { 125, 100, 1 }, { 175, 100, 1 }, { 100, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> at_rate{}, above_rate{};
-    const auto at = cover(at_rate, graph, { 2 }, { 0, 0, 0, 0 }, { 5'000 }, unlimited);
-    const auto above = cover(above_rate, graph, { 2 }, { 0, 0, 0, 0 }, { 5'001 }, unlimited);
-    BC_REQUIRE_EQUAL(at.covered, 1u);
-    BC_REQUIRE_EQUAL(above.covered, 0u);
-    BC_REQUIRE_EQUAL(at_rate.size(), 3u);
-}
-
-// Pool 0 holds the sibling, which puts its package beyond the limit of 300.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__pool_beyond_limit__lacked_pays_own)
-{
-    package_state scenario{ { { { 300, 100, 1 }, { 125, 100, 1 }, { 100, 100, 1 }, { 125, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 0b11, 0b01, 0, 0b11 }, { 5'000, 5'000 }, { 0, 300, max_uint32 });
-    BC_REQUIRE_EQUAL(out.bounded, 0b10u);
-    BC_REQUIRE_EQUAL(out.covered, 0b10u);
-    BC_REQUIRE_EQUAL(out.limited, 0u);
-}
-
-// Pool 0 lacks the parent of fee 50, which with its child of 150 does not pay for both.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__lacked_beyond_limit__each_component_pays_own)
-{
-    package_state scenario{ { { { 50, 100, 1 }, { 125, 100, 1 }, { 150, 100, 1 }, { 300, 100, 1 } } } };
-    const graph_t graph{ scenario.columns() };
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, { 2 }, { 0b10, 0, 0, 0b10 }, { 5'000, 5'000 }, { 0, 200, max_uint32 });
-    BC_REQUIRE_EQUAL(out.limited, 0u);
-    BC_REQUIRE_EQUAL(out.covered, 0b10u);
-    BC_REQUIRE_EQUAL(out.bounded, 0u);
-}
-
-// Pool 0 holds the rivals, so is charged for all five rows; pool 1 holds only the parent.
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__rivals_held__charged_to_that_pool)
-{
-    auto labeled = label<link_t>();
-    const graph_t graph{ labeled.columns() };
-    std::vector<link_t> at_rate{}, above_rate{};
-    const auto at = cover(at_rate, graph, { 4 }, { 0b11, 0b01, 0b01, 0b01, 0 }, { 5'200, 5'200 }, unlimited);
-    const auto above = cover(above_rate, graph, { 4 }, { 0b11, 0b01, 0b01, 0b01, 0 }, { 5'201, 5'201 }, unlimited);
-    BC_REQUIRE_EQUAL(at.covered, 0b11u);
-    BC_REQUIRE_EQUAL(above.covered, 0b10u);
-    BC_REQUIRE_EQUAL(above.bounded, 0b11u);
-}
-
 BC_AUTO_TEST_CASE(pool_algorithm__best__scenario__highest_fee_index)
 {
     auto labeled = label<link_t>();
     const auto out = component(labeled);
     const graph_t graph{ labeled.columns() };
     const auto masks = outcomes_of(out);
-    BC_REQUIRE_EQUAL(accessor::best<uint64_t>(masks, out, graph, 0, 20), 2u);
+    BC_REQUIRE_EQUAL(accessor::best<uint64_t>(masks, accessor::to_values(out, graph, 20), out.count, 0), 2u);
 }
 
 // At eight satoshis per vbyte the third row's 150 no longer pays for its 100 weight.
@@ -2135,7 +2406,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__best__scenario_at_rate__highest_net_index)
     const auto out = component(labeled);
     const graph_t graph{ labeled.columns() };
     const auto masks = outcomes_of(out);
-    BC_REQUIRE_EQUAL(accessor::best<uint64_t>(masks, out, graph, 8'000, 20), 0u);
+    BC_REQUIRE_EQUAL(accessor::best<uint64_t>(masks, accessor::to_values(out, graph, 20), out.count, 8'000), 0u);
 }
 
 // P (400) takes Q, so A loses and B is taken alone: rows 0, 2, 4 (650).
@@ -2144,7 +2415,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__greedy__scenario__winners_by_value)
     auto labeled = label<link_t>();
     const auto out = component(labeled);
     const graph_t graph{ labeled.columns() };
-    BC_REQUIRE_EQUAL(accessor::greedy(out, graph, 0, 20), 0b10101u);
+    BC_REQUIRE_EQUAL(accessor::greedy(out, accessor::to_values(out, graph, 20), 0), 0b10101u);
 }
 
 // Q, B, P and A, D: Q, P without B and B alone are not maximal.
@@ -2245,7 +2516,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__greedy__winner_with_ancestor__ancestor_rival_l
     component_t out{};
     BC_REQUIRE(accessor::collect(out, graph, 0));
     BC_REQUIRE(accessor::relate(out, graph));
-    BC_REQUIRE_EQUAL(accessor::greedy(out, graph, 0, 20), 0b0110u);
+    BC_REQUIRE_EQUAL(accessor::greedy(out, accessor::to_values(out, graph, 20), 0), 0b0110u);
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__worth__fee_less_rate_on_weight__expected)
@@ -2332,16 +2603,696 @@ BC_AUTO_TEST_CASE(pool_algorithm__resolve__outcome_limit_greedy_outbids__greedy_
     BC_REQUIRE(marks[4] == mark::unmarked);
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__resolve__no_outcomes__component_excluded)
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__no_outcomes__rows_kept_in_order)
 {
     auto labeled = label<link_t>();
     std::array<mark, rows> marks{};
     accessor::resolve<link_t>(marks, labeled.columns(), 0, 0, 20);
-    BC_REQUIRE(marks[0] == mark::excluded);
+    BC_REQUIRE(marks[0] == mark::unmarked);
     BC_REQUIRE(marks[1] == mark::excluded);
-    BC_REQUIRE(marks[2] == mark::excluded);
+    BC_REQUIRE(marks[2] == mark::unmarked);
     BC_REQUIRE(marks[3] == mark::excluded);
+    BC_REQUIRE(marks[4] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members__greatest_fee_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 1);
+    BC_REQUIRE(marks[69] == mark::unmarked);
+}
+
+// Row of greatest fee is below the rate, so the next is kept.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members_at_rate__greatest_over_cost_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    labeled.totals[69] = accessor::to_column(totals_t{ 700, 100, 100 });
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 4'000, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 1);
+    BC_REQUIRE(marks[68] == mark::unmarked);
+}
+
+// Row 70 pays 1,000, so with row 0 (10) outbids row 69 (700).
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members_paying_child__parent_and_child_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    labeled.totals[70] = accessor::to_column(totals_t{ 1'000, 100, 1 });
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 2);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[70] == mark::unmarked);
+}
+
+// Row 70 pays 695, less than row 69 (700), but with row 0 (10) more.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members_side_outbids__side_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    labeled.totals[70] = accessor::to_column(totals_t{ 695, 100, 1 });
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 2);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[70] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members_over_outcomes__greatest_fee_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 70, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 1);
+    BC_REQUIRE(marks[69] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__children_of_contested__entry_of_parent)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.rows.size(), brood_rows);
+    BC_REQUIRE_EQUAL(out.contested.size(), 2u);
+    BC_REQUIRE_EQUAL(out.component.count, 2u);
+    BC_REQUIRE_EQUAL(out.component.contests, 1u);
+    BC_REQUIRE_EQUAL(out.component.cliques[0], 0b11u);
+    BC_REQUIRE_EQUAL(out.entries[0], 0u);
+    BC_REQUIRE_EQUAL(out.entries[1], 1u);
+    BC_REQUIRE_EQUAL(out.entries[2], 0u);
+    BC_REQUIRE_EQUAL(out.entries[71], 0u);
+    BC_REQUIRE_EQUAL(out.entries[72], 1u);
+    BC_REQUIRE_EQUAL(out.values.fees[0], 800u);
+    BC_REQUIRE_EQUAL(out.values.sizes[0], 7'100u);
+    BC_REQUIRE_EQUAL(out.values.fees[1], 350u);
+    BC_REQUIRE_EQUAL(out.values.sizes[1], 200u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__descendants_of_two_contested__own_entry)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.rows.size(), joint_rows);
+    BC_REQUIRE_EQUAL(out.contested.size(), 4u);
+    BC_REQUIRE_EQUAL(out.component.count, 5u);
+    BC_REQUIRE_EQUAL(out.component.contests, 2u);
+    BC_REQUIRE_EQUAL(out.component.cliques[0], 0b0011u);
+    BC_REQUIRE_EQUAL(out.component.cliques[1], 0b1100u);
+    BC_REQUIRE_EQUAL(out.component.ancestors[0], 0u);
+    BC_REQUIRE_EQUAL(out.component.ancestors[4], 0b0101u);
+    BC_REQUIRE_EQUAL(out.component.rows[4], 4u);
+    BC_REQUIRE_EQUAL(out.entries[4], 4u);
+    BC_REQUIRE_EQUAL(out.entries[69], 4u);
+    BC_REQUIRE_EQUAL(out.values.fees[4], 660u);
+    BC_REQUIRE_EQUAL(out.values.sizes[4], 6'600u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__rivals_over_members__false)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(!accessor::fold(out, graph, 0, 20));
+}
+
+// Row 0 with its children (800) outbids row 1 with its child (350).
+BC_AUTO_TEST_CASE(pool_algorithm__yield__children_outbid_rival__rival_and_child_lost)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(out == (std::vector<link_t>{ 1, 72 }));
+}
+
+// At 1,000 the 7,100 of row 0 and its children cost more than they pay.
+BC_AUTO_TEST_CASE(pool_algorithm__yield__children_below_rate__parent_and_children_lost)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 1'024, 1'000, 20);
+    BC_REQUIRE_EQUAL(out.size(), 71u);
+    BC_REQUIRE_EQUAL(out.front(), 0u);
+    BC_REQUIRE_EQUAL(out.back(), 71u);
+}
+
+// Rows 0, 2 and their descendants (680) outbid rows 1 and 3 (200).
+BC_AUTO_TEST_CASE(pool_algorithm__yield__descendants_of_two_contested__rivals_of_both_lost)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(out == (std::vector<link_t>{ 1, 3 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__outcome_limit__greedy_leaf_best)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 2, 0, 20);
+    BC_REQUIRE(out == (std::vector<link_t>{ 1, 3 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__no_outcomes__as_conceded)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> expected{};
+    std::vector<link_t> out{};
+    accessor::concede(expected, graph, 0, 0, 20);
+    accessor::yield<link_t>(out, graph, 0, 0, 0, 20);
+    BC_REQUIRE_EQUAL(out.size(), 71u);
+    BC_REQUIRE(out == expected);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__rivals_over_members__as_conceded)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> expected{};
+    std::vector<link_t> out{};
+    accessor::concede(expected, graph, 0, 0, 20);
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(out.size(), 70u);
+    BC_REQUIRE(out == expected);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__within_members__as_chosen)
+{
+    auto labeled = label<link_t>();
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(out == (std::vector<link_t>{ 1, 3 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__over_members_folded__children_outbid_rival)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> marks{};
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 71);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[1] == mark::excluded);
+    BC_REQUIRE(marks[72] == mark::excluded);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded__same_as_not_kept)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> expected{};
+    std::array<mark, brood_rows> made{};
+    std::array<mark, brood_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(made, kept, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(made == expected);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), brood_rows);
+    BC_REQUIRE_EQUAL(kept.components.at(0).entries.size(), brood_rows);
+    BC_REQUIRE_EQUAL(kept.components.at(0).outcomes.size(), 2u);
+    BC_REQUIRE(!kept.components.at(0).limited);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_other_rate__chosen_at_rate)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 1'000, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 2);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[72] == mark::unmarked);
+}
+
+// Fee kept for row 1 and its child is raised, so they are chosen if it is read.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_rows_unchanged__outcomes_not_remade)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    kept.components.at(0).outcomes.at(1).fee = 1'000;
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(marks[0] == mark::excluded);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_rows_changed__outcomes_remade)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    kept.components.at(0).outcomes.at(1).fee = 1'000;
+    labeled.cells[5] = accessor::to_column(absent);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), 72u);
+    BC_REQUIRE_EQUAL(kept.components.at(0).outcomes.at(0).fee, 790u);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[1] == mark::excluded);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_outcome_limit__greedy_leaf_best)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    std::array<mark, joint_rows> expected{};
+    std::array<mark, joint_rows> made{};
+    std::array<mark, joint_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 2, 0, 20);
+    accessor::resolve<link_t>(made, kept, labeled.columns(), 2, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 2, 0, 20);
+    BC_REQUIRE(kept.components.at(0).limited);
+    BC_REQUIRE(made == expected);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[1] == mark::excluded);
+    BC_REQUIRE(marks[3] == mark::excluded);
+    BC_REQUIRE(marks[69] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__no_rivals__one_entry_of_no_contest)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    labeled.cells[1] = accessor::to_column(absent);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.rows.size(), 71u);
+    BC_REQUIRE(out.contested.empty());
+    BC_REQUIRE_EQUAL(out.component.count, 1u);
+    BC_REQUIRE_EQUAL(out.component.contests, 0u);
+    BC_REQUIRE_EQUAL(out.entries[0], 0u);
+    BC_REQUIRE_EQUAL(out.entries[70], 0u);
+    BC_REQUIRE_EQUAL(out.values.fees[0], 800u);
+}
+
+// Row 2 is not contested, as its rival (row 3) is absent.
+BC_AUTO_TEST_CASE(pool_algorithm__fold__rival_absent__row_in_entry_of_no_ancestors)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    labeled.cells[3] = accessor::to_column(absent);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.rows.size(), 69u);
+    BC_REQUIRE(out.contested == (std::vector<link_t>{ 0, 1 }));
+    BC_REQUIRE_EQUAL(out.component.count, 3u);
+    BC_REQUIRE_EQUAL(out.component.contests, 1u);
+    BC_REQUIRE_EQUAL(out.component.ancestors[2], 0u);
+    BC_REQUIRE_EQUAL(out.entries[2], 2u);
+    BC_REQUIRE_EQUAL(out.entries[3], 0u);
+    BC_REQUIRE_EQUAL(out.entries[68], 0u);
+    BC_REQUIRE_EQUAL(out.values.fees[0], 670u);
+    BC_REQUIRE_EQUAL(out.values.fees[2], 10u);
+}
+
+// Row 2 has 10 sigops, so is charged 200 at 20 for each.
+BC_AUTO_TEST_CASE(pool_algorithm__fold__sigops_over_weight__chargeable_size_summed)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    labeled.totals[2] = accessor::to_column(totals_t{ 10, 100, 10 });
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.values.sizes[0], 7'200u);
+    BC_REQUIRE_EQUAL(out.values.sizes[1], 200u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__contested_at_members__entry_of_each)
+{
+    auto labeled = path_of(64);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.contested.size(), 64u);
+    BC_REQUIRE_EQUAL(out.component.count, 64u);
+    BC_REQUIRE_EQUAL(out.component.contests, 63u);
+    BC_REQUIRE_EQUAL(out.entries[63], 63u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__contested_over_members__false)
+{
+    auto labeled = path_of(65);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(!accessor::fold(out, graph, 0, 20));
+}
+
+// 24 contested rows and 40 joints, each joint of its own two ancestors.
+BC_AUTO_TEST_CASE(pool_algorithm__fold__entries_at_members__entry_of_each_joint)
+{
+    auto labeled = joints_of(12, 40);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.rows.size(), 64u);
+    BC_REQUIRE_EQUAL(out.contested.size(), 24u);
+    BC_REQUIRE_EQUAL(out.component.count, 64u);
+    BC_REQUIRE_EQUAL(out.component.contests, 12u);
+    BC_REQUIRE_EQUAL(out.component.ancestors[24], 0b101u);
+    BC_REQUIRE_EQUAL(out.entries[24], 24u);
+    BC_REQUIRE_EQUAL(out.entries[63], 63u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__entries_over_members__false)
+{
+    auto labeled = joints_of(12, 41);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(!accessor::fold(out, graph, 0, 20));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__cliques_at_members__clique_of_each_ring)
+{
+    auto labeled = mesh_of(12, 64);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(accessor::fold(out, graph, 0, 20));
+    BC_REQUIRE_EQUAL(out.component.count, 12u);
+    BC_REQUIRE_EQUAL(out.component.contests, 64u);
+    BC_REQUIRE_EQUAL(out.component.cliques[0], 0b11u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__fold__cliques_over_members__false)
+{
+    auto labeled = mesh_of(12, 65);
+    const graph_t graph{ labeled.columns() };
+    accessor::fold_t out{};
+    BC_REQUIRE(!accessor::fold(out, graph, 0, 20));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__no_rivals__none_lost)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    labeled.cells[1] = accessor::to_column(absent);
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{ 42 };
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(out.empty());
+}
+
+// Rows 0, 4 and its children (670) outbid row 1 (100), and row 2 is not contested.
+BC_AUTO_TEST_CASE(pool_algorithm__yield__rival_absent__rival_present_lost)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    labeled.cells[3] = accessor::to_column(absent);
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> out{};
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(out == (std::vector<link_t>{ 1 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__contested_over_members__as_conceded)
+{
+    auto labeled = path_of(65);
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> expected{};
+    std::vector<link_t> out{};
+    accessor::concede(expected, graph, 0, 0, 20);
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(!out.empty());
+    BC_REQUIRE(out == expected);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__entries_over_members__as_conceded)
+{
+    auto labeled = joints_of(12, 41);
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> expected{};
+    std::vector<link_t> out{};
+    accessor::concede(expected, graph, 0, 0, 20);
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(!out.empty());
+    BC_REQUIRE(out == expected);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__yield__cliques_over_members__as_conceded)
+{
+    auto labeled = mesh_of(12, 65);
+    const graph_t graph{ labeled.columns() };
+    std::vector<link_t> expected{};
+    std::vector<link_t> out{};
+    accessor::concede(expected, graph, 0, 0, 20);
+    accessor::yield<link_t>(out, graph, 0, 1'024, 0, 20);
+    BC_REQUIRE(!out.empty());
+    BC_REQUIRE(out == expected);
+}
+
+// Rows 0 and 2..71 (800) outbid row 1 (300), and row 73 (1,000) outbids rows 72 and 74..139 (670).
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__two_folded__each_resolved)
+{
+    auto labeled = two_broods();
+    std::vector<mark> marks(labeled.cells.size());
+    accessor::resolve<link_t>(marks, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 72);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[1] == mark::excluded);
+    BC_REQUIRE(marks[71] == mark::unmarked);
+    BC_REQUIRE(marks[72] == mark::excluded);
+    BC_REQUIRE(marks[73] == mark::unmarked);
+    BC_REQUIRE(marks[139] == mark::excluded);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_two_folded__same_as_not_kept)
+{
+    auto labeled = two_broods();
+    std::vector<mark> expected(labeled.cells.size());
+    std::vector<mark> made(labeled.cells.size());
+    std::vector<mark> marks(labeled.cells.size());
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(made, kept, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(made == expected);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE_EQUAL(kept.components.size(), 2u);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), 72u);
+    BC_REQUIRE_EQUAL(kept.components.at(72).rows.size(), 68u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_no_outcomes__as_conceded_and_none_kept)
+{
+    auto labeled = label_of<link_t, brood_state>();
+    std::array<mark, brood_rows> expected{};
+    std::array<mark, brood_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 0, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 0, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(kept.components.empty());
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 2);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_rivals_over_members__as_conceded_and_none_kept)
+{
+    auto labeled = label_of<link_t, crowd_state>();
+    std::array<mark, crowd_rows> expected{};
+    std::array<mark, crowd_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(kept.components.empty());
+    BC_REQUIRE(marks[69] == mark::unmarked);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_entries_over_members__as_conceded_and_none_kept)
+{
+    auto labeled = joints_of(12, 41);
+    std::vector<mark> expected(labeled.cells.size());
+    std::vector<mark> marks(labeled.cells.size());
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(kept.components.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_folded_limited_rows_changed__outcomes_remade)
+{
+    auto labeled = label_of<link_t, joint_state>();
+    std::array<mark, joint_rows> expected{};
+    std::array<mark, joint_rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 2, 0, 20);
+    labeled.cells[69] = accessor::to_column(absent);
+    accessor::resolve<link_t>(expected, labeled.columns(), 2, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 2, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(kept.components.at(0).limited);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), 69u);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[69] == mark::excluded);
+}
+
+// Row 1 has 10 sigops, so is charged 200 at 20 for each.
+BC_AUTO_TEST_CASE(pool_algorithm__to_values__component__fee_and_chargeable_size_of_each_member)
+{
+    auto labeled = label<link_t>();
+    labeled.totals[1] = accessor::to_column(totals_t{ 300, 100, 10 });
+    const graph_t graph{ labeled.columns() };
+    const auto out = accessor::to_values(component(labeled), graph, 20);
+    BC_REQUIRE_EQUAL(out.fees[0], 100u);
+    BC_REQUIRE_EQUAL(out.fees[1], 300u);
+    BC_REQUIRE_EQUAL(out.fees[4], 400u);
+    BC_REQUIRE_EQUAL(out.fees[5], 0u);
+    BC_REQUIRE_EQUAL(out.sizes[0], 100u);
+    BC_REQUIRE_EQUAL(out.sizes[1], 200u);
+    BC_REQUIRE_EQUAL(out.sizes[5], 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__weigh__outcome__sum_of_its_members)
+{
+    const accessor::weights_t weights{ { 1, 2, 4, 8 } };
+    BC_REQUIRE_EQUAL(accessor::weigh(0b1010, weights), 10u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__weigh__no_members__zero)
+{
+    const accessor::weights_t weights{ { 1, 2, 4, 8 } };
+    BC_REQUIRE_EQUAL(accessor::weigh(0, weights), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__drop__outcome__rows_of_entries_not_in_it)
+{
+    std::vector<link_t> out{ 42 };
+    accessor::drop(out, { 5, 6, 7, 8 }, { 0, 1, 0, 2 }, 0b101);
+    BC_REQUIRE(out == (std::vector<link_t>{ 6 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__drop__no_entries_in_outcome__all_rows)
+{
+    std::vector<link_t> out{ 42 };
+    accessor::drop(out, { 5, 6 }, { 0, 1 }, 0);
+    BC_REQUIRE(out == (std::vector<link_t>{ 5, 6 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept__same_as_not_kept)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> expected{};
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE_EQUAL(kept.components.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), 5u);
+    BC_REQUIRE_EQUAL(kept.components.at(0).outcomes.size(), 2u);
+    BC_REQUIRE(!kept.components.at(0).limited);
+}
+
+// Rows 1 and 3 (500 of 200) outbid rows 0, 2, 4 (650 of 300) at 7,000.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_other_rate__chosen_at_rate)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 7'000, 20);
+    BC_REQUIRE(marks[0] == mark::excluded);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::excluded);
+    BC_REQUIRE(marks[3] == mark::unmarked);
     BC_REQUIRE(marks[4] == mark::excluded);
+}
+
+// Fee kept for rows 1 and 3 is raised, so they are chosen if it is read.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_rows_unchanged__outcomes_not_remade)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    kept.components.at(0).outcomes.at(1).fee = 1'000;
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(marks[0] == mark::excluded);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::excluded);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+    BC_REQUIRE(marks[4] == mark::excluded);
+}
+
+// Fee kept for rows 0, 2, 4 is raised, and without row 4 rows 1 and 3 (500) outbid rows 0 and 2 (250).
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_rows_changed__outcomes_remade)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    kept.components.at(0).outcomes.at(0).fee = 10'000;
+    labeled.cells[4] = accessor::to_column(absent);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE_EQUAL(kept.components.at(0).rows.size(), 4u);
+    BC_REQUIRE(marks[0] == mark::excluded);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::excluded);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+    BC_REQUIRE(marks[4] == mark::excluded);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_component_gone__not_kept)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    labeled.cells.fill(accessor::to_column(unlabeled));
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(kept.components.empty());
+    BC_REQUIRE_EQUAL(std::count(marks.begin(), marks.end(), mark::unmarked), 5);
+}
+
+// Greedy leaf rows 0, 2, 4 (650) outbid first two outcomes (500), made and then kept.
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_outcome_limit__greedy_leaf_best)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> expected{};
+    std::array<mark, rows> made{};
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 2, 0, 20);
+    accessor::resolve<link_t>(made, kept, labeled.columns(), 2, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 2, 0, 20);
+    BC_REQUIRE(kept.components.at(0).limited);
+    BC_REQUIRE(made == expected);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(marks[0] == mark::unmarked);
+    BC_REQUIRE(marks[1] == mark::excluded);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_limit_changed__outcomes_remade)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 1'024, 0, 20);
+    BC_REQUIRE(!kept.components.at(0).limited);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 2, 0, 20);
+    BC_REQUIRE(kept.components.at(0).limited);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__kept_no_outcomes__rows_kept_in_order)
+{
+    auto labeled = label<link_t>();
+    std::array<mark, rows> expected{};
+    std::array<mark, rows> marks{};
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, labeled.columns(), 0, 0, 20);
+    accessor::resolve<link_t>(marks, kept, labeled.columns(), 0, 0, 20);
+    BC_REQUIRE(marks == expected);
+    BC_REQUIRE(kept.components.empty());
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__resolve__boundary_row__excluded)
@@ -2430,7 +3381,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain__whole_chunk)
     line_state line{};
     std::array<mark, 3> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 2, 20);
+    accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2440,24 +3391,12 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain__whole_chunk)
     BC_REQUIRE(marks[2] == mark::taken);
 }
 
-BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_deeper_than_depth__whole_closure)
-{
-    line_state line{};
-    std::array<mark, 3> marks{};
-    std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 0, 20);
-    BC_REQUIRE_EQUAL(out.size(), 3u);
-    BC_REQUIRE_EQUAL(out[0], 0u);
-    BC_REQUIRE_EQUAL(out[1], 1u);
-    BC_REQUIRE_EQUAL(out[2], 2u);
-}
-
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_size__leading_rows)
 {
     line_state line{};
     std::array<mark, 3> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), { 0, 250, 100 }, 2, 20);
+    accessor::pack(out, marks, line.columns(), { 0, 250, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2469,7 +3408,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chain_over_sigops__leading_rows)
     line_state line{};
     std::array<mark, 3> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), { 0, 1'000, 2 }, 2, 20);
+    accessor::pack(out, marks, line.columns(), { 0, 1'000, 2 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2480,7 +3419,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__excluded_parent__descendant_not_taken)
     line_state line{};
     std::array<mark, 3> marks{ { mark::unmarked, mark::excluded, mark::unmarked } };
     std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 2, 20);
+    accessor::pack(out, marks, line.columns(), { 0, 1'000, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 1u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE(marks[2] == mark::unmarked);
@@ -2493,7 +3432,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__shared_parent__closure_outrates_row)
     fork_state fork{};
     std::array<mark, 4> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, fork.columns(), { 0, 300, 100 }, 25, 20);
+    accessor::pack(out, marks, fork.columns(), { 0, 300, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2507,7 +3446,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_over_space__closure_that_fits)
     tail_state tail{};
     std::array<mark, 5> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, tail.columns(), { 0, 230, 100 }, 25, 20);
+    accessor::pack(out, marks, tail.columns(), { 0, 230, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2522,7 +3461,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_remainder__outrates_next_cluster
     deferred_state deferred{};
     std::array<mark, 3> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, deferred.columns(), { 0, 200, 100 }, 25, 20);
+    accessor::pack(out, marks, deferred.columns(), { 0, 200, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2536,7 +3475,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_over_row__row_taken)
     apart.totals[0] = accessor::to_column(totals_t{ 300, 100, 0 });
     std::array<mark, 4> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, apart.columns(), { 0, 100, 100 }, 25, 20);
+    accessor::pack(out, marks, apart.columns(), { 0, 100, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 1u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE(marks[1] == mark::unmarked);
@@ -2550,7 +3489,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_bound_whole_budget__all_taken)
     apart.totals[0] = accessor::to_column(totals_t{ 300, 100, 0 });
     std::array<mark, 4> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, apart.columns(), { 0, 400, 100 }, 25, 20);
+    accessor::pack(out, marks, apart.columns(), { 0, 400, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 4u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 1u);
@@ -2564,7 +3503,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__cluster_rows_over_space_left__lower_row_
     gap_state gap{};
     std::array<mark, 5> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 25, 20);
+    accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 4u);
@@ -2581,7 +3520,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_
     gap.totals[3] = accessor::to_column(totals_t{ 600, 100, 0 });
     std::array<mark, 5> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, gap.columns(), { 0, 320, 100 }, 25, 20);
+    accessor::pack(out, marks, gap.columns(), { 0, 320, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 0u);
     BC_REQUIRE_EQUAL(out[1], 4u);
@@ -2596,7 +3535,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
     partial_state partial{};
     std::array<mark, 6> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
     std::vector<link_t> out{};
-    accessor::pack(out, marks, partial.columns(), { 0, 300, 100 }, 25, 20);
+    accessor::pack(out, marks, partial.columns(), { 0, 300, 100 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 3u);
     BC_REQUIRE_EQUAL(out[0], 1u);
     BC_REQUIRE_EQUAL(out[1], 2u);
@@ -2612,7 +3551,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__sigop_charged_child__chunk_rated_by_rows
     charged_state charged{};
     std::array<mark, 5> marks{ { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked } };
     std::vector<link_t> out{};
-    accessor::pack(out, marks, charged.columns(), { 0, 2'000, 1'000 }, 25, 20);
+    accessor::pack(out, marks, charged.columns(), { 0, 2'000, 1'000 }, 20);
     BC_REQUIRE_EQUAL(out.size(), 2u);
     BC_REQUIRE_EQUAL(out[0], 1u);
     BC_REQUIRE_EQUAL(out[1], 4u);
@@ -2625,7 +3564,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__sigop_charged_child__takes_sized_by_r
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks = { mark::excluded, mark::unmarked, mark::unmarked, mark::unmarked, mark::unmarked };
-    accessor::project(rows, out, charged.columns(), { 0, 3'000, 1'000 }, 25, 20);
+    accessor::project(rows, out, charged.columns(), { 0, 3'000, 1'000 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 3u);
     BC_REQUIRE_EQUAL(out.blocks.size(), 1u);
     BC_REQUIRE_EQUAL(out.blocks[0].size(), 3u);
@@ -2643,7 +3582,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__shared_parent__closure_then_row)
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(4);
-    accessor::project(rows, out, fork.columns(), { 0, 1'000, 100 }, 25, 20);
+    accessor::project(rows, out, fork.columns(), { 0, 1'000, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 4u);
     BC_REQUIRE_EQUAL(out.blocks.size(), 1u);
     BC_REQUIRE_EQUAL(out.blocks[0].size(), 2u);
@@ -2653,12 +3592,50 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__shared_parent__closure_then_row)
     BC_REQUIRE_EQUAL(out.blocks[0][1].weight, 100u);
 }
 
+BC_AUTO_TEST_CASE(pool_algorithm__project__line_over_members__one_take_at_rate_of_line)
+{
+    deep_state deep{};
+    projection_t out{};
+    std::vector<link_t> rows{};
+    out.marks.resize(deep_rows);
+    accessor::project(rows, out, deep.columns(), { 0, 7'100, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 71u);
+    BC_REQUIRE_EQUAL(out.blocks[0].size(), 2u);
+    BC_REQUIRE_EQUAL(out.blocks[0][0].rate, 4'000u);
+    BC_REQUIRE_EQUAL(out.blocks[0][0].weight, 7'000u);
+    BC_REQUIRE_EQUAL(out.blocks[0][1].rate, 3'600u);
+    BC_REQUIRE_EQUAL(out.blocks[0][1].weight, 100u);
+}
+
+// Line (7,000) is over the space, so row 70 and then the 68 rows that fit.
+BC_AUTO_TEST_CASE(pool_algorithm__project__line_over_members_over_size__leading_rows_then_rest)
+{
+    deep_state deep{};
+    projection_t out{};
+    std::vector<link_t> rows{};
+    out.marks.resize(deep_rows);
+    accessor::project(rows, out, deep.columns(), { 0, 6'950, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 69u);
+    BC_REQUIRE_EQUAL(rows[67], 67u);
+    BC_REQUIRE_EQUAL(rows[68], 70u);
+    BC_REQUIRE_EQUAL(out.blocks[0].front().rate, 3'600u);
+    BC_REQUIRE_EQUAL(out.blocks[0].back().rate, 0u);
+    accessor::project(rows, out, deep.columns(), { 0, 6'950, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 2u);
+    BC_REQUIRE_EQUAL(rows[0], 68u);
+    BC_REQUIRE_EQUAL(rows[1], 69u);
+    BC_REQUIRE_EQUAL(out.blocks[1].size(), 1u);
+    BC_REQUIRE_EQUAL(out.blocks[1][0].rate, 140'000u);
+    BC_REQUIRE_EQUAL(out.blocks[1][0].weight, 200u);
+    BC_REQUIRE(out.exhausted);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__pack__empty_budget__empty)
 {
     line_state line{};
     std::array<mark, 3> marks{};
     std::vector<link_t> out{};
-    accessor::pack(out, marks, line.columns(), {}, 2, 20);
+    accessor::pack(out, marks, line.columns(), {}, 20);
     BC_REQUIRE(out.empty());
 }
 
@@ -2669,11 +3646,9 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__first_block__full_not_exhausted)
 {
     const auto out = projection_of(1);
     BC_REQUIRE_EQUAL(out.blocks.size(), 1u);
-    BC_REQUIRE_EQUAL(out.blocks[0].size(), 2u);
+    BC_REQUIRE_EQUAL(out.blocks[0].size(), 1u);
     BC_REQUIRE_EQUAL(out.blocks[0][0].rate, 400u);
-    BC_REQUIRE_EQUAL(out.blocks[0][0].weight, 100u);
-    BC_REQUIRE_EQUAL(out.blocks[0][1].rate, 400u);
-    BC_REQUIRE_EQUAL(out.blocks[0][1].weight, 100u);
+    BC_REQUIRE_EQUAL(out.blocks[0][0].weight, 200u);
     BC_REQUIRE(!out.exhausted);
 }
 
@@ -2700,8 +3675,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__second_block__rows_of_block)
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(3);
-    accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 2, 20);
-    accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 2, 20);
+    accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 20);
+    accessor::project(rows, out, line.columns(), { 0, 200, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 2u);
 }
@@ -2713,16 +3688,16 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__blocks_of_one_row__cluster_row_by_row
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(4);
-    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 25, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 0u);
-    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 25, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 1u);
-    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 25, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 2u);
-    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 25, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 3u);
     BC_REQUIRE_EQUAL(out.blocks.size(), 4u);
@@ -2740,11 +3715,11 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__cluster_rows_over_space_left__offered
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(5);
-    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 25, 20);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 2u);
     BC_REQUIRE_EQUAL(rows[0], 0u);
     BC_REQUIRE_EQUAL(rows[1], 4u);
-    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 25, 20);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 1u);
     BC_REQUIRE(!out.exhausted);
@@ -2757,8 +3732,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__budget_raised_between_blocks__whole_c
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(4);
-    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 25, 20);
-    accessor::project(rows, out, apart.columns(), { 0, 1'000, 100 }, 25, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 100, 100 }, 20);
+    accessor::project(rows, out, apart.columns(), { 0, 1'000, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 3u);
     BC_REQUIRE_EQUAL(out.blocks.size(), 2u);
     BC_REQUIRE_EQUAL(out.blocks[1].size(), 1u);
@@ -2772,7 +3747,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__unfit_row__exhausted)
     projection_t out{};
     std::vector<link_t> rows{};
     out.marks.resize(3);
-    accessor::project(rows, out, line.columns(), { 0, 50, 100 }, 2, 20);
+    accessor::project(rows, out, line.columns(), { 0, 50, 100 }, 20);
     BC_REQUIRE(rows.empty());
     BC_REQUIRE(out.blocks.empty());
     BC_REQUIRE(out.exhausted);
@@ -3074,6 +4049,151 @@ struct random_state
     std::vector<link_t> rivals{};
 };
 
+// Random table of random fees and weights.
+static random_state random_valued(size_t count, uint32_t seed) NOEXCEPT
+{
+    std::mt19937 generator(add1(seed));
+    random_state table{ count, seed };
+    for (auto& value: table.totals)
+        value = accessor::to_column(totals_t
+        {
+            generator() % 1'000u,
+            possible_narrow_cast<uint32_t>(add1(generator() % 400u)),
+            1
+        });
+
+    return table;
+}
+
+// Rows of no fee or weight added to the table, the count spending each of its
+// rows (those of row zero first), then labeled.
+constexpr link_t padding = 32;
+static void pad(random_state& table, link_t count) NOEXCEPT
+{
+    const auto rows = possible_narrow_cast<link_t>(table.cells.size());
+    for (link_t parent{}; parent < rows; ++parent)
+    {
+        for (link_t child{}; child < count; ++child)
+        {
+            const auto input = possible_narrow_cast<link_t>(
+                table.parents.size());
+
+            table.cells.push_back(accessor::to_column(unlabeled));
+            table.children.push_back(accessor::to_column(none));
+            table.edges.push_back(accessor::to_column(edges_t{ input, 1 }));
+            table.totals.push_back(accessor::to_column(totals_t{}));
+            table.parents.push_back(accessor::to_column(parent));
+            table.siblings.push_back(table.children[parent]);
+            table.rivals.push_back(accessor::to_column(none));
+            table.children[parent] = accessor::to_column(input);
+        }
+    }
+
+    relabel(table);
+}
+
+// Rows lost by each component of a random table of random fees and weights,
+// as chosen and as yielded, where its outcomes are within the limit.
+static bool yields_random_as_chosen(uint32_t seed, uint64_t rate) NOEXCEPT
+{
+    constexpr size_t rows = 300;
+    constexpr size_t limit = 1'024;
+    auto table = random_valued(rows, seed);
+    size_t compared{};
+    std::vector<link_t> lost{};
+    std::vector<link_t> expected{};
+    const graph_t graph{ table.columns() };
+    for (link_t row{}; row < rows; ++row)
+    {
+        mask_t chosen{};
+        component_t component{};
+        if (cell(table.cells, row) != row || !accessor::choose<link_t>(chosen,
+            component, graph, row, limit, rate, 20) ||
+            accessor::outcomes(component) > limit)
+            continue;
+
+        expected.clear();
+        for (size_t member{}; member < component.count; ++member)
+            if (!get_right(chosen, member))
+                expected.push_back(component.rows[member]);
+
+        accessor::yield<link_t>(lost, graph, row, limit, rate, 20);
+        if (lost != expected)
+            return false;
+
+        ++compared;
+    }
+
+    return is_nonzero(compared);
+}
+
+// As yields_random_as_chosen, with each component padded over
+// maximum_members after it is chosen. A row added to a row lost is lost.
+static bool yields_random_padded_as_chosen(uint32_t seed,
+    uint64_t rate) NOEXCEPT
+{
+    constexpr link_t count = 300;
+    constexpr size_t limit = 1'024;
+    auto table = random_valued(count, seed);
+    std::vector<std::pair<link_t, std::vector<link_t>>> expected{};
+    const graph_t chosen_graph{ table.columns() };
+    for (link_t row{}; row < count; ++row)
+    {
+        mask_t chosen{};
+        component_t component{};
+        if (cell(table.cells, row) != row || !accessor::choose<link_t>(chosen,
+            component, chosen_graph, row, limit, rate, 20) ||
+            accessor::outcomes(component) > limit)
+            continue;
+
+        auto& lost = expected.emplace_back(row, std::vector<link_t>{}).second;
+        for (size_t member{}; member < component.count; ++member)
+        {
+            if (get_right(chosen, member))
+                continue;
+
+            const auto loser = component.rows[member];
+            lost.push_back(loser);
+            for (link_t child{}; child < padding; ++child)
+                lost.push_back(count + loser * padding + child);
+        }
+
+        std::sort(lost.begin(), lost.end());
+    }
+
+    pad(table, padding);
+    std::vector<link_t> lost{};
+    accessor::fold_t folded{};
+    const graph_t graph{ table.columns() };
+    for (const auto& [row, losers]: expected)
+    {
+        accessor::yield<link_t>(lost, graph, row, limit, rate, 20);
+        if (!accessor::fold(folded, graph, row, 20) ||
+            folded.rows.size() <= accessor::maximum_members || lost != losers)
+            return false;
+    }
+
+    return !expected.empty();
+}
+
+// Marks of a random padded table by outcomes kept (made, then read) and not.
+static bool resolves_random_padded_kept_as_not(uint32_t seed,
+    uint64_t rate) NOEXCEPT
+{
+    constexpr size_t count = 300;
+    constexpr size_t limit = 1'024;
+    auto table = random_valued(count, seed);
+    pad(table, padding);
+    std::vector<mark> expected(table.cells.size());
+    std::vector<mark> made(table.cells.size());
+    std::vector<mark> marks(table.cells.size());
+    accessor::resolution_t kept{};
+    accessor::resolve<link_t>(expected, table.columns(), limit, rate, 20);
+    accessor::resolve<link_t>(made, kept, table.columns(), limit, rate, 20);
+    accessor::resolve<link_t>(marks, kept, table.columns(), limit, rate, 20);
+    return made == expected && marks == expected && !kept.components.empty();
+}
+
 // Random rows of the table.
 static std::vector<link_t> random_rows(std::mt19937& generator, size_t count,
     size_t rows) NOEXCEPT
@@ -3240,255 +4360,36 @@ BC_AUTO_TEST_CASE(pool_algorithm__confirm__random__same_as_columns)
     BC_REQUIRE(walks_random_as_columns(4));
 }
 
-// Coverage of rows in one pool, decided on the columns of that pool alone.
-static void covers_alone(bool& bounded, bool& covered, bool& limited,
-    random_state pool, const std::vector<link_t>& rows,
-    const std::vector<uint64_t>& marks, size_t view, uint64_t rate,
-    const totals_t& limit, size_t maximum_outcomes) NOEXCEPT
+BC_AUTO_TEST_CASE(pool_algorithm__yield__random__same_as_chosen)
 {
-    constexpr uint32_t bytes_per_sigop = 20;
-    bounded = covered = limited = false;
-    const auto count = possible_narrow_cast<link_t>(pool.cells.size());
-    const auto in = [](const std::vector<link_t>& set, link_t row) NOEXCEPT
-    {
-        return std::ranges::find(set, row) != set.end();
-    };
-
-    const graph_t table{ pool.columns() };
-    std::vector<link_t> ancestry{};
-    const auto ascend = [&](link_t row) NOEXCEPT
-    {
-        if (row != none && accessor::is_present(cell(pool.cells, row)) &&
-            !in(ancestry, row))
-            ancestry.push_back(row);
-    };
-
-    for (const auto row: rows)
-        ascend(row);
-
-    for (size_t at{}; at < ancestry.size(); ++at)
-    {
-        const auto slice = accessor::edges(table, ancestry[at]);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-            ascend(accessor::parent(table, input));
-    }
-
-    std::vector<link_t> present{};
-    std::vector<link_t> sent{};
-    for (link_t row{}; row < count; ++row)
-    {
-        const auto here = accessor::is_present(cell(pool.cells, row));
-        const auto held = get_right(marks[row], view);
-        if (here && (held || in(ancestry, row)))
-            present.push_back(row);
-
-        if (in(ancestry, row) && !held)
-            sent.push_back(row);
-    }
-
-    for (auto& value: pool.cells)
-        value = accessor::to_column(absent);
-
-    const graph_t graph{ pool.columns() };
-    accessor::initialize(graph, present);
-    auto each = true;
-    std::vector<mask_t> masks{};
-    std::vector<component_t> components{};
-    for (const auto row: sent)
-    {
-        const std::array<link_t, 1> self{ { row } };
-        const auto seen = [&](const component_t& component) NOEXCEPT
-        {
-            return is_nonzero(accessor::members(component, self));
-        };
-
-        if (std::ranges::any_of(components, seen))
-            continue;
-
-        totals_t sum{};
-        component_t component{};
-        limited = !accessor::collect(component, graph, row) ||
-            !accessor::relate(component, graph) ||
-            (is_nonzero(component.contests) &&
-                !accessor::ancestry(sum, graph, component, limit));
-
-        if (limited)
-            return;
-
-        accessor::leaves(masks, component, graph, maximum_outcomes, rate,
-            bytes_per_sigop);
-
-        limited = masks.empty();
-        if (limited)
-            return;
-
-        each = each && accessor::covered(accessor::evaluate(masks, component,
-            graph), accessor::chargeable(component, graph, bytes_per_sigop),
-            rate);
-
-        components.push_back(component);
-    }
-
-    uint64_t own{}, need{}, surplus{}, claims{}, bytes{};
-    const auto charge = [&](uint64_t fee, uint64_t weight, bool mine) NOEXCEPT
-    {
-        const auto value = ceilinged_multiply(fee, accessor::per_weight);
-        const auto cost = ceilinged_multiply(rate, weight);
-        if (mine)
-        {
-            own = ceilinged_add(own, value);
-            need = ceilinged_add(need, cost);
-        }
-        else if (value > cost)
-        {
-            surplus = ceilinged_add(surplus, value - cost);
-        }
-        else
-        {
-            need = ceilinged_add(need, cost - value);
-        }
-    };
-
-    std::vector<link_t> found{};
-    std::vector<link_t> resolved{};
-    bounded = accessor::package(found, graph, sent, limit.weight,
-        bytes_per_sigop);
-
-    for (size_t at{}; bounded && at < found.size(); ++at)
-    {
-        const auto row = found[at];
-        const auto sum = accessor::totals(graph, row);
-        bytes += accessor::chargeable(sum, bytes_per_sigop);
-        if (in(resolved, row))
-            continue;
-
-        if (!accessor::is_labeled(cell(pool.cells, row)))
-        {
-            charge(sum.fee, accessor::chargeable(sum, bytes_per_sigop),
-                in(sent, row));
-            continue;
-        }
-
-        component_t component{};
-        bounded = accessor::collect(component, graph, row) &&
-            accessor::relate(component, graph);
-
-        if (!bounded)
-            break;
-
-        accessor::leaves(masks, component, graph, maximum_outcomes, rate,
-            bytes_per_sigop);
-
-        auto mine = false;
-        for (size_t member{}; member < component.count; ++member)
-        {
-            mine = mine || in(sent, component.rows[member]);
-            resolved.push_back(component.rows[member]);
-        }
-
-        charge(accessor::evaluate(masks, component, graph),
-            accessor::chargeable(component, graph, bytes_per_sigop), mine);
-    }
-
-    auto visited = found;
-    for (size_t at{}; bounded && at < visited.size(); ++at)
-    {
-        accessor::each_child(graph, visited[at], [&](link_t down) NOEXCEPT
-        {
-            if (!accessor::is_present(cell(pool.cells, down)) ||
-                in(visited, down))
-                return;
-
-            visited.push_back(down);
-            const auto sum = accessor::totals(graph, down);
-            const auto weight = accessor::chargeable(sum, bytes_per_sigop);
-            claims += floored_subtract(ceilinged_multiply(rate, weight),
-                ceilinged_multiply(sum.fee, accessor::per_weight));
-
-            bytes += weight;
-        });
-
-        bounded = bytes <= limit.weight;
-    }
-
-    covered = bounded ? (own + floored_subtract(surplus, claims)) >= need :
-        each;
+    BC_REQUIRE(yields_random_as_chosen(1, 0));
+    BC_REQUIRE(yields_random_as_chosen(2, 0));
+    BC_REQUIRE(yields_random_as_chosen(3, 0));
+    BC_REQUIRE(yields_random_as_chosen(4, 0));
+    BC_REQUIRE(yields_random_as_chosen(5, 1'000));
+    BC_REQUIRE(yields_random_as_chosen(6, 1'000));
+    BC_REQUIRE(yields_random_as_chosen(7, 5'000));
+    BC_REQUIRE(yields_random_as_chosen(8, 5'000));
 }
 
-// Random table, totals, rates and marks (held with ancestors): pools decided
-// together as each decided alone.
-static bool covers_random_as_alone(uint32_t seed) NOEXCEPT
+BC_AUTO_TEST_CASE(pool_algorithm__yield__random_over_members__same_as_chosen)
 {
-    constexpr size_t rows = 60;
-    constexpr size_t pools = 8;
-    std::mt19937 generator(add1(seed));
-    random_state table{ rows, seed };
-    for (auto& sum: table.totals)
-        sum = accessor::to_column(totals_t
-        {
-            generator() % 400u,
-            possible_narrow_cast<uint32_t>(100u + generator() % 300u),
-            1u
-        });
-
-    // Parents precede children.
-    const graph_t graph{ table.columns() };
-    std::vector<uint64_t> marks(rows);
-    for (auto row = possible_narrow_cast<link_t>(rows); is_nonzero(row--);)
-    {
-        marks[row] |= generator() & generator() & unmask_right<uint64_t>(pools);
-        const auto slice = accessor::edges(graph, row);
-        for (auto input = slice.first; input < slice.first + slice.count;
-            ++input)
-            if (accessor::parent(graph, input) != none)
-                marks[accessor::parent(graph, input)] |= marks[row];
-    }
-
-    std::vector<uint64_t> rates(pools);
-    for (auto& rate: rates)
-        rate = 2'000u + generator() % 6'000u;
-
-    const auto wide = is_zero(generator() % 2u);
-    const auto weight = wide ? max_uint32 :
-        possible_narrow_cast<uint32_t>(300u + generator() % 2'000u);
-    const totals_t limit{ 0, weight, max_uint32 };
-
-    const size_t outcomes = is_zero(generator() % 4u) ? 2u : 1'024u;
-    const auto sent = random_rows(generator, 2, rows);
-    std::vector<link_t> ancestry{};
-    const auto out = cover(ancestry, graph, sent, marks, rates, limit,
-        outcomes);
-
-    for (size_t view{}; view < pools; ++view)
-    {
-        bool bounded{}, covered{}, limited{};
-        covers_alone(bounded, covered, limited, table, sent, marks, view,
-            rates[view], limit, outcomes);
-
-        if (limited != get_right(out.limited, view) ||
-            covered != get_right(out.covered, view) ||
-            (!limited && bounded != get_right(out.bounded, view)))
-            return false;
-    }
-
-    return true;
+    BC_REQUIRE(yields_random_padded_as_chosen(1, 0));
+    BC_REQUIRE(yields_random_padded_as_chosen(2, 0));
+    BC_REQUIRE(yields_random_padded_as_chosen(3, 0));
+    BC_REQUIRE(yields_random_padded_as_chosen(4, 0));
+    BC_REQUIRE(yields_random_padded_as_chosen(5, 1'000));
+    BC_REQUIRE(yields_random_padded_as_chosen(6, 1'000));
+    BC_REQUIRE(yields_random_padded_as_chosen(7, 5'000));
+    BC_REQUIRE(yields_random_padded_as_chosen(8, 5'000));
 }
 
-// Seeds decided, by all pools.
-static size_t covers_random_as_alone(uint32_t first, uint32_t count) NOEXCEPT
+BC_AUTO_TEST_CASE(pool_algorithm__resolve__random_over_members_kept__same_as_not_kept)
 {
-    size_t same{};
-    for (auto seed = first; seed < first + count; ++seed)
-        if (covers_random_as_alone(seed))
-            ++same;
-
-    return same;
-}
-
-BC_AUTO_TEST_CASE(pool_algorithm__coverage__random__pools_together_as_alone)
-{
-    BC_REQUIRE_EQUAL(covers_random_as_alone(1, 2'000), 2'000u);
+    BC_REQUIRE(resolves_random_padded_kept_as_not(1, 0));
+    BC_REQUIRE(resolves_random_padded_kept_as_not(2, 0));
+    BC_REQUIRE(resolves_random_padded_kept_as_not(3, 1'000));
+    BC_REQUIRE(resolves_random_padded_kept_as_not(4, 5'000));
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__rivals__q__a)
@@ -3536,6 +4437,1037 @@ BC_AUTO_TEST_CASE(pool_algorithm__relabel__component__lowest_row)
     BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 2u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 3), 2u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 2u);
+}
+
+// keep
+// ----------------------------------------------------------------------------
+
+// Rows taken as kept at a rate the fee of a row's weight pays, a template
+// within the weight.
+static bool keep(accessor::kept_t& kept, built_state& state,
+    const std::vector<link_t>& rows, uint32_t weight=max_uint32) NOEXCEPT
+{
+    const graph_t graph{ state.columns() };
+    return accessor::keep(kept, graph, rows, accessor::per_weight,
+        { 0, weight, max_uint32 }, 20);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__no_fee__not_kept)
+{
+    built_state state{};
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(!keep(kept, state, { 0 }));
+    BC_REQUIRE(kept.templates.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__fee_of_cost__template_of_its_own)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__child_of_no_fee__joined_to_parent_and_paid)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__children_of_no_fee_past_surplus__last_not_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(!keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates.size(), 3u);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 2u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_of_no_fee_with_child__one_template)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(200)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0, 1 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__child_of_no_fee_over_template__in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }, 150));
+    BC_REQUIRE(keep(kept, state, { 1 }, 150));
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_greater_fee__first_in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.ring(state.input(0), state.input(1));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_no_surplus_none_left__not_kept)
+{
+    built_state state{};
+    state.add(100);
+    state.add(200);
+    state.add(100);
+    state.rivals[0] = 1;
+    state.rivals[1] = 2;
+    state.rivals[2] = 0;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(!keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates.size(), 2u);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_of_surplus_left__in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.add(100);
+    state.rivals[0] = 1;
+    state.rivals[1] = 2;
+    state.rivals[2] = 0;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__rival_leaves__row_in_conflict_with_it_alone_returns)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300, 2);
+    state.add(1'000);
+    state.ring(state.input(0), state.input(1));
+    state.ring(state.input(1, 1), state.input(2));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.templates[2] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__shortfall_paid_only_without_sibling__sibling_in_none_and_paid_whole)
+{
+    built_state state{};
+    state.add(400);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(200)), 0);
+    state.totals[0].weight = 200;
+    state.totals[2].weight = 300;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }, 500));
+    BC_REQUIRE(keep(kept, state, { 1 }, 500));
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE(keep(kept, state, { 2 }, 500));
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_present_and_not_kept__arrives_with_child_and_paid)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(300)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_present_and_not_kept_not_paid__child_not_kept)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(150)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(!keep(kept, state, { 1 }));
+    BC_REQUIRE(kept.templates.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__parent_absent__child_kept_without_it)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(100)), 0);
+    state.label();
+    state.cells[0] = accessor::to_column(absent);
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__keep__shortfall_past_surplus_left_of_parent__sibling_pays_rival_in_its_place)
+{
+    built_state state{};
+    state.add(100);
+    state.add(220);
+    state.ring(state.input(0), state.input(1));
+    state.spend(state.input(state.add(120)), 1);
+    state.spend(state.input(state.add(70)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.templates[3], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).size(), 2u);
+    BC_REQUIRE_EQUAL(kept.payments.at(3).front().payer, 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(3).front().amount, 30u * accessor::per_weight);
+}
+
+// decide
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__covered__kept_as_it_was_until_committed)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(kept.templates.empty());
+    BC_REQUIRE_EQUAL(change.rows.size(), 1u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 0u);
+    accessor::commit(kept, change);
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.made, change.made);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__fee_of_cost_no_rival__row_alone_changed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(100)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 1 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 1u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 1u);
+    BC_REQUIRE(change.templates.front() > kept.templates[0]);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__rival_of_one_child__parent_and_other_child_not_changed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(300)), 0);
+    state.spend(state.input(state.add(300)), 0);
+    state.ring(state.input(2), state.input(state.add(900)));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 3 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 2u);
+    BC_REQUIRE_EQUAL(change.rows.front(), 2u);
+    BC_REQUIRE_EQUAL(change.rows.back(), 3u);
+    BC_REQUIRE_EQUAL(change.templates.front(), accessor::left_out);
+    BC_REQUIRE_EQUAL(change.payments.front().front().payer, 3u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__no_fee__lack_of_cost_in_and_out)
+{
+    built_state state{};
+    state.add(0);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(!accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.lack.in, 100u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(change.lack.out, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__fee_below_cost__lack_of_shortfall_in_and_cost_out)
+{
+    built_state state{};
+    state.add(40);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(!accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.lack.in, 60u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(change.lack.out, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__fee_over_cost__surplus_after_and_none_near)
+{
+    built_state state{};
+    state.add(140);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 1u);
+    BC_REQUIRE_EQUAL(change.payments.size(), 1u);
+    BC_REQUIRE(change.payments.front().empty());
+    BC_REQUIRE(change.adjacent.empty());
+    BC_REQUIRE_EQUAL(change.made, add1(kept.made));
+    BC_REQUIRE_EQUAL(change.after.supply, 40u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(change.after.demand, 0u);
+}
+
+// Rows of 100 weight paying 0, 40 and 0 lack 260 of their 300.
+BC_AUTO_TEST_CASE(pool_algorithm__decide__child_of_refused__refused_of_lack_carried)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(40)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{}, whole{};
+    accessor::refusals_t refusals(3);
+    const std::vector<link_t> asked{ 0, 1, 2 };
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 2 };
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 0, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 1, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 2, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(whole, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(refusals[2].first, 0u);
+    BC_REQUIRE_EQUAL(refusals[2].lack.in, 260u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(change.lack.in, 260u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(change.lack.out, 300u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(whole.lack.in, change.lack.in);
+    BC_REQUIRE_EQUAL(whole.lack.out, change.lack.out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__child_paying_for_refused_parent__decided_with_it)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(200)), 0);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{};
+    accessor::refusals_t refusals(2);
+    const std::vector<link_t> asked{ 0, 1 };
+    const graph_t graph{ state.columns() };
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 0, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(accessor::decide(change, refusals, kept, graph, asked, 1, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.rows.size(), 2u);
+    BC_REQUIRE_EQUAL(refusals[1].lack.in, 0u);
+}
+
+// The first of the chain is kept with its paying child, so the lack is not carried.
+BC_AUTO_TEST_CASE(pool_algorithm__decide__child_of_refused_first_since_kept__decided_as_alone)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(300)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    accessor::change_t change{}, whole{};
+    accessor::refusals_t refusals(4);
+    const std::vector<link_t> asked{ 0, 1, 2, 3 };
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 3 };
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 0, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 1, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(refusals[1].lack.in, 200u * accessor::per_weight);
+    BC_REQUIRE(accessor::decide(change, refusals, kept, graph, asked, 2, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    accessor::commit(kept, change);
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 3, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(whole, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(refusals[3].lack.in, 0u);
+    BC_REQUIRE_EQUAL(change.lack.in, 100u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(whole.lack.in, change.lack.in);
+    BC_REQUIRE_EQUAL(whole.lack.out, change.lack.out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__child_of_refused_with_rival_present__lack_not_carried)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(0)), 0);
+    state.ring(state.input(1), state.input(state.add(0)));
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{}, whole{};
+    accessor::refusals_t refusals(3);
+    const std::vector<link_t> asked{ 0, 1, 2 };
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 1 };
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 0, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 1, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(whole, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(refusals[0].lack.in, 100u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(refusals[1].lack.in, 0u);
+    BC_REQUIRE_EQUAL(whole.lack.in, change.lack.in);
+    BC_REQUIRE_EQUAL(whole.lack.out, change.lack.out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__refusals_not_sized__as_decide_of_row)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    const accessor::kept_t kept{};
+    accessor::change_t change{};
+    accessor::refusals_t refusals{};
+    const std::vector<link_t> asked{ 0, 1 };
+    const graph_t graph{ state.columns() };
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 0, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(!accessor::decide(change, refusals, kept, graph, asked, 1, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE(refusals.empty());
+    BC_REQUIRE_EQUAL(change.lack.in, 200u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__no_fee_under_surplus_of_parent__no_lack)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 1 };
+    BC_REQUIRE(accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.lack.in, 0u);
+    BC_REQUIRE_EQUAL(change.lack.out, 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__not_summed_no_fee__no_lack)
+{
+    built_state state{};
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    kept.summed = false;
+    accessor::change_t change{};
+    const graph_t graph{ state.columns() };
+    const std::vector<link_t> rows{ 0 };
+    BC_REQUIRE(!accessor::decide(change, kept, graph, rows, accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(change.lack.in, 0u);
+    BC_REQUIRE_EQUAL(change.lack.out, 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__decide__kept_summed_at_other_rate__sums_not_read_and_not_summed_once_committed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    const graph_t graph{ state.columns() };
+    BC_REQUIRE(accessor::keep(kept, graph, std::vector<link_t>{ 0 }, 3u * accessor::per_weight, { 0, max_uint32, max_uint32 }, 20));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].supply, 0u);
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE(!kept.summed);
+}
+
+// lacks
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__lacks__no_lack__false)
+{
+    accessor::lack_t lack{};
+    BC_REQUIRE(!accessor::lacks(lack, { 0, 100, 0 }, accessor::per_weight, 20));
+    BC_REQUIRE_EQUAL(lack.in, 0u);
+    BC_REQUIRE_EQUAL(lack.out, 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__lacks__row_under_cost__true_and_lack_greater)
+{
+    accessor::lack_t lack{ 500, 700 };
+    BC_REQUIRE(accessor::lacks(lack, { 40, 100, 0 }, accessor::per_weight, 20));
+    BC_REQUIRE_EQUAL(lack.in, 500u + 60u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(lack.out, 700u + 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__lacks__surplus_under_lack__true_and_lack_in_less)
+{
+    accessor::lack_t lack{ 50u * accessor::per_weight, 700 };
+    BC_REQUIRE(accessor::lacks(lack, { 140, 100, 0 }, accessor::per_weight, 20));
+    BC_REQUIRE_EQUAL(lack.in, 10u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(lack.out, 700u + 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__lacks__surplus_of_lack__false_and_lack_not_changed)
+{
+    accessor::lack_t lack{ 40u * accessor::per_weight, 700 };
+    BC_REQUIRE(!accessor::lacks(lack, { 140, 100, 0 }, accessor::per_weight, 20));
+    BC_REQUIRE_EQUAL(lack.in, 40u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(lack.out, 700u);
+}
+
+// commit
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__rows_of_one_template__each_next_of_other_and_row_paid_of_payer)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 0u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).front(), 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__row_in_none__next_of_itself_and_row_paid_of_payer)
+{
+    built_state state{};
+    state.add(100);
+    state.ring(state.input(0), state.input(state.add(300)));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+    BC_REQUIRE_EQUAL(kept.payees.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(1).front(), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__row_of_surplus__supply_of_its_cluster)
+{
+    built_state state{};
+    state.add(300);
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE(accessor::rooted(kept, 0) != accessor::rooted(kept, 1));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].supply, 200u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].demand, 0u);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 1)].supply, 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__child_of_no_fee__cluster_of_parent_and_shortfall_demanded)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(accessor::rooted(kept, 1), accessor::rooted(kept, 0));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].supply, 200u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].demand, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__rival_in_none__cluster_of_rival_and_cost_demanded)
+{
+    built_state state{};
+    state.add(100);
+    state.ring(state.input(0), state.input(state.add(300)));
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::left_out);
+    BC_REQUIRE_EQUAL(accessor::rooted(kept, 1), accessor::rooted(kept, 0));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].supply, 200u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].demand, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__commit__not_summed__sums_not_changed)
+{
+    built_state state{};
+    state.add(300);
+    state.label();
+    accessor::kept_t kept{};
+    kept.summed = false;
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.sums.empty());
+}
+
+// release
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__summed__not_summed)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE(!kept.summed);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_absent__leaves)
+{
+    built_state state{};
+    state.add(100);
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[0] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__payer_confirmed__row_paid_leaves_with_child)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(100)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_paid_absent__payer_stays)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[1] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+    BC_REQUIRE(kept.payees.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__row_of_template_absent__next_of_other_itself)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    state.cells[1] = accessor::to_column(absent);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.nexts[0], 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__parent_confirmed__row_paid_by_sibling_leaves)
+{
+    built_state state{};
+    state.add(100);
+    state.spend(state.input(state.add(300)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.payments.at(2).front().payer, 1u);
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+    BC_REQUIRE(kept.payees.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__release__parent_of_template_confirmed__children_in_templates_of_their_own)
+{
+    built_state state{};
+    state.add(150);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(150)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.totals[3].weight = 150;
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(kept.templates[3], accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[1], kept.templates[0]);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[0]);
+    const auto made = kept.made;
+    state.cells[0] = accessor::to_column(boundary);
+    accessor::release(kept, graph_t{ state.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[3], accessor::unpooled);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], add1(made));
+    BC_REQUIRE_EQUAL(kept.made, add1(made));
+    BC_REQUIRE_EQUAL(kept.nexts[1], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[2], 2u);
+}
+
+// renew
+// ----------------------------------------------------------------------------
+
+// Kept renewed at the rate and limit of keep.
+static size_t renew(accessor::kept_t& kept, built_state& state) NOEXCEPT
+{
+    const graph_t graph{ state.columns() };
+    return accessor::renew(kept, graph, accessor::per_weight,
+        { 0, max_uint32, max_uint32 }, 20);
+}
+
+static size_t renew(accessor::kept_t& kept, built_state& state,
+    const std::vector<link_t>& held) NOEXCEPT
+{
+    const graph_t graph{ state.columns() };
+    return accessor::renew(kept, graph, accessor::per_weight,
+        { 0, max_uint32, max_uint32 }, 20, [&](link_t row) NOEXCEPT
+        {
+            return std::find(held.begin(), held.end(), row) != held.end();
+        });
+}
+
+// Each row not kept asked of what is kept, in turn, by keep.
+static accessor::kept_t asked_in_turn(built_state& state) NOEXCEPT
+{
+    accessor::kept_t kept{};
+    const auto count = possible_narrow_cast<link_t>(state.cells.size());
+    for (link_t row{}; row < count; ++row)
+        if (row >= kept.templates.size() ||
+            kept.templates[row] == accessor::unpooled)
+            keep(kept, state, { row });
+
+    return kept;
+}
+
+// A chain refused, a chain its last pays, and a fork one child of which pays its first.
+BC_AUTO_TEST_CASE(pool_algorithm__renew__chains_refused_and_paid__kept_as_rows_asked_in_turn)
+{
+    built_state state{};
+    state.add(0);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 1);
+    state.add(0);
+    state.spend(state.input(state.add(0)), 3);
+    state.spend(state.input(state.add(400)), 4);
+    state.add(0);
+    state.spend(state.input(state.add(0)), 6);
+    state.spend(state.input(state.add(250)), 6);
+    state.spend(state.input(state.add(0)), 7);
+    state.spend(state.input(state.add(100)), 9);
+    state.label();
+    accessor::kept_t kept{};
+    const auto expected = asked_in_turn(state);
+    BC_REQUIRE_EQUAL(renew(kept, state), 6u);
+    BC_REQUIRE(kept.templates == expected.templates);
+    BC_REQUIRE(kept.payees == expected.payees);
+    BC_REQUIRE(kept.templates[5] > accessor::left_out);
+    BC_REQUIRE(kept.templates[8] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 9u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__one_row_held__other_row_not_asked)
+{
+    built_state state{};
+    state.add(300);
+    state.add(300);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE_EQUAL(renew(kept, state, { 1 }), 0u);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__held_row_of_no_fee__counted_not_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE_EQUAL(renew(kept, state, { 1 }), 1u);
+    BC_REQUIRE(kept.templates.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__child_held_parent_not__parent_kept_with_child)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(300)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE_EQUAL(renew(kept, state, { 1 }), 0u);
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__none_held_row_kept_confirmed__leaves_and_none_asked)
+{
+    built_state state{};
+    state.add(300);
+    state.add(300);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state, {}), 0u);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.summed);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__none_kept__each_row_asked_in_order)
+{
+    built_state state{};
+    state.add(100);
+    state.add(0);
+    state.spend(state.input(state.add(300)), 1);
+    state.add(0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE_EQUAL(renew(kept, state), 1u);
+    BC_REQUIRE(kept.templates[0] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 3u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__payer_confirmed_none_pays__row_not_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state), 1u);
+    BC_REQUIRE_EQUAL(kept.templates[1], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__payer_confirmed_child_pays__row_kept_with_child)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(300)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state), 0u);
+    BC_REQUIRE(kept.templates[1] > accessor::left_out);
+    BC_REQUIRE_EQUAL(kept.templates[2], kept.templates[1]);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 2u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().amount, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__payer_confirmed_child_pays__sums_of_rows_kept)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(300)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 1)].supply, 400u * accessor::per_weight);
+    state.cells[0] = accessor::to_column(boundary);
+    BC_REQUIRE_EQUAL(renew(kept, state), 0u);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE_EQUAL(accessor::rooted(kept, 2), accessor::rooted(kept, 1));
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 1)].supply, 200u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 1)].demand, 100u * accessor::per_weight);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renew__not_summed__same_rows_kept_and_summed)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    kept.summed = false;
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    BC_REQUIRE(!keep(kept, state, { 3 }));
+    BC_REQUIRE_EQUAL(renew(kept, state), 1u);
+    BC_REQUIRE(kept.summed);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].supply, 200u * accessor::per_weight);
+    BC_REQUIRE_EQUAL(kept.sums[accessor::rooted(kept, 0)].demand, 200u * accessor::per_weight);
+    BC_REQUIRE(!keep(kept, state, { 3 }));
+}
+
+// renumber
+// ----------------------------------------------------------------------------
+
+BC_AUTO_TEST_CASE(pool_algorithm__renumber__summed__not_summed)
+{
+    built_state state{};
+    state.add(100);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    const std::vector<link_t> retained{ 0 };
+    accessor::renumber(kept, retained);
+    BC_REQUIRE(!kept.summed);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renumber__rows_retained__kept_of_each_at_its_position)
+{
+    built_state state{};
+    state.add(100);
+    state.add(300);
+    state.spend(state.input(state.add(0)), 1);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    BC_REQUIRE(keep(kept, state, { 2 }));
+    const auto first = kept.templates[1];
+    const std::vector<link_t> retained{ 1, 2 };
+    accessor::renumber(kept, retained);
+    BC_REQUIRE_EQUAL(kept.templates.size(), 2u);
+    BC_REQUIRE_EQUAL(kept.templates[0], first);
+    BC_REQUIRE_EQUAL(kept.templates[1], first);
+    BC_REQUIRE_EQUAL(kept.payments.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payments.at(1).front().payer, 0u);
+    BC_REQUIRE_EQUAL(kept.nexts[0], 1u);
+    BC_REQUIRE_EQUAL(kept.nexts[1], 0u);
+    BC_REQUIRE_EQUAL(kept.payees.size(), 1u);
+    BC_REQUIRE_EQUAL(kept.payees.at(0).front(), 1u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__renumber__payer_not_retained__row_paid_leaves_at_release)
+{
+    built_state state{};
+    state.add(300);
+    state.spend(state.input(state.add(0)), 0);
+    state.label();
+    accessor::kept_t kept{};
+    BC_REQUIRE(keep(kept, state, { 0 }));
+    BC_REQUIRE(keep(kept, state, { 1 }));
+    const std::vector<link_t> retained{ 1 };
+    accessor::renumber(kept, retained);
+    BC_REQUIRE_EQUAL(kept.payments.at(0).front().payer, none);
+    built_state after{};
+    after.add(0);
+    after.label();
+    accessor::release(kept, graph_t{ after.columns() });
+    BC_REQUIRE_EQUAL(kept.templates[0], accessor::unpooled);
+    BC_REQUIRE(kept.payments.empty());
 }
 
 BC_AUTO_TEST_SUITE_END()

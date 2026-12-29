@@ -75,22 +75,23 @@ template <typename Owner, typename Raise>
 constexpr bool algorithm::contest(const graph_t& graph, link_t row,
     link_t input, const Owner& owning, const Raise& raise) NOEXCEPT
 {
-    const auto own = cell(graph, row);
-    if (is_boundary(own) || (is_absent(own) && is_nonzero(bit_and(own,
-        rivaled))))
+    if (!is_boundary(cell(graph, row)))
         return false;
 
-    auto confirmed = false;
+    auto changed = false;
     each_rival(graph, input, [&](link_t other) NOEXCEPT
     {
-        if (is_boundary(cell(graph, owning(other))))
-            confirmed = true;
+        const auto to = owning(other);
+        const auto own = cell(graph, to);
+        if (is_boundary(own) || (is_absent(own) && is_nonzero(bit_and(own,
+            rivaled))))
+            return;
+
+        raise(to, raised(own, rivaled));
+        changed = true;
     });
 
-    if (confirmed)
-        raise(row, raised(own, rivaled));
-
-    return confirmed;
+    return changed;
 }
 
 template <typename Raise>

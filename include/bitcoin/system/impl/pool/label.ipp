@@ -88,11 +88,9 @@ constexpr void algorithm::seed(const graph_t& graph, link_t row, link_t input,
     if (cell(graph, row) != unlabeled)
         return;
 
-    auto contended = false;
-    each_rival(graph, input, [&](link_t other) NOEXCEPT
+    const auto contended = any_rival(graph, input, [&](link_t other) NOEXCEPT
     {
-        if (is_present(cell(graph, owning(other))))
-            contended = true;
+        return is_present(cell(graph, owning(other)));
     });
 
     if (contended)
@@ -138,20 +136,46 @@ constexpr void algorithm::seed(const graph_t& graph, link_t input) NOEXCEPT
     seed(graph, owning(input), input, owning);
 }
 
+constexpr algorithm::link_t algorithm::beside(const graph_t& graph,
+    link_t input) NOEXCEPT
+{
+    for (auto at = rival(graph, input); at != none && at != input;
+        at = rival(graph, at))
+        if (is_present(cell(graph, owner(graph, at))))
+            return at;
+
+    return none;
+}
+
 constexpr bool algorithm::exchange(const graph_t& graph, link_t row,
     link_t input) NOEXCEPT
 {
-    const auto owning = [&](link_t at) NOEXCEPT
-    {
-        return owner(graph, at);
-    };
+    const auto own = cell(graph, row);
+    if (!is_present(own))
+        return false;
 
-    const auto lower = [&](link_t to, link_t label) NOEXCEPT
-    {
-        set_cell(graph, to, label);
-    };
+    const auto up = parent(graph, input);
+    const auto next = beside(graph, input);
+    const auto side = (next == none) ? none : owner(graph, next);
+    const auto above = (up == none) ? unlabeled : cell(graph, up);
+    const auto along = (side == none) ? unlabeled : cell(graph, side);
+    const auto low = std::min(std::min(own, above), along);
 
-    return exchange(graph, row, input, owning, lower);
+    // An unlabeled parent is not relevant, so takes no label from a child.
+    const auto pull = low < own;
+    const auto push = is_labeled(above) && low < above;
+    const auto pass = side != none && low < along;
+
+    if (pull)
+        set_cell(graph, row, low);
+
+    if (push)
+        set_cell(graph, up, low);
+
+    if (pass)
+        set_cell(graph, side, low);
+
+    return pull || push || pass;
 }
 
 // Lanes.
