@@ -550,6 +550,22 @@ BC_AUTO_TEST_CASE(witness__extract_merkle_root__empty__invalid_witness)
     BC_REQUIRE_EQUAL(instance.extract_merkle_root(leaf, out, stack, prevout), error::invalid_witness);
 }
 
+// Only 32 byte version two programs are p2mr, others are unencumbered [bip360].
+BC_AUTO_TEST_CASE(witness__extract_merkle_root__program_above_32_bytes__success_unencumbered)
+{
+    hash_cptr leaf{};
+    script::cptr out{};
+    chunk_cptrs_ptr stack{};
+    const auto prevout = merkle_root_prevout(data_chunk(add1(hash_size), 0x42_u8));
+    const chain::witness instance{};
+
+    BC_REQUIRE_EQUAL(instance.extract_merkle_root(leaf, out, stack, prevout), error::script_success);
+    BC_REQUIRE(!leaf);
+    BC_REQUIRE(out);
+    BC_REQUIRE(out->is_prevalid());
+    BC_REQUIRE(stack->empty());
+}
+
 BC_AUTO_TEST_CASE(witness__extract_merkle_root__annex__dropped)
 {
     hash_cptr leaf{};
