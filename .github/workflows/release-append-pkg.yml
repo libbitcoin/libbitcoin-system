@@ -72,7 +72,6 @@ on:
           Base reverse-DNS identifier (arch/slug or full stem are appended).
         type: string
         default: 'org.libbitcoin.system.macos'
-        default: ''
         required: false
 
       install-dir:
@@ -114,12 +113,12 @@ jobs:
         run: |
           echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
 
-      - Download MacOS release assets
+      - name: Download MacOS release assets
         shell: bash
         env:
           BINARY_NAME: 'selector'
           PATTERN: '*-macos-*'
-          TAG: ${{ intputs.tag }}
+          TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
