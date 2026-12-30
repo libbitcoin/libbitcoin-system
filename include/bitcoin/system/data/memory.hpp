@@ -216,7 +216,12 @@ INLINE Extended opaque(Extended value) NOEXCEPT
         const auto* const volatile hidden = &value;
         return *hidden;
     }
-#elif !defined(HAVE_PTX)
+    else
+    {
+        return value;
+    }
+#else
+#if !defined(HAVE_PTX)
     if constexpr (have<Extended>)
     {
     #if defined(HAVE_NEON)
@@ -227,6 +232,7 @@ INLINE Extended opaque(Extended value) NOEXCEPT
     }
 #endif
     return value;
+#endif
 }
 
 BC_POP_WARNING()
