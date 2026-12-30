@@ -94,15 +94,16 @@ on:
         default: macos-latest
         required: false
 
-permissions:
-  contents: read
-
 jobs:
   stage:
     runs-on: ubuntu-latest
 
     outputs:
       version: ${{ steps.version.outputs.version }}
+
+    # required to read draft releases
+    permissions:
+      contents: write
 
     steps:
       - name: Compute version from tag
@@ -170,6 +171,9 @@ jobs:
 
     uses: ./.github/workflows/macos-pkgbuild.yml
 
+    permissions:
+      contents: read
+
     with:
       # input
       artifact-name: ${{ inputs.intermediate-artifact-name }}-staging-tree
@@ -191,6 +195,9 @@ jobs:
 
     uses: ./.github/workflows/sign_artifacts-apple.yml
 
+    permissions:
+      contents: read
+
     secrets: inherit
 
     with:
@@ -211,6 +218,9 @@ jobs:
     needs: [ sign ]
 
     uses: ./.github/workflows/macos-staple.yml
+
+    permissions:
+      contents: read
 
     with:
       artifact-name: ${{ inputs.intermediate-artifact-name }}-signed
