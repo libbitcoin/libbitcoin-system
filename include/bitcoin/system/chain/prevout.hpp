@@ -41,8 +41,8 @@ public:
     uint32_t spender_height{ max_uint32 };
 
     /// node: database identifier for parent tx.
-    /// Link::terminal must align with link defaults of max_uint32.
-    uint32_t parent_tx{ max_uint32 };
+    /// Link::terminal must align with link defaults of max_int32.
+    uint32_t parent_tx{ max_int32 };
 
     /// node: database identifier for input/point.
     /// Link::terminal must align with link defaults of max_uint32.

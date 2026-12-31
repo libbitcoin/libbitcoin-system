@@ -363,7 +363,7 @@ BC_AUTO_TEST_CASE(input__metadata__default__fails_closed)
     BC_REQUIRE_EQUAL(instance.metadata.median_time_past, max_uint32);
     BC_REQUIRE_EQUAL(instance.metadata.prevout_height, max_uint32);
     BC_REQUIRE_EQUAL(instance.metadata.spender_height, max_uint32);
-    BC_REQUIRE_EQUAL(instance.metadata.parent_tx, max_uint32);
+    BC_REQUIRE_EQUAL(instance.metadata.parent_tx, max_int32);
     BC_REQUIRE_EQUAL(instance.metadata.point_link, max_uint32);
 }
 
