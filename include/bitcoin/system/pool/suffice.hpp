@@ -27,9 +27,10 @@ namespace libbitcoin {
 namespace system {
 namespace pool {
 
-/// Each unconfirmed row absent or not for its context, out the count absent.
-BC_API report_t suffice(size_t& out, const algorithm::columns_t& columns,
-    const algorithm::context_t& context, uint32_t required) NOEXCEPT;
+/// Each unconfirmed row absent or not for its context.
+BC_API report_t suffice(algorithm::sufficiency_t& out,
+    const algorithm::columns_t& columns, const algorithm::context_t& context,
+    uint32_t required) NOEXCEPT;
 
 } // namespace pool
 } // namespace system

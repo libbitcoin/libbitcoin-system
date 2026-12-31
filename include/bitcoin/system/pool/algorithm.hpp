@@ -69,6 +69,13 @@ public:
         uint32_t median{};
     };
 
+    /// Rows absent for a context, and rows of changed cell.
+    struct sufficiency_t
+    {
+        size_t absent{};
+        size_t changed{};
+    };
+
     /// Amount paid to a row by payer.
     struct payment_t
     {
@@ -718,9 +725,9 @@ public:
     template <typename Word = xint512_t>
     static constexpr bool descend(const columns_t& columns) NOEXCEPT;
 
-    /// Each unconfirmed cell absent or not for its context, the count absent.
+    /// Each unconfirmed cell absent or not for its context.
     template <typename Word = xint512_t>
-    static constexpr size_t suffice(const columns_t& columns,
+    static constexpr sufficiency_t suffice(const columns_t& columns,
         const context_t& context, uint32_t required) NOEXCEPT;
 
     /// Rows with the label, false if more than maximum_members.
@@ -1252,9 +1259,10 @@ protected:
     static constexpr bool inherit(const graph_t& graph, link_t row,
         link_t input) NOEXCEPT;
 
-    /// The row's cell absent or not for its context, true if absent for it.
-    static constexpr bool suffice(const columns_t& columns, link_t row,
-        const context_t& context, uint32_t required) NOEXCEPT;
+    /// The row's cell absent or not for its context, counted.
+    static constexpr void suffice(sufficiency_t& out,
+        const columns_t& columns, link_t row, const context_t& context,
+        uint32_t required) NOEXCEPT;
 
     /// Lanes of the stored words in native order (and the reverse).
     template <typename Word>
@@ -1284,8 +1292,9 @@ protected:
     static constexpr bool descend_(size_t index, link_t& row,
         const graph_t& graph) NOEXCEPT;
     template <typename Word>
-    static constexpr size_t suffice_(size_t index, const columns_t& columns,
-        const context_t& context, uint32_t required) NOEXCEPT;
+    static constexpr void suffice_(sufficiency_t& out, size_t index,
+        const columns_t& columns, const context_t& context,
+        uint32_t required) NOEXCEPT;
     template <typename Word>
     static constexpr bool collect_(size_t index, component_t& out,
         link_t label, const std::span<const link_t>& cells) NOEXCEPT;

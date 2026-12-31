@@ -1976,7 +1976,23 @@ template <typename Word>
 static size_t insufficient_rows() NOEXCEPT
 {
     context_state out{};
-    return accessor::suffice<Word>(out.columns(), validated, required);
+    return accessor::suffice<Word>(out.columns(), validated, required).absent;
+}
+
+// The count of cells changed by the validated context swept again.
+template <typename Word>
+static size_t changed_again() NOEXCEPT
+{
+    auto out = suffice_as<Word>(validated);
+    return accessor::suffice<Word>(out.columns(), validated, required).changed;
+}
+
+// The count of cells changed by the validated context.
+template <typename Word>
+static size_t changed_rows() NOEXCEPT
+{
+    context_state out{};
+    return accessor::suffice<Word>(out.columns(), validated, required).changed;
 }
 
 // The count of rows left insufficient when a required flag is not held.
@@ -1984,7 +2000,7 @@ template <typename Word>
 static size_t unable_rows() NOEXCEPT
 {
     context_state out{};
-    return accessor::suffice<Word>(out.columns(), validated, missing);
+    return accessor::suffice<Word>(out.columns(), validated, missing).absent;
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__is_sufficient__contexts__expected)
@@ -2020,6 +2036,22 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated__four_insufficient)
     BC_REQUIRE_EQUAL(cell(out.cells, 19), unlabeled);
 }
 
+BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated__four_changed)
+{
+    BC_REQUIRE_EQUAL(changed_rows<link_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint128_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint256_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint512_t>(), 4u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated_again__none_changed)
+{
+    BC_REQUIRE_EQUAL(changed_again<link_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint128_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint256_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint512_t>(), 0u);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__suffice__regained__only_flags_insufficient)
 {
     const auto out = suffice_twice<link_t>();
@@ -2032,7 +2064,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__regained__only_flags_insufficient)
 BC_AUTO_TEST_CASE(pool_algorithm__suffice__widened__flags_sufficient)
 {
     context_state out{};
-    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), widened, required), 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), widened, required).absent, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 0), unlabeled);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), unlabeled);
     BC_REQUIRE_EQUAL(cell(out.cells, 4), insufficient);
@@ -2043,7 +2075,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__confirmed__unchanged_and_uncounted)
     context_state out{};
     out.cells[2] = accessor::to_column(boundary);
     const auto count = accessor::suffice<link_t>(out.columns(), validated, required);
-    BC_REQUIRE_EQUAL(count, 3u);
+    BC_REQUIRE_EQUAL(count.absent, 3u);
+    BC_REQUIRE_EQUAL(count.changed, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), boundary);
 }
 
@@ -2052,8 +2085,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__purged__unchanged_and_uncounted)
     context_state out{};
     const auto purged = bit_or(absent, accessor::purged);
     out.cells[2] = accessor::to_column(purged);
-    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), validated, required), 3u);
-    BC_REQUIRE_EQUAL(accessor::suffice<xint512_t>(out.columns(), validated, required), 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), validated, required).absent, 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<xint512_t>(out.columns(), validated, required).absent, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), purged);
 }
 
@@ -2089,10 +2122,11 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__entry__same_as_integral)
 {
     const auto expected = suffice_as<link_t>(validated);
     context_state out{};
-    size_t count{};
+    accessor::sufficiency_t count{};
     const auto report = pool::suffice(count, out.columns(), validated, required);
     BC_REQUIRE(out.cells == expected.cells);
-    BC_REQUIRE_EQUAL(count, 4u);
+    BC_REQUIRE_EQUAL(count.absent, 4u);
+    BC_REQUIRE_EQUAL(count.changed, 4u);
     BC_REQUIRE_EQUAL(report.rows, context_rows);
     BC_REQUIRE_EQUAL(report.passes, 1u);
     BC_REQUIRE(!report.device);

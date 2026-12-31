@@ -27,8 +27,9 @@ namespace libbitcoin {
 namespace system {
 namespace pool {
 
-report_t suffice(size_t& out, const algorithm::columns_t& columns,
-    const algorithm::context_t& context, uint32_t required) NOEXCEPT
+report_t suffice(algorithm::sufficiency_t& out,
+    const algorithm::columns_t& columns, const algorithm::context_t& context,
+    uint32_t required) NOEXCEPT
 {
     using clock = std::chrono::steady_clock;
     const auto start = clock::now();

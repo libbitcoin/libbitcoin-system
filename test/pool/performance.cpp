@@ -642,7 +642,7 @@ template <typename Word>
 static size_t suffice_as(table& columns, const context_t& context) NOEXCEPT
 {
     return pool::algorithm::suffice<Word>(columns.columns(), context,
-        table_flags);
+        table_flags).absent;
 }
 
 template <typename Word>
@@ -678,7 +678,7 @@ static bool report_suffice(const std::string& name,
 
     const auto sweep = [&](const columns_t& spans) NOEXCEPT
     {
-        size_t out{};
+        pool::algorithm::sufficiency_t out{};
         return pool::suffice(out, spans, context, table_flags);
     };
 
