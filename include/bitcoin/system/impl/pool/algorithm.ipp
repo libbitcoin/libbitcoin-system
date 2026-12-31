@@ -4545,10 +4545,13 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
     std::vector<link_t> ups{};
     std::vector<uint64_t> fees{};
     std::vector<uint64_t> sizes{};
+    std::vector<least_t> aside{};
     visits_t seen{ {}, base };
     visits_t done{ {}, base };
     flow_t flow{};
     totals_t used{};
+    totals_t need{};
+    auto able = none;
     out.clear();
     takes.clear();
 
@@ -4628,9 +4631,10 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
         sizes.resize(live);
     };
 
-    // Row and its untaken ancestors, ascending, with their totals.
-    const auto family = [&](totals_t& sum, uint64_t& size,
-        link_t row) NOEXCEPT
+    // Row and its untaken ancestors, ascending, with their totals. False
+    // when totals exceed space, and rows are then not all found.
+    const auto family = [&](totals_t& sum, uint64_t& size, link_t row,
+        const totals_t& space) NOEXCEPT
     {
         sum = {};
         size = {};
@@ -4640,6 +4644,9 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
         for (size_t next{}; next < found.size(); ++next)
         {
             add(sum, size, found[next]);
+            if (!fits(sum, space))
+                return false;
+
             const auto slice = edges(graph, found[next]);
             for (auto input = slice.first; input < slice.first + slice.count;
                 ++input)
@@ -4651,6 +4658,33 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
         }
 
         std::sort(found.begin(), found.end());
+        return true;
+    };
+
+    // An unmarked row fits space with its untaken ancestors. One that does
+    // not is set aside, as a take lowers space by no less than its ancestors.
+    const auto takeable = [&](const totals_t& space) NOEXCEPT
+    {
+        while (remains(kept.sizes, space.weight))
+        {
+            const auto row = kept.sizes.front().second;
+            if (row == able && fits(need, space))
+                return true;
+
+            uint64_t size{};
+            ready();
+            able = row;
+            if (family(need, size, row, space))
+                return true;
+
+            std::pop_heap(kept.sizes.begin(), kept.sizes.end(),
+                std::greater<>{});
+
+            aside.push_back(kept.sizes.back());
+            kept.sizes.pop_back();
+        }
+
+        return false;
     };
 
     // Each chunk of the positions is its rows of highest rate from its first.
@@ -4901,10 +4935,11 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
             ready();
             for (auto at = each.first; at < each.end; ++at)
             {
-                family(sum, size, order[at]);
+                if (!family(sum, size, order[at], space))
+                    continue;
+
                 const auto value = fee_rate(sum.fee, size);
-                if (!fits(sum, space) ||
-                    ((stop != each.first || apex != none) && value <= rate))
+                if ((stop != each.first || apex != none) && value <= rate)
                     continue;
 
                 rate = value;
@@ -5020,10 +5055,10 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
     std::make_heap(offers.begin(), offers.end(), lower);
     while (!offers.empty())
     {
-        // A take holds an unmarked row, so none is left when none fits.
+        // A take holds a row of no untaken parent, so none is left when no
+        // row fits with its untaken ancestors.
         const auto space = available();
-        if (!remains(kept.sizes, space.weight) ||
-            !remains(kept.sigops, space.sigops))
+        if (!takeable(space) || !remains(kept.sigops, space.sigops))
             break;
 
         std::pop_heap(offers.begin(), offers.end(), lower);
@@ -5052,7 +5087,7 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
         uint64_t size{};
         auto stop = chosen.stop;
         if (chosen.apex != none)
-            family(sum, size, chosen.apex);
+            family(sum, size, chosen.apex, space);
         else
             for (auto at = first; at < stop; ++at)
                 add(sum, size, order[at]);
@@ -5120,6 +5155,14 @@ inline void algorithm::pack_(std::vector<link_t>& out, takes_t& takes,
 
         each.parted = true;
         offer(chosen.source, stops[each.first], rates[each.first]);
+    }
+
+    // Rows set aside may fit the space of a later call.
+    for (const auto& least: aside)
+    {
+        kept.sizes.push_back(least);
+        std::push_heap(kept.sizes.begin(), kept.sizes.end(),
+            std::greater<>{});
     }
 
     std::sort(out.begin(), out.end());

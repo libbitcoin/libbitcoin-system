@@ -3563,6 +3563,22 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_
     BC_REQUIRE(marks[3] == mark::unmarked);
 }
 
+// S leaves 20, which M fits but not with L, and T fills.
+BC_AUTO_TEST_CASE(pool_algorithm__pack__row_over_space_left_with_parent__lower_row_taken)
+{
+    gap_state gap{};
+    gap.totals[2] = accessor::to_column(totals_t{ 10, 15, 0 });
+    std::array<mark, 5> marks{};
+    std::vector<link_t> out{};
+    accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 20);
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], 0u);
+    BC_REQUIRE_EQUAL(out[1], 4u);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::unmarked);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+}
+
 // The chunk of J with L (500) leaves K alone (700), which outrates Q (400).
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
 {
@@ -3756,6 +3772,28 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__cluster_rows_over_space_left__offered
     accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 1u);
+    BC_REQUIRE(!out.exhausted);
+}
+
+// S leaves 20, which M and N fit but not with L. The second block takes L,
+// leaving 10, which M then fits.
+BC_AUTO_TEST_CASE(pool_algorithm__project__rows_over_space_left_with_parent__taken_after_parent_next_block)
+{
+    gap_state gap{};
+    gap.totals[1] = accessor::to_column(totals_t{ 100, 100, 0 });
+    gap.totals[2] = accessor::to_column(totals_t{ 1, 10, 0 });
+    gap.totals[3] = accessor::to_column(totals_t{ 1, 10, 0 });
+    gap.totals[4] = accessor::to_column(totals_t{ 1, 200, 0 });
+    projection_t out{};
+    std::vector<link_t> rows{};
+    out.marks.resize(5);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 1u);
+    BC_REQUIRE_EQUAL(rows[0], 0u);
+    accessor::project(rows, out, gap.columns(), { 0, 110, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 2u);
+    BC_REQUIRE_EQUAL(rows[0], 1u);
+    BC_REQUIRE_EQUAL(rows[1], 2u);
     BC_REQUIRE(!out.exhausted);
 }
 
