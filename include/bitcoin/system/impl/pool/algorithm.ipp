@@ -690,6 +690,18 @@ inline bool algorithm::unconfirm(const columns_t& columns,
     return spread(walk, columns);
 }
 
+inline bool algorithm::purge(const columns_t& columns,
+    const std::span<const link_t>& rows) NOEXCEPT
+{
+    walk_t walk{};
+    const graph_t graph{ columns };
+    for (const auto row: rows)
+        if (!is_boundary(cell(graph, row)))
+            change(walk, columns, row, raised(cell(graph, row), purged));
+
+    return spread(walk, columns);
+}
+
 inline void algorithm::rivals(std::vector<link_t>& out,
     const columns_t& columns, const std::span<const link_t>& rows) NOEXCEPT
 {

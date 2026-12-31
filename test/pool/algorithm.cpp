@@ -3952,6 +3952,33 @@ static void unconfirm_by_columns(State& out,
     relabel(out);
 }
 
+// The rows not boundary made purged, by the columns.
+template <typename State>
+static void purge_by_columns(State& out,
+    const std::span<const link_t>& rows) NOEXCEPT
+{
+    for (const auto row: rows)
+    {
+        const auto own = cell(out.cells, row);
+        if (own != boundary)
+            out.cells[row] = accessor::to_column(accessor::raised(own,
+                accessor::purged));
+    }
+
+    settle<link_t, State>(out);
+    relabel(out);
+}
+
+// Wide table after rows are purged, by walk and by columns.
+static bool purges_wide_as_columns(const std::vector<link_t>& rows) NOEXCEPT
+{
+    auto walked = label_of<link_t, wide_state>();
+    auto scanned = label_of<link_t, wide_state>();
+    const auto complete = accessor::purge(walked.columns(), rows);
+    purge_by_columns(scanned, rows);
+    return complete && walked.cells == scanned.cells;
+}
+
 // Wide table after rows confirm with conflicts, and then after they unconfirm,
 // by walk and by columns.
 static bool walks_wide_as_columns(const std::vector<link_t>& block,
@@ -4246,6 +4273,39 @@ static bool walks_random_as_columns(uint32_t seed) NOEXCEPT
     return is_nonzero(complete);
 }
 
+// Random blocks confirmed and random rows purged, by walk and by columns.
+// Walk that meets oversized component is relabeled by columns,
+// and at least one purge must not.
+static bool purges_random_as_columns(uint32_t seed) NOEXCEPT
+{
+    constexpr size_t rows = 300;
+    constexpr size_t steps = 40;
+    std::mt19937 generator(add1(seed));
+    random_state walked{ rows, seed };
+    auto scanned = walked;
+    size_t complete{};
+
+    for (size_t step{}; step < steps; ++step)
+    {
+        const auto block = random_rows(generator, 4, rows);
+        if (!accessor::confirm(walked.columns(), block, {}))
+            relabel(walked);
+
+        confirm_by_columns(scanned, block, {});
+        const auto purged = random_rows(generator, 4, rows);
+        if (accessor::purge(walked.columns(), purged))
+            ++complete;
+        else
+            relabel(walked);
+
+        purge_by_columns(scanned, purged);
+        if (walked.cells != scanned.cells)
+            return false;
+    }
+
+    return is_nonzero(complete);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__admit__contested_row__labeled_into_component)
 {
     auto labeled = label<link_t>();
@@ -4341,6 +4401,49 @@ BC_AUTO_TEST_CASE(pool_algorithm__unconfirm__conflict__component_restored)
     BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 0u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 3), 0u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__a__purged_and_child_absent_rest_unlabeled)
+{
+    auto labeled = label<link_t>();
+    const auto purged = bit_or(absent, accessor::purged);
+    const auto complete = accessor::purge(labeled.columns(), std::vector<link_t>{ 1 });
+    BC_REQUIRE(complete);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 0), unlabeled);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 1), purged);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 2), unlabeled);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 3), inherited);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 4), unlabeled);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__child__component_kept)
+{
+    auto labeled = label<link_t>();
+    const auto purged = bit_or(absent, accessor::purged);
+    const auto complete = accessor::purge(labeled.columns(), std::vector<link_t>{ 3 });
+    BC_REQUIRE(complete);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 0), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 1), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 3), purged);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__wide__same_as_columns)
+{
+    BC_REQUIRE(purges_wide_as_columns({ 0 }));
+    BC_REQUIRE(purges_wide_as_columns({ 1, 12 }));
+    BC_REQUIRE(purges_wide_as_columns({ 3, 9 }));
+    BC_REQUIRE(purges_wide_as_columns({ 0, 31 }));
+    BC_REQUIRE(purges_wide_as_columns({ 4, 10, 17, 38 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__random__same_as_columns)
+{
+    BC_REQUIRE(purges_random_as_columns(1));
+    BC_REQUIRE(purges_random_as_columns(2));
+    BC_REQUIRE(purges_random_as_columns(3));
+    BC_REQUIRE(purges_random_as_columns(4));
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__confirm__wide__same_as_columns)
