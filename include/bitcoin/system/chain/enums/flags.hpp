@@ -139,9 +139,17 @@ enum flags : uint32_t
     // github.com/bitcoin/bitcoin/commit/8bd02881899bbae2d8e5082081e02c7d577994e5
     // github.com/bitcoin/bitcoin/pull/2657
 
+    // [0.9.0] Outputs with op_return lead excluded from unspent set, so not
+    // counted by bip30 (hard fork, deflation).
+    // github.com/bitcoin/bitcoin/pull/2791
+
     // [0.12.0] No bip30 check above bip34 activation at block 227,931 (hard
     // fork, deflation).
     // github.com/bitcoin/bitcoin/pull/6931
+
+    // [0.13.0] Outputs with script above 10,000 bytes excluded from unspent
+    // set, so not counted by bip30 (hard fork, deflation).
+    // github.com/bitcoin/bitcoin/pull/7933
 
     // [0.15.0] Inflation bug, duplicate inputs accepted in blocks (hard fork,
     // inflation). Check removed from blocks in [0.14.0].
