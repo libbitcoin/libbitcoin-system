@@ -24,6 +24,15 @@ on:
         default: 'macos-packages'
         required: false
 
+      require-signed-inputs:
+        description: >
+          If true, require vars.PGP_PUBLIC_KEY and a matching .asc for every
+          staged binary; verification failures fail the job. If false, verify
+          only when both the key and a sidecar are present.
+        type: boolean
+        default: true
+        required: false
+
       identifier-prefix:
         description: >
           Base reverse-DNS identifier (arch/slug or full stem are appended).
@@ -65,6 +74,15 @@ on:
           Name of the Actions artifact that will hold the generated .pkg files.
         type: string
         default: 'macos-packages'
+        required: false
+
+      require-signed-inputs:
+        description: >
+          If true, require vars.PGP_PUBLIC_KEY and a matching .asc for every
+          staged binary; verification failures fail the job. If false, verify
+          only when both the key and a sidecar are present.
+        type: boolean
+        default: true
         required: false
 
       identifier-prefix:
@@ -114,13 +132,15 @@ jobs:
         run: |
           echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
 
-      - name: Download MacOS release assets
+      - name: Download and stage release release assets
         shell: bash
         env:
           BINARY_NAME: 'selector'
           PATTERN: '*-macos-*'
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
+          PGP_PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+          VALIDATE_SIGNATURE: ${{ inputs.require-signed-inputs }}
         run: |
           set -euo pipefail
 
@@ -140,12 +160,35 @@ jobs:
             exit 1
           fi
 
+          if [[ "${VALIDATE_SIGNATURE}" == "true" ]] && [ -z "${PGP_PUBLIC_KEY:-}" ]; then
+            echo "Required validation impossible due to empty PGP_PUBLIC_KEY."
+            exit 1
+          fi
+
+          if [ -n "${PGP_PUBLIC_KEY:-}" ]; then
+            printf '%s\n' "${PGP_PUBLIC_KEY}" | \
+              gpg --batch --import --pinentry-mode loopback
+          fi
+
           for ASSET in release-assets/*; do
             [ -f "${ASSET}" ] || continue
             NAME=$(basename "${ASSET}")
             case "${NAME}" in
               *.asc|*.sig|*.sha256|*.sha512|*.txt|*.md) continue ;;
             esac
+
+            ASC="release-assets/${NAME}.asc"
+            if [ -n "${PGP_PUBLIC_KEY:-}" ]; then
+              if [ -f "${ASC}" ]; then
+                echo "Verifying '${NAME}'..."
+                gpg --batch --verify "${ASC}" "${ASSET}"
+              elif [[ "${VALIDATE_SIGNATURE}" == "true" ]]; then
+                echo "Missing required signature sidecar: '${NAME}.asc'"
+                exit 1
+              else
+                echo "No '${NAME}.asc' present; staging without verification."
+              fi
+            fi
 
             mkdir -p "staging/${NAME}"
             cp "${ASSET}" "staging/${NAME}/${BINARY_NAME}"
