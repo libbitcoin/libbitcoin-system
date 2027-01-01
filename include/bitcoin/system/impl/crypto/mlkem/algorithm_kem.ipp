@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2011-2026 libbitcoin developers
+ * Copyright (c) 2011-2027 libbitcoin developers
  *
  * This file is part of libbitcoin.
  *

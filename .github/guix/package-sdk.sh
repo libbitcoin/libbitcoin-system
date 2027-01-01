@@ -1,6 +1,6 @@
 #!/bin/bash
 ###############################################################################
-#  Copyright (c) 2014-2026 libbitcoin-server developers (see COPYING).
+#  Copyright (c) 2014-2027 libbitcoin-server developers (see COPYING).
 ###############################################################################
 # Package the runner's platform SDK for the Guix build.
 # usage: package-sdk.sh <apple|windows> <output>
