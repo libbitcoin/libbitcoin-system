@@ -47,8 +47,28 @@ jobs:
     outputs:
       branch:       ${{ steps.resolve.outputs.branch }}
       sha-system:   ${{ steps.resolve.outputs.system }}
+      self-hosted:  ${{ steps.runner.outputs.self-hosted }}
 
     steps:
+      - name: Resolve self-hosted runner
+        id: runner
+        shell: bash
+        env:
+          # public file holding the unix time of the runner's last heartbeat
+          HEARTBEAT: "https://gist.githubusercontent.com/eynhaender/e6dab0a030369b022b3eab0efb26a2cd/raw/seen"
+
+        run: |
+          NOW=$(date +%s)
+          # the query defeats the five minute cache of the raw file
+          SEEN=$(curl -sSf -m 10 "${HEARTBEAT}?t=${NOW}" || true)
+          if [[ "${SEEN}" =~ ^[0-9]+$ ]] && (( NOW - SEEN < 300 )); then
+            STATE="online"
+          else
+            STATE="offline"
+          fi
+          echo "self-hosted=${STATE}" >> "$GITHUB_OUTPUT"
+          echo "self-hosted runner: ${STATE}" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Resolve refs / compute branch
         id: resolve
         shell: bash
@@ -159,6 +179,17 @@ jobs:
             cxx: "clang++"
             flags: ""
             coverage: ""
+            libsecp256k1: ""
+            options: "--enable-isystem"
+
+          - image: macos-self-hosted
+            config: "release"
+            link: "static"
+            cc: "clang"
+            cxx: "clang++"
+            flags: ""
+            coverage: ""
+            fallback: "macos-latest"
             libsecp256k1: ""
             options: "--enable-isystem"
 
@@ -590,7 +621,7 @@ jobs:
             libsecp256k1: ""
             options: "--enable-isystem --build-skip-test-run"
 
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
 
     env:
       CC: '${{ matrix.cc }}'
@@ -826,7 +857,7 @@ jobs:
             coverage: ""
             options: "--enable-isystem"
 
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
     container:
       image: alpine:3.24
       volumes:
@@ -1004,6 +1035,17 @@ jobs:
             cxx: "clang++"
             flags: ""
             coverage: ""
+            libsecp256k1: ""
+            options: ""
+
+          - image: macos-self-hosted
+            config: "debug"
+            link: "dynamic"
+            cc: "clang"
+            cxx: "clang++"
+            flags: ""
+            coverage: ""
+            fallback: "macos-latest"
             libsecp256k1: ""
             options: ""
 
@@ -1295,7 +1337,7 @@ jobs:
             libsecp256k1: ""
             options: "--build-skip-test-run -DCMAKE_SYSTEM_NAME=NetBSD -DCMAKE_SYSTEM_PROCESSOR=x86_64"
 
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
 
     env:
       CC: '${{ matrix.cc }}'
@@ -1757,7 +1799,7 @@ jobs:
             libsecp256k1: ""
             options: "--build-skip-tests"
 
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
 
     env:
       CC: '${{ matrix.cc }}'
