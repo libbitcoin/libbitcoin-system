@@ -1,4 +1,4 @@
-;; Copyright (c) 2014-2026 libbitcoin-server developers (see COPYING).
+;; Copyright (c) 2014-2027 libbitcoin-server developers (see COPYING).
 
 (use-modules ((gnu packages base) #:select (coreutils-minimal findutils gnu-make grep sed tar which))
              ((gnu packages bash) #:select (bash-minimal))

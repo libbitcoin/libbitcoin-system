@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 ###############################################################################
-#  Copyright (c) 2014-2026 libbitcoin-system-test developers (see COPYING).
+#  Copyright (c) 2014-2027 libbitcoin-system-test developers (see COPYING).
 #
 #         GENERATED SOURCE CODE, DO NOT EDIT EXCEPT EXPERIMENTALLY
 #

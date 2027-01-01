@@ -1,4 +1,4 @@
-;; Copyright (c) 2014-2026 libbitcoin-server developers (see COPYING).
+;; Copyright (c) 2014-2027 libbitcoin-server developers (see COPYING).
 ;; Derived from Bitcoin Core contrib/guix/toolchains.scm,
 ;; Copyright (c) The Bitcoin Core developers, MIT license
 ;; (https://opensource.org/license/mit).

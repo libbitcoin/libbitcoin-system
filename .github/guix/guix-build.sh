@@ -1,6 +1,6 @@
 #!/bin/bash
 ###############################################################################
-#  Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#  Copyright (c) 2014-2027 libbitcoin developers (see COPYING).
 ###############################################################################
 # Build one release binary in the pinned Guix container.
 # usage: guix-build.sh <source> <output> <project> <program>

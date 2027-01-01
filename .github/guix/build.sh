@@ -1,6 +1,6 @@
 #!/bin/bash
 ###############################################################################
-#  Copyright (c) 2014-2026 libbitcoin-server developers (see COPYING).
+#  Copyright (c) 2014-2027 libbitcoin-server developers (see COPYING).
 #  store_path, the cross search paths and the darwin compiler flags derive
 #  from Bitcoin Core contrib/guix/libexec and depends/hosts/darwin.mk,
 #  Copyright (c) The Bitcoin Core developers, MIT license
