@@ -119,6 +119,13 @@ constexpr bool is_retarget_height(size_t height,
     return is_zero(retarget_distance(height, retargeting_interval));
 }
 
+// Determine the height from which a retarget period is timed.
+// Litecoin times from the preceding block, except from genesis.
+constexpr size_t period_start(size_t height, const forks& forks) NOEXCEPT
+{
+    return height - to_int<size_t>(forks.ltc_time_warp_patch && to_bool(height));
+}
+
 // bip30 is active for all but two mainnet blocks that violate the rule. Each
 // has a coinbase transaction that exactly duplicates another not spent by
 // arrival of the corresponding duplicate.
@@ -210,8 +217,6 @@ uint32_t chain_state::configured_flags(const forks& forks) NOEXCEPT
         result |= flags::difficult;
     if (forks.ltc_time_warp_patch)
         result |= flags::ltc_time_warp_patch;
-    if (forks.ltc_retarget_overflow_patch)
-        result |= flags::ltc_retarget_overflow_patch;
     if (forks.ltc_scrypt_proof_of_work)
         result |= flags::ltc_scrypt_proof_of_work;
     if (forks.time_warp_patch)
@@ -292,12 +297,6 @@ chain_state::activations chain_state::activation(const data& values,
     if (forks.ltc_time_warp_patch)
     {
         result.flags |= flags::ltc_time_warp_patch;
-    }
-
-    // retarget_overflow_patch is activated based on configuration alone.
-    if (forks.ltc_retarget_overflow_patch)
-    {
-        result.flags |= flags::ltc_retarget_overflow_patch;
     }
 
     // scrypt_proof_of_work is activated based on configuration alone.
@@ -515,8 +514,9 @@ size_t chain_state::retarget_height(size_t height, const forks& forks,
 
     // Height must be a positive multiple of interval, so underflow safe.
     // If not retarget height get most recent so that it may be promoted.
-    return height - (is_retarget_height(height, retargeting_interval) ?
-        retargeting_interval : retarget_distance(height, retargeting_interval));
+    const auto distance = retarget_distance(height, retargeting_interval);
+    const auto blocks = is_zero(distance) ? retargeting_interval : distance;
+    return period_start(height - blocks, forks);
 }
 
 // median_time_past
@@ -590,13 +590,6 @@ uint32_t chain_state::retarget_timespan(const data& values,
     return limit(timespan, minimum_timespan, maximum_timespan);
 }
 
-constexpr bool patch_timewarp(const forks& forks, const uint256_t& limit,
-    const uint256_t& target) NOEXCEPT
-{
-    return forks.ltc_retarget_overflow_patch &&
-        floored_log2(target) >= floored_log2(limit);
-}
-
 // A retarget height, or a block that does not have proof_of_work_limit bits.
 constexpr bool is_retarget_or_non_limit(size_t height, uint32_t bits,
     uint32_t retargeting_interval,
@@ -638,20 +631,18 @@ uint32_t chain_state::work_required_retarget(const data& values,
     uint32_t retargeting_interval_seconds) NOEXCEPT
 {
     const auto limit = compact::expand(proof_of_work_limit);
-    auto target = compact::expand(work_required_retarget_bits(values,
-        forks, proof_of_work_limit, retargeting_interval));
+    const auto bits = work_required_retarget_bits(values, forks,
+        proof_of_work_limit, retargeting_interval);
 
-    // Conditionally implement retarget overflow patch (e.g. Litecoin).
-    const auto timewarp = to_int(patch_timewarp(forks, limit, target));
-
-    target >>= timewarp;
+    // The product of target and timespan may exceed 256 bits.
+    uint512_t target{ compact::expand(bits) };
     target *= retarget_timespan(values, minimum_timespan, maximum_timespan);
     target /= retargeting_interval_seconds;
-    target <<= timewarp;
 
     // Disallow target from falling below minimum configured.
     // All targets are bits value normalized by compress here.
-    return target > limit ? proof_of_work_limit : compact::compress(target);
+    return target > limit ? proof_of_work_limit :
+        compact::compress(target.convert_to<uint256_t>());
 }
 
 uint32_t chain_state::easy_work_required(const data& values,
@@ -908,9 +899,9 @@ chain_state::data chain_state::to_pool(const chain_state& top,
     if ((forks.retarget || forks.bip54_timespan) &&
         is_retarget_height(sub1(height), settings.retargeting_interval()))
     {
-        // Conditionally patch time warp bug (e.g. Litecoin).
-        data.timestamp.retarget = (forks.ltc_time_warp_patch && !is_one(height)) ?
-            *std::next(data.timestamp.ordered.crbegin()) : data.timestamp.self;
+        const auto& ordered = data.timestamp.ordered;
+        const auto distance = height - period_start(sub1(height), forks);
+        data.timestamp.retarget = ordered.at(ordered.size() - distance);
     }
 
     // Promote bip9 signaling from the previous block to this height.

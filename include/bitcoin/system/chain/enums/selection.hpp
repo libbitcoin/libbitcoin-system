@@ -34,7 +34,8 @@ enum class selection
     testnet4,
     regtest,
     signet,
-    testnet5
+    testnet5,
+    litecoin
 };
 
 } // namespace config

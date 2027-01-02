@@ -804,25 +804,38 @@ BC_AUTO_TEST_CASE(chain_state__work_required_retarget__mainnet_limit__proof_of_w
     BC_REQUIRE_EQUAL(work, settings.proof_of_work_limit);
 }
 
-BC_AUTO_TEST_CASE(chain_state__work_required_retarget__overflow_patch_disabled__lower_value)
+BC_AUTO_TEST_CASE(chain_state__work_required_retarget__product_over_256_bits__proof_of_work_limit)
 {
     settings settings(chain::selection::mainnet);
     settings.proof_of_work_limit = 0x1e0fffff;
     const auto values = get_values(settings.retargeting_interval());
     settings.forks.retarget = true;
-    const auto work = test_chain_state::work_required(values, settings.forks, settings);
-    BC_REQUIRE_EQUAL(work, 0x1e0884d1u);
-}
-
-BC_AUTO_TEST_CASE(chain_state__work_required_retarget__overflow_patch_enabled__correct_value)
-{
-    settings settings(chain::selection::mainnet);
-    settings.proof_of_work_limit = 0x1e0fffff;
-    const auto values = get_values(settings.retargeting_interval());
-    settings.forks.retarget = true;
-    settings.forks.ltc_retarget_overflow_patch = true;
     const auto work = test_chain_state::work_required(values, settings.forks, settings);
     BC_REQUIRE_EQUAL(work, settings.proof_of_work_limit);
+}
+
+// Litecoin block 2016, the first retarget (timespan from genesis).
+BC_AUTO_TEST_CASE(chain_state__work_required__litecoin_2016__proof_of_work_limit)
+{
+    const settings settings(selection::litecoin);
+    chain_state::data values{};
+    values.height = 2016;
+    values.bits.ordered.push_back(0x1e0ffff0);
+    values.timestamp.ordered.push_back(1318480354);
+    values.timestamp.retarget = 1317972665;
+    BC_REQUIRE_EQUAL(test_chain_state::work_required(values, settings.forks, settings), 0x1e0fffffu);
+}
+
+// Litecoin block 2822400, timespan from block 2820383 (time warp patch).
+BC_AUTO_TEST_CASE(chain_state__work_required__litecoin_2822400__block_bits)
+{
+    const settings settings(selection::litecoin);
+    chain_state::data values{};
+    values.height = 2822400;
+    values.bits.ordered.push_back(0x19424724);
+    values.timestamp.ordered.push_back(1736138699);
+    values.timestamp.retarget = 1735834201;
+    BC_REQUIRE_EQUAL(test_chain_state::work_required(values, settings.forks, settings), 0x1942bcdbu);
 }
 
 // Timespan is clamped to configured bounds, so any two
@@ -1505,14 +1518,6 @@ BC_AUTO_TEST_CASE(chain_state__configured__ltc_time_warp_patch__flagged)
     BC_REQUIRE(to_bool(configured & flags::ltc_time_warp_patch));
 }
 
-BC_AUTO_TEST_CASE(chain_state__configured__ltc_retarget_overflow_patch__flagged)
-{
-    settings settings(selection::mainnet);
-    settings.forks.ltc_retarget_overflow_patch = true;
-    const auto configured = chain_state::configured_flags(settings.forks);
-    BC_REQUIRE(to_bool(configured & flags::ltc_retarget_overflow_patch));
-}
-
 BC_AUTO_TEST_CASE(chain_state__configured__ltc_scrypt_proof_of_work__flagged)
 {
     settings settings(selection::mainnet);
@@ -1555,15 +1560,6 @@ BC_AUTO_TEST_CASE(chain_state__activation__ltc_time_warp_patch__flagged)
     chain_state::data values{};
     const auto state = test_chain_state::activation(values, settings.forks, settings);
     BC_REQUIRE(to_bool(state.flags & flags::ltc_time_warp_patch));
-}
-
-BC_AUTO_TEST_CASE(chain_state__activation__ltc_retarget_overflow_patch__flagged)
-{
-    settings settings(selection::mainnet);
-    settings.forks.ltc_retarget_overflow_patch = true;
-    chain_state::data values{};
-    const auto state = test_chain_state::activation(values, settings.forks, settings);
-    BC_REQUIRE(to_bool(state.flags & flags::ltc_retarget_overflow_patch));
 }
 
 BC_AUTO_TEST_CASE(chain_state__activation__ltc_scrypt_proof_of_work__flagged)
@@ -1826,6 +1822,44 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
     BC_REQUIRE(chain::compact::expand(patched) > chain::compact::expand(plain));
 }
 
+BC_AUTO_TEST_CASE(chain_state__get_map__mainnet_36288__retarget_34272)
+{
+    const settings settings(selection::mainnet);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36288, settings).timestamp_retarget, 34272u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__mainnet_36289__retarget_36288)
+{
+    const settings settings(selection::mainnet);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36289, settings).timestamp_retarget, 36288u);
+}
+
+// Patched period start is one block earlier.
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_36288__retarget_34271)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36288, settings).timestamp_retarget, 34271u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_36289__retarget_36287)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36289, settings).timestamp_retarget, 36287u);
+}
+
+// The first patched period starts at genesis.
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_2016__retarget_0)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(2016, settings).timestamp_retarget, 0u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_2017__retarget_2015)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(2017, settings).timestamp_retarget, 2015u);
+}
+
 // fork categories
 // ----------------------------------------------------------------------------
 
@@ -1838,8 +1872,8 @@ BC_AUTO_TEST_CASE(chain_state__fork_categories__soft_forks__covered)
 
 BC_AUTO_TEST_CASE(chain_state__fork_categories__flags__distinct_bits)
 {
-    constexpr auto sum = uint64_t{ flags::difficult } + uint64_t{ flags::retarget } + uint64_t{ flags::bip16_rule } + uint64_t{ flags::bip30_rule } + uint64_t{ flags::bip34_rule } + uint64_t{ flags::bip66_rule } + uint64_t{ flags::bip65_rule } + uint64_t{ flags::bip68_rule } + uint64_t{ flags::bip112_rule } + uint64_t{ flags::bip113_rule } + uint64_t{ flags::bip141_rule } + uint64_t{ flags::bip143_rule } + uint64_t{ flags::bip147_rule } + uint64_t{ flags::bip42_rule } + uint64_t{ flags::bip341_rule } + uint64_t{ flags::bip342_rule } + uint64_t{ flags::bip54_timewarp_rule } + uint64_t{ flags::bip54_timespan_rule } + uint64_t{ flags::bip54_sigops_rule } + uint64_t{ flags::bip54_txsize_rule } + uint64_t{ flags::bip54_coinbase_rule } + uint64_t{ flags::bip360_rule } + uint64_t{ flags::bip_csmux_rule } + uint64_t{ flags::bip_panic_rule } + uint64_t{ flags::bip_p521_rule } + uint64_t{ flags::signet_rule } + uint64_t{ flags::time_warp_patch } + uint64_t{ flags::block_storm_patch } + uint64_t{ flags::ltc_time_warp_patch } + uint64_t{ flags::ltc_retarget_overflow_patch } + uint64_t{ flags::ltc_scrypt_proof_of_work };
-    constexpr auto unused = bit_right<uint64_t>(25);
+    constexpr auto sum = uint64_t{ flags::difficult } + uint64_t{ flags::retarget } + uint64_t{ flags::bip16_rule } + uint64_t{ flags::bip30_rule } + uint64_t{ flags::bip34_rule } + uint64_t{ flags::bip66_rule } + uint64_t{ flags::bip65_rule } + uint64_t{ flags::bip68_rule } + uint64_t{ flags::bip112_rule } + uint64_t{ flags::bip113_rule } + uint64_t{ flags::bip141_rule } + uint64_t{ flags::bip143_rule } + uint64_t{ flags::bip147_rule } + uint64_t{ flags::bip42_rule } + uint64_t{ flags::bip341_rule } + uint64_t{ flags::bip342_rule } + uint64_t{ flags::bip54_timewarp_rule } + uint64_t{ flags::bip54_timespan_rule } + uint64_t{ flags::bip54_sigops_rule } + uint64_t{ flags::bip54_txsize_rule } + uint64_t{ flags::bip54_coinbase_rule } + uint64_t{ flags::bip360_rule } + uint64_t{ flags::bip_csmux_rule } + uint64_t{ flags::bip_panic_rule } + uint64_t{ flags::bip_p521_rule } + uint64_t{ flags::signet_rule } + uint64_t{ flags::time_warp_patch } + uint64_t{ flags::block_storm_patch } + uint64_t{ flags::ltc_time_warp_patch } + uint64_t{ flags::ltc_scrypt_proof_of_work };
+    constexpr auto unused = bit_right<uint64_t>(25) + bit_right<uint64_t>(30);
     BC_REQUIRE_EQUAL(sum + unused, uint64_t{ flags::all_rules });
 }
 

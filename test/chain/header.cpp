@@ -396,6 +396,22 @@ BC_AUTO_TEST_CASE(header__check__genesis_header__block_success)
     BC_REQUIRE_EQUAL(ec, error::block_success);
 }
 
+BC_AUTO_TEST_CASE(header__check__litecoin_genesis_scrypt__block_success)
+{
+    const settings settings(selection::litecoin);
+    const auto& genesis = settings.genesis_block.header();
+    const code ec = genesis.check(settings.timestamp_limit_seconds, settings.proof_of_work_limit, true);
+    BC_REQUIRE_EQUAL(ec, error::block_success);
+}
+
+BC_AUTO_TEST_CASE(header__check__litecoin_genesis_sha256__invalid_proof_of_work)
+{
+    const settings settings(selection::litecoin);
+    const auto& genesis = settings.genesis_block.header();
+    const code ec = genesis.check(settings.timestamp_limit_seconds, settings.proof_of_work_limit, false);
+    BC_REQUIRE_EQUAL(ec, error::invalid_proof_of_work);
+}
+
 BC_AUTO_TEST_CASE(header__accept__sufficient__block_success)
 {
     const header instance{ 4, hash_digest{}, hash_digest{}, 100, 0x207fffff, 0 };
