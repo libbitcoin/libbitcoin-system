@@ -119,6 +119,13 @@ constexpr bool is_retarget_height(size_t height,
     return is_zero(retarget_distance(height, retargeting_interval));
 }
 
+// Determine the height from which a retarget period is timed.
+// Litecoin times from the preceding block, except from genesis.
+constexpr size_t period_start(size_t height, const forks& forks) NOEXCEPT
+{
+    return height - to_int<size_t>(forks.ltc_time_warp_patch && to_bool(height));
+}
+
 // bip30 is active for all but two mainnet blocks that violate the rule. Each
 // has a coinbase transaction that exactly duplicates another not spent by
 // arrival of the corresponding duplicate.
@@ -508,12 +515,8 @@ size_t chain_state::retarget_height(size_t height, const forks& forks,
     // Height must be a positive multiple of interval, so underflow safe.
     // If not retarget height get most recent so that it may be promoted.
     const auto distance = retarget_distance(height, retargeting_interval);
-    const auto retarget = height - (is_zero(distance) ? retargeting_interval :
-        distance);
-
-    // Conditionally patch time warp bug (e.g. Litecoin), except from genesis.
-    return (forks.ltc_time_warp_patch && !is_zero(retarget)) ?
-        sub1(retarget) : retarget;
+    const auto blocks = is_zero(distance) ? retargeting_interval : distance;
+    return period_start(height - blocks, forks);
 }
 
 // median_time_past
@@ -896,9 +899,9 @@ chain_state::data chain_state::to_pool(const chain_state& top,
     if ((forks.retarget || forks.bip54_timespan) &&
         is_retarget_height(sub1(height), settings.retargeting_interval()))
     {
-        // Conditionally patch time warp bug (e.g. Litecoin).
-        data.timestamp.retarget = (forks.ltc_time_warp_patch && !is_one(height)) ?
-            *std::next(data.timestamp.ordered.crbegin()) : data.timestamp.self;
+        const auto& ordered = data.timestamp.ordered;
+        const auto distance = height - period_start(sub1(height), forks);
+        data.timestamp.retarget = ordered.at(ordered.size() - distance);
     }
 
     // Promote bip9 signaling from the previous block to this height.
