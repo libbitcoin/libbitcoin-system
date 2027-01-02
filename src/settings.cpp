@@ -840,6 +840,7 @@ settings::settings(chain::selection context) NOEXCEPT
             bip9_bit2_deployment.speedy = true;
             checkpoints =
             {
+                { "57e2f86e00f2db151d0e8bf395dc6684c086552abcf952012ce323910b56f200", 3100000 },
                 { "198a7b4de1df9478e2463bd99d75b714eab235a2e63e741641dc8a759a9840e5", 721000 },
                 { "15238656e8ec63d28de29a8c75fcf3a5819afc953dcd9cc45cecc53baec74f38", 638902 },
                 { "bf34f71cc6366cd487930d06be22f897e34ca6a40501ac7d401be32456372004", 456000 },
@@ -857,8 +858,8 @@ settings::settings(chain::selection context) NOEXCEPT
                 { "9ce90e427198fc0ef05e5905ce3503725b80e26afd35a987965fd7e3d9cf0846", 4032 },
                 { "841a2965955dd288cfa707a755d05a54e45f8bd476835ec9af4402a2b59a2967", 1500 }
             };
-            milestone = { "62e2e3d21343a00994d38a63524867507dbeee6850e8fbf02e9c47a3ccf82f24", 2186382 };
-            minimum_work = base16_hash("000000000000000000000000000000000000000000000702edaa57d42a9fd9e2");
+            milestone = { "80cdb35c080484df5bf384b311fde3c4694d3405765bc0f596e9eb369ff286e5", 2772730 };
+            minimum_work = base16_hash("00000000000000000000000000000000000000000000146878abee06fa883e0a");
             break;
         }
 

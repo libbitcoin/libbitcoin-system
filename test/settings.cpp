@@ -454,11 +454,11 @@ BC_AUTO_TEST_CASE(settings__construct__litecoin_context__expected)
     BC_REQUIRE_EQUAL(configuration.subsidy_interval_blocks, 840000u);
     BC_REQUIRE_EQUAL(configuration.max_money(), 8399999990760000u);
     BC_REQUIRE_EQUAL(configuration.initial_subsidy(), 5'000'000'000_u64);
-    BC_REQUIRE_EQUAL(configuration.checkpoints.size(), 16u);
-    BC_REQUIRE_EQUAL(configuration.checkpoints.front(), chain::checkpoint("198a7b4de1df9478e2463bd99d75b714eab235a2e63e741641dc8a759a9840e5", 721000u));
+    BC_REQUIRE_EQUAL(configuration.checkpoints.size(), 17u);
+    BC_REQUIRE_EQUAL(configuration.checkpoints.front(), chain::checkpoint("57e2f86e00f2db151d0e8bf395dc6684c086552abcf952012ce323910b56f200", 3100000u));
     BC_REQUIRE_EQUAL(configuration.checkpoints.back(), chain::checkpoint("841a2965955dd288cfa707a755d05a54e45f8bd476835ec9af4402a2b59a2967", 1500u));
-    BC_REQUIRE_EQUAL(configuration.minimum_work, to_uintx(base16_hash("000000000000000000000000000000000000000000000702edaa57d42a9fd9e2")));
-    BC_REQUIRE_EQUAL(configuration.milestone, chain::checkpoint("62e2e3d21343a00994d38a63524867507dbeee6850e8fbf02e9c47a3ccf82f24", 2186382u));
+    BC_REQUIRE_EQUAL(configuration.minimum_work, to_uintx(base16_hash("00000000000000000000000000000000000000000000146878abee06fa883e0a")));
+    BC_REQUIRE_EQUAL(configuration.milestone, chain::checkpoint("80cdb35c080484df5bf384b311fde3c4694d3405765bc0f596e9eb369ff286e5", 2772730u));
 }
 
 // methods
