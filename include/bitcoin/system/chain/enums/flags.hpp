@@ -195,9 +195,6 @@ enum flags : uint32_t
     /// Fix Satoshi's time warp bug (hard fork, security).
     ltc_time_warp_patch = bit_right<uint32_t>(29),
 
-    /// Fix target overflow for very low difficulty (hard fork, security).
-    ltc_retarget_overflow_patch = bit_right<uint32_t>(30),
-
     /// Use scrypt hashing for proof of work (hard fork, feature).
     ltc_scrypt_proof_of_work = bit_right<uint32_t>(31),
 

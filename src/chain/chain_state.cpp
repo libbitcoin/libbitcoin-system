@@ -210,8 +210,6 @@ uint32_t chain_state::configured_flags(const forks& forks) NOEXCEPT
         result |= flags::difficult;
     if (forks.ltc_time_warp_patch)
         result |= flags::ltc_time_warp_patch;
-    if (forks.ltc_retarget_overflow_patch)
-        result |= flags::ltc_retarget_overflow_patch;
     if (forks.ltc_scrypt_proof_of_work)
         result |= flags::ltc_scrypt_proof_of_work;
     if (forks.time_warp_patch)
@@ -292,12 +290,6 @@ chain_state::activations chain_state::activation(const data& values,
     if (forks.ltc_time_warp_patch)
     {
         result.flags |= flags::ltc_time_warp_patch;
-    }
-
-    // retarget_overflow_patch is activated based on configuration alone.
-    if (forks.ltc_retarget_overflow_patch)
-    {
-        result.flags |= flags::ltc_retarget_overflow_patch;
     }
 
     // scrypt_proof_of_work is activated based on configuration alone.
@@ -595,13 +587,6 @@ uint32_t chain_state::retarget_timespan(const data& values,
     return limit(timespan, minimum_timespan, maximum_timespan);
 }
 
-constexpr bool patch_timewarp(const forks& forks, const uint256_t& limit,
-    const uint256_t& target) NOEXCEPT
-{
-    return forks.ltc_retarget_overflow_patch &&
-        floored_log2(target) >= floored_log2(limit);
-}
-
 // A retarget height, or a block that does not have proof_of_work_limit bits.
 constexpr bool is_retarget_or_non_limit(size_t height, uint32_t bits,
     uint32_t retargeting_interval,
@@ -643,20 +628,18 @@ uint32_t chain_state::work_required_retarget(const data& values,
     uint32_t retargeting_interval_seconds) NOEXCEPT
 {
     const auto limit = compact::expand(proof_of_work_limit);
-    auto target = compact::expand(work_required_retarget_bits(values,
-        forks, proof_of_work_limit, retargeting_interval));
+    const auto bits = work_required_retarget_bits(values, forks,
+        proof_of_work_limit, retargeting_interval);
 
-    // Conditionally implement retarget overflow patch (e.g. Litecoin).
-    const auto timewarp = to_int(patch_timewarp(forks, limit, target));
-
-    target >>= timewarp;
+    // The product of target and timespan may exceed 256 bits.
+    uint512_t target{ compact::expand(bits) };
     target *= retarget_timespan(values, minimum_timespan, maximum_timespan);
     target /= retargeting_interval_seconds;
-    target <<= timewarp;
 
     // Disallow target from falling below minimum configured.
     // All targets are bits value normalized by compress here.
-    return target > limit ? proof_of_work_limit : compact::compress(target);
+    return target > limit ? proof_of_work_limit :
+        compact::compress(target.convert_to<uint256_t>());
 }
 
 uint32_t chain_state::easy_work_required(const data& values,

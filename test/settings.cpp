@@ -408,7 +408,6 @@ BC_AUTO_TEST_CASE(settings__construct__litecoin_context__expected)
     BC_REQUIRE(!configuration.forks.block_storm_patch);
     BC_REQUIRE(!configuration.forks.signet);
     BC_REQUIRE(configuration.forks.ltc_time_warp_patch);
-    BC_REQUIRE(configuration.forks.ltc_retarget_overflow_patch);
     BC_REQUIRE(configuration.forks.ltc_scrypt_proof_of_work);
     BC_REQUIRE(!configuration.forks.bip54_timewarp);
     BC_REQUIRE(!configuration.forks.bip54_timespan);

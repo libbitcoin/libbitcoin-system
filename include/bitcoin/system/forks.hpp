@@ -87,7 +87,6 @@ struct forks
 
     /// Litecoin deviations from Bitcoin.
     bool ltc_time_warp_patch;
-    bool ltc_retarget_overflow_patch;
     bool ltc_scrypt_proof_of_work;
 
     bool operator==(const forks& other) const NOEXCEPT = default;

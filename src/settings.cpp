@@ -102,7 +102,6 @@ settings::settings() NOEXCEPT
     forks.block_storm_patch = false;           // testnet4
     forks.signet = false;                      // signet
     forks.ltc_time_warp_patch = false;         // litecoin
-    forks.ltc_retarget_overflow_patch = false; // litecoin
     forks.ltc_scrypt_proof_of_work = false;    // litecoin
 }
 
@@ -188,7 +187,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 0x4f779a80;
@@ -311,7 +309,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 0x4f3af580;
@@ -414,7 +411,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = true;            // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 1329264000;
@@ -515,7 +511,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 0x4f3af580;
@@ -613,7 +608,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = true;                       // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 1329264000;
@@ -709,7 +703,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = false;         // litecoin
-            forks.ltc_retarget_overflow_patch = false; // litecoin
             forks.ltc_scrypt_proof_of_work = false;    // litecoin
 
             bip16_activation_time = 1329264000;
@@ -817,7 +810,6 @@ settings::settings(chain::selection context) NOEXCEPT
             forks.block_storm_patch = false;           // testnet4
             forks.signet = false;                      // signet
             forks.ltc_time_warp_patch = true;          // litecoin
-            forks.ltc_retarget_overflow_patch = true;  // litecoin
             forks.ltc_scrypt_proof_of_work = true;     // litecoin
 
             bip16_activation_time = 1349049600;
