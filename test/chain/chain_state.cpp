@@ -825,6 +825,30 @@ BC_AUTO_TEST_CASE(chain_state__work_required_retarget__overflow_patch_enabled__c
     BC_REQUIRE_EQUAL(work, settings.proof_of_work_limit);
 }
 
+// Litecoin block 2016, the first retarget (timespan from genesis).
+BC_AUTO_TEST_CASE(chain_state__work_required__litecoin_2016__proof_of_work_limit)
+{
+    const settings settings(selection::litecoin);
+    chain_state::data values{};
+    values.height = 2016;
+    values.bits.ordered.push_back(0x1e0ffff0);
+    values.timestamp.ordered.push_back(1318480354);
+    values.timestamp.retarget = 1317972665;
+    BC_REQUIRE_EQUAL(test_chain_state::work_required(values, settings.forks, settings), 0x1e0fffffu);
+}
+
+// Litecoin block 2822400, timespan from block 2820383 (time warp patch).
+BC_AUTO_TEST_CASE(chain_state__work_required__litecoin_2822400__block_bits)
+{
+    const settings settings(selection::litecoin);
+    chain_state::data values{};
+    values.height = 2822400;
+    values.bits.ordered.push_back(0x19424724);
+    values.timestamp.ordered.push_back(1736138699);
+    values.timestamp.retarget = 1735834201;
+    BC_REQUIRE_EQUAL(test_chain_state::work_required(values, settings.forks, settings), 0x1942bcdbu);
+}
+
 // Timespan is clamped to configured bounds, so any two
 // timespans beyond a bound retarget alike. Limit is raised
 // so result is not saturated to proof_of_work_limit.
@@ -1824,6 +1848,44 @@ BC_AUTO_TEST_CASE(chain_state__work_required__ltc_time_warp_patch__easier)
     const auto patched = warp_work_required(true);
     BC_REQUIRE_NE(patched, plain);
     BC_REQUIRE(chain::compact::expand(patched) > chain::compact::expand(plain));
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__mainnet_36288__retarget_34272)
+{
+    const settings settings(selection::mainnet);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36288, settings).timestamp_retarget, 34272u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__mainnet_36289__retarget_36288)
+{
+    const settings settings(selection::mainnet);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36289, settings).timestamp_retarget, 36288u);
+}
+
+// Patched period start is one block earlier.
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_36288__retarget_34271)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36288, settings).timestamp_retarget, 34271u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_36289__retarget_36287)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(36289, settings).timestamp_retarget, 36287u);
+}
+
+// The first patched period starts at genesis.
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_2016__retarget_0)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(2016, settings).timestamp_retarget, 0u);
+}
+
+BC_AUTO_TEST_CASE(chain_state__get_map__litecoin_2017__retarget_2015)
+{
+    const settings settings(selection::litecoin);
+    BC_REQUIRE_EQUAL(chain_state::get_map(2017, settings).timestamp_retarget, 2015u);
 }
 
 // fork categories

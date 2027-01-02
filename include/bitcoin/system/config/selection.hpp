@@ -30,9 +30,10 @@ namespace config {
 /// The chain::selection words.
 struct selection_words
 {
-    static constexpr std::array<std::string_view, 7> words
+    static constexpr std::array<std::string_view, 8> words
     {
-        "", "mainnet", "testnet3", "testnet4", "regtest", "signet", "testnet5"
+        "", "mainnet", "testnet3", "testnet4", "regtest", "signet", "testnet5",
+        "litecoin"
     };
 };
 

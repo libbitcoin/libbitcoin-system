@@ -398,6 +398,69 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5_context__expected)
     BC_REQUIRE_EQUAL(configuration.milestone, genesis);
 }
 
+BC_AUTO_TEST_CASE(settings__construct__litecoin_context__expected)
+{
+    settings configuration(chain::selection::litecoin);
+    BC_REQUIRE(configuration.network == chain::selection::litecoin);
+    BC_REQUIRE(configuration.forks.difficult);
+    BC_REQUIRE(configuration.forks.retarget);
+    BC_REQUIRE(!configuration.forks.time_warp_patch);
+    BC_REQUIRE(!configuration.forks.block_storm_patch);
+    BC_REQUIRE(!configuration.forks.signet);
+    BC_REQUIRE(configuration.forks.ltc_time_warp_patch);
+    BC_REQUIRE(configuration.forks.ltc_retarget_overflow_patch);
+    BC_REQUIRE(configuration.forks.ltc_scrypt_proof_of_work);
+    BC_REQUIRE(!configuration.forks.bip54_timewarp);
+    BC_REQUIRE(!configuration.forks.bip54_timespan);
+    BC_REQUIRE(!configuration.forks.bip54_sigops);
+    BC_REQUIRE(!configuration.forks.bip54_txsize);
+    BC_REQUIRE(!configuration.forks.bip54_coinbase);
+    BC_REQUIRE(!configuration.forks.bip360);
+    BC_REQUIRE(!configuration.forks.bip_csmux);
+    BC_REQUIRE(!configuration.forks.bip_panic);
+    BC_REQUIRE(!configuration.forks.bip_p521);
+    BC_REQUIRE_EQUAL(configuration.block_spacing_seconds, 150u);
+    BC_REQUIRE_EQUAL(configuration.timestamp_limit_seconds, 7200u);
+    BC_REQUIRE_EQUAL(configuration.retargeting_interval_seconds, 302400u);
+    BC_REQUIRE_EQUAL(configuration.proof_of_work_limit, 0x1e0fffffu);
+    BC_REQUIRE_EQUAL(configuration.minimum_timespan(), 75600u);
+    BC_REQUIRE_EQUAL(configuration.maximum_timespan(), 1209600u);
+    BC_REQUIRE_EQUAL(configuration.retargeting_interval(), 2016u);
+    const chain::block genesis_block = configuration.genesis_block;
+    BC_REQUIRE_EQUAL(encode_base16(genesis_block.to_data(false)), "010000000000000000000000000000000000000000000000000000000000000000000000d9ced4ed1130f7b7faad9be25323ffafa33232a17c3edf6cfd97bee6bafbdd97b9aa8e4ef0ff0f1ecd513f7c0101000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4804ffff001d0104404e592054696d65732030352f4f63742f32303131205374657665204a6f62732c204170706c65e280997320566973696f6e6172792c2044696573206174203536ffffffff0100f2052a010000004341040184710fa689ad5023690c80f3a49c8f13f8d45b8c857fbcbc8bc4a8e4d3eb4b10f4d4604fa08dce601aaf0f470216fe1b51850b4acf21b179c45070ac7b03a9ac00000000");
+    BC_REQUIRE_EQUAL(encode_hash(genesis_block.hash()), "12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2");
+    BC_REQUIRE_EQUAL(configuration.bip16_activation_time, 1349049600u);
+    BC_REQUIRE(configuration.forks.bip90);
+    BC_REQUIRE_EQUAL(configuration.bip90_bip34_height, 710000u);
+    BC_REQUIRE_EQUAL(configuration.bip90_bip65_height, 918684u);
+    BC_REQUIRE_EQUAL(configuration.bip90_bip66_height, 811879u);
+    BC_REQUIRE_EQUAL(configuration.bip9_activation_period, 8064u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.start, 1485561600u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.timeout, 1517356801u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit0_deployment.threshold, 6048u);
+    BC_REQUIRE(!configuration.bip9_bit0_deployment.speedy);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit1_deployment.start, 1485561600u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit1_deployment.timeout, 1517356801u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit1_deployment.threshold, 6048u);
+    BC_REQUIRE(!configuration.bip9_bit1_deployment.speedy);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit2_deployment.start, 1637383556u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit2_deployment.timeout, 1668706532u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit2_deployment.threshold, 6048u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit2_deployment.activation_height, 0u);
+    BC_REQUIRE(configuration.bip9_bit2_deployment.speedy);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit3_deployment.threshold, 0u);
+    BC_REQUIRE_EQUAL(configuration.bip9_bit4_deployment.threshold, 0u);
+    BC_REQUIRE_EQUAL(configuration.initial_subsidy_bitcoin, 50u);
+    BC_REQUIRE_EQUAL(configuration.subsidy_interval_blocks, 840000u);
+    BC_REQUIRE_EQUAL(configuration.max_money(), 8399999990760000u);
+    BC_REQUIRE_EQUAL(configuration.initial_subsidy(), 5'000'000'000_u64);
+    BC_REQUIRE_EQUAL(configuration.checkpoints.size(), 16u);
+    BC_REQUIRE_EQUAL(configuration.checkpoints.front(), chain::checkpoint("198a7b4de1df9478e2463bd99d75b714eab235a2e63e741641dc8a759a9840e5", 721000u));
+    BC_REQUIRE_EQUAL(configuration.checkpoints.back(), chain::checkpoint("841a2965955dd288cfa707a755d05a54e45f8bd476835ec9af4402a2b59a2967", 1500u));
+    BC_REQUIRE_EQUAL(configuration.minimum_work, to_uintx(base16_hash("000000000000000000000000000000000000000000000702edaa57d42a9fd9e2")));
+    BC_REQUIRE_EQUAL(configuration.milestone, chain::checkpoint("62e2e3d21343a00994d38a63524867507dbeee6850e8fbf02e9c47a3ccf82f24", 2186382u));
+}
+
 // methods
 // ----------------------------------------------------------------------------
 
@@ -490,6 +553,19 @@ BC_AUTO_TEST_CASE(settings__prefix__testnet5_context__expected)
     BC_REQUIRE_EQUAL(instance.prefix.sp, "tsp");
     BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "tspscan");
     BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "tspspend");
+}
+
+BC_AUTO_TEST_CASE(settings__prefix__litecoin_context__expected)
+{
+    const settings instance{ chain::selection::litecoin };
+    BC_REQUIRE_EQUAL(instance.prefix.p2kh, wallet::ctx::ltc::main.p2kh);
+    BC_REQUIRE_EQUAL(instance.prefix.p2sh, wallet::ctx::ltc::main.p2sh);
+    BC_REQUIRE_EQUAL(instance.prefix.wif, wallet::ctx::ltc::main.wif);
+    BC_REQUIRE_EQUAL(instance.prefix.hd_prefixes(), wallet::ctx::ltc::main.hd_prefixes());
+    BC_REQUIRE_EQUAL(instance.prefix.p2w, "ltc");
+    BC_REQUIRE_EQUAL(instance.prefix.sp, "");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_scan, "");
+    BC_REQUIRE_EQUAL(instance.prefix.sp_spend, "");
 }
 
 BC_AUTO_TEST_CASE(settings__initial_block_subsidy_bitcoin__set_double_value__max_money_doubled)
@@ -602,6 +678,13 @@ BC_AUTO_TEST_CASE(settings__initialize__testnet5__testnet5)
     settings configuration{ chain::selection::testnet5 };
     configuration.initialize();
     BC_REQUIRE(configuration.genesis_network == chain::selection::testnet5);
+}
+
+BC_AUTO_TEST_CASE(settings__initialize__litecoin__litecoin)
+{
+    settings configuration{ chain::selection::litecoin };
+    configuration.initialize();
+    BC_REQUIRE(configuration.genesis_network == chain::selection::litecoin);
 }
 
 BC_AUTO_TEST_CASE(settings__initialize__default__none)

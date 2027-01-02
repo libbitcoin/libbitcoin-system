@@ -515,8 +515,13 @@ size_t chain_state::retarget_height(size_t height, const forks& forks,
 
     // Height must be a positive multiple of interval, so underflow safe.
     // If not retarget height get most recent so that it may be promoted.
-    return height - (is_retarget_height(height, retargeting_interval) ?
-        retargeting_interval : retarget_distance(height, retargeting_interval));
+    const auto distance = retarget_distance(height, retargeting_interval);
+    const auto retarget = height - (is_zero(distance) ? retargeting_interval :
+        distance);
+
+    // Conditionally patch time warp bug (e.g. Litecoin), except from genesis.
+    return (forks.ltc_time_warp_patch && !is_zero(retarget)) ?
+        sub1(retarget) : retarget;
 }
 
 // median_time_past
