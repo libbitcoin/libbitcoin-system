@@ -1976,7 +1976,23 @@ template <typename Word>
 static size_t insufficient_rows() NOEXCEPT
 {
     context_state out{};
-    return accessor::suffice<Word>(out.columns(), validated, required);
+    return accessor::suffice<Word>(out.columns(), validated, required).absent;
+}
+
+// The count of cells changed by the validated context swept again.
+template <typename Word>
+static size_t changed_again() NOEXCEPT
+{
+    auto out = suffice_as<Word>(validated);
+    return accessor::suffice<Word>(out.columns(), validated, required).changed;
+}
+
+// The count of cells changed by the validated context.
+template <typename Word>
+static size_t changed_rows() NOEXCEPT
+{
+    context_state out{};
+    return accessor::suffice<Word>(out.columns(), validated, required).changed;
 }
 
 // The count of rows left insufficient when a required flag is not held.
@@ -1984,7 +2000,7 @@ template <typename Word>
 static size_t unable_rows() NOEXCEPT
 {
     context_state out{};
-    return accessor::suffice<Word>(out.columns(), validated, missing);
+    return accessor::suffice<Word>(out.columns(), validated, missing).absent;
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__is_sufficient__contexts__expected)
@@ -2020,6 +2036,22 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated__four_insufficient)
     BC_REQUIRE_EQUAL(cell(out.cells, 19), unlabeled);
 }
 
+BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated__four_changed)
+{
+    BC_REQUIRE_EQUAL(changed_rows<link_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint128_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint256_t>(), 4u);
+    BC_REQUIRE_EQUAL(changed_rows<xint512_t>(), 4u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__suffice__validated_again__none_changed)
+{
+    BC_REQUIRE_EQUAL(changed_again<link_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint128_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint256_t>(), 0u);
+    BC_REQUIRE_EQUAL(changed_again<xint512_t>(), 0u);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__suffice__regained__only_flags_insufficient)
 {
     const auto out = suffice_twice<link_t>();
@@ -2032,7 +2064,7 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__regained__only_flags_insufficient)
 BC_AUTO_TEST_CASE(pool_algorithm__suffice__widened__flags_sufficient)
 {
     context_state out{};
-    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), widened, required), 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), widened, required).absent, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 0), unlabeled);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), unlabeled);
     BC_REQUIRE_EQUAL(cell(out.cells, 4), insufficient);
@@ -2043,7 +2075,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__confirmed__unchanged_and_uncounted)
     context_state out{};
     out.cells[2] = accessor::to_column(boundary);
     const auto count = accessor::suffice<link_t>(out.columns(), validated, required);
-    BC_REQUIRE_EQUAL(count, 3u);
+    BC_REQUIRE_EQUAL(count.absent, 3u);
+    BC_REQUIRE_EQUAL(count.changed, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), boundary);
 }
 
@@ -2052,8 +2085,8 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__purged__unchanged_and_uncounted)
     context_state out{};
     const auto purged = bit_or(absent, accessor::purged);
     out.cells[2] = accessor::to_column(purged);
-    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), validated, required), 3u);
-    BC_REQUIRE_EQUAL(accessor::suffice<xint512_t>(out.columns(), validated, required), 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<link_t>(out.columns(), validated, required).absent, 3u);
+    BC_REQUIRE_EQUAL(accessor::suffice<xint512_t>(out.columns(), validated, required).absent, 3u);
     BC_REQUIRE_EQUAL(cell(out.cells, 2), purged);
 }
 
@@ -2089,10 +2122,11 @@ BC_AUTO_TEST_CASE(pool_algorithm__suffice__entry__same_as_integral)
 {
     const auto expected = suffice_as<link_t>(validated);
     context_state out{};
-    size_t count{};
+    accessor::sufficiency_t count{};
     const auto report = pool::suffice(count, out.columns(), validated, required);
     BC_REQUIRE(out.cells == expected.cells);
-    BC_REQUIRE_EQUAL(count, 4u);
+    BC_REQUIRE_EQUAL(count.absent, 4u);
+    BC_REQUIRE_EQUAL(count.changed, 4u);
     BC_REQUIRE_EQUAL(report.rows, context_rows);
     BC_REQUIRE_EQUAL(report.passes, 1u);
     BC_REQUIRE(!report.device);
@@ -3529,6 +3563,22 @@ BC_AUTO_TEST_CASE(pool_algorithm__pack__closure_rows_over_space_left__lower_row_
     BC_REQUIRE(marks[3] == mark::unmarked);
 }
 
+// S leaves 20, which M fits but not with L, and T fills.
+BC_AUTO_TEST_CASE(pool_algorithm__pack__row_over_space_left_with_parent__lower_row_taken)
+{
+    gap_state gap{};
+    gap.totals[2] = accessor::to_column(totals_t{ 10, 15, 0 });
+    std::array<mark, 5> marks{};
+    std::vector<link_t> out{};
+    accessor::pack(out, marks, gap.columns(), { 0, 120, 100 }, 20);
+    BC_REQUIRE_EQUAL(out.size(), 2u);
+    BC_REQUIRE_EQUAL(out[0], 0u);
+    BC_REQUIRE_EQUAL(out[1], 4u);
+    BC_REQUIRE(marks[1] == mark::unmarked);
+    BC_REQUIRE(marks[2] == mark::unmarked);
+    BC_REQUIRE(marks[3] == mark::unmarked);
+}
+
 // The chunk of J with L (500) leaves K alone (700), which outrates Q (400).
 BC_AUTO_TEST_CASE(pool_algorithm__pack__chunk_descendant__outrates_next_cluster)
 {
@@ -3722,6 +3772,28 @@ BC_AUTO_TEST_CASE(pool_algorithm__project__cluster_rows_over_space_left__offered
     accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
     BC_REQUIRE_EQUAL(rows.size(), 1u);
     BC_REQUIRE_EQUAL(rows[0], 1u);
+    BC_REQUIRE(!out.exhausted);
+}
+
+// S leaves 20, which M and N fit but not with L. The second block takes L,
+// leaving 10, which M then fits.
+BC_AUTO_TEST_CASE(pool_algorithm__project__rows_over_space_left_with_parent__taken_after_parent_next_block)
+{
+    gap_state gap{};
+    gap.totals[1] = accessor::to_column(totals_t{ 100, 100, 0 });
+    gap.totals[2] = accessor::to_column(totals_t{ 1, 10, 0 });
+    gap.totals[3] = accessor::to_column(totals_t{ 1, 10, 0 });
+    gap.totals[4] = accessor::to_column(totals_t{ 1, 200, 0 });
+    projection_t out{};
+    std::vector<link_t> rows{};
+    out.marks.resize(5);
+    accessor::project(rows, out, gap.columns(), { 0, 120, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 1u);
+    BC_REQUIRE_EQUAL(rows[0], 0u);
+    accessor::project(rows, out, gap.columns(), { 0, 110, 100 }, 20);
+    BC_REQUIRE_EQUAL(rows.size(), 2u);
+    BC_REQUIRE_EQUAL(rows[0], 1u);
+    BC_REQUIRE_EQUAL(rows[1], 2u);
     BC_REQUIRE(!out.exhausted);
 }
 
@@ -3950,6 +4022,33 @@ static void unconfirm_by_columns(State& out,
 
     settle<link_t, State>(out);
     relabel(out);
+}
+
+// The rows not boundary made purged, by the columns.
+template <typename State>
+static void purge_by_columns(State& out,
+    const std::span<const link_t>& rows) NOEXCEPT
+{
+    for (const auto row: rows)
+    {
+        const auto own = cell(out.cells, row);
+        if (own != boundary)
+            out.cells[row] = accessor::to_column(accessor::raised(own,
+                accessor::purged));
+    }
+
+    settle<link_t, State>(out);
+    relabel(out);
+}
+
+// Wide table after rows are purged, by walk and by columns.
+static bool purges_wide_as_columns(const std::vector<link_t>& rows) NOEXCEPT
+{
+    auto walked = label_of<link_t, wide_state>();
+    auto scanned = label_of<link_t, wide_state>();
+    const auto complete = accessor::purge(walked.columns(), rows);
+    purge_by_columns(scanned, rows);
+    return complete && walked.cells == scanned.cells;
 }
 
 // Wide table after rows confirm with conflicts, and then after they unconfirm,
@@ -4246,6 +4345,39 @@ static bool walks_random_as_columns(uint32_t seed) NOEXCEPT
     return is_nonzero(complete);
 }
 
+// Random blocks confirmed and random rows purged, by walk and by columns.
+// Walk that meets oversized component is relabeled by columns,
+// and at least one purge must not.
+static bool purges_random_as_columns(uint32_t seed) NOEXCEPT
+{
+    constexpr size_t rows = 300;
+    constexpr size_t steps = 40;
+    std::mt19937 generator(add1(seed));
+    random_state walked{ rows, seed };
+    auto scanned = walked;
+    size_t complete{};
+
+    for (size_t step{}; step < steps; ++step)
+    {
+        const auto block = random_rows(generator, 4, rows);
+        if (!accessor::confirm(walked.columns(), block, {}))
+            relabel(walked);
+
+        confirm_by_columns(scanned, block, {});
+        const auto purged = random_rows(generator, 4, rows);
+        if (accessor::purge(walked.columns(), purged))
+            ++complete;
+        else
+            relabel(walked);
+
+        purge_by_columns(scanned, purged);
+        if (walked.cells != scanned.cells)
+            return false;
+    }
+
+    return is_nonzero(complete);
+}
+
 BC_AUTO_TEST_CASE(pool_algorithm__admit__contested_row__labeled_into_component)
 {
     auto labeled = label<link_t>();
@@ -4341,6 +4473,49 @@ BC_AUTO_TEST_CASE(pool_algorithm__unconfirm__conflict__component_restored)
     BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 0u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 3), 0u);
     BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__a__purged_and_child_absent_rest_unlabeled)
+{
+    auto labeled = label<link_t>();
+    const auto purged = bit_or(absent, accessor::purged);
+    const auto complete = accessor::purge(labeled.columns(), std::vector<link_t>{ 1 });
+    BC_REQUIRE(complete);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 0), unlabeled);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 1), purged);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 2), unlabeled);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 3), inherited);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 4), unlabeled);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__child__component_kept)
+{
+    auto labeled = label<link_t>();
+    const auto purged = bit_or(absent, accessor::purged);
+    const auto complete = accessor::purge(labeled.columns(), std::vector<link_t>{ 3 });
+    BC_REQUIRE(complete);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 0), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 1), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 2), 0u);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 3), purged);
+    BC_REQUIRE_EQUAL(cell(labeled.cells, 4), 0u);
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__wide__same_as_columns)
+{
+    BC_REQUIRE(purges_wide_as_columns({ 0 }));
+    BC_REQUIRE(purges_wide_as_columns({ 1, 12 }));
+    BC_REQUIRE(purges_wide_as_columns({ 3, 9 }));
+    BC_REQUIRE(purges_wide_as_columns({ 0, 31 }));
+    BC_REQUIRE(purges_wide_as_columns({ 4, 10, 17, 38 }));
+}
+
+BC_AUTO_TEST_CASE(pool_algorithm__purge__random__same_as_columns)
+{
+    BC_REQUIRE(purges_random_as_columns(1));
+    BC_REQUIRE(purges_random_as_columns(2));
+    BC_REQUIRE(purges_random_as_columns(3));
+    BC_REQUIRE(purges_random_as_columns(4));
 }
 
 BC_AUTO_TEST_CASE(pool_algorithm__confirm__wide__same_as_columns)

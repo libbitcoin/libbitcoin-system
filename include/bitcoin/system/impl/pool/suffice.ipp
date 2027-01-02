@@ -50,22 +50,26 @@ constexpr bool algorithm::is_sufficient(const context_t& stored,
 // ----------------------------------------------------------------------------
 
 template <typename Word>
-constexpr size_t algorithm::suffice(const columns_t& columns,
-    const context_t& context, uint32_t required) NOEXCEPT
+constexpr algorithm::sufficiency_t algorithm::suffice(
+    const columns_t& columns, const context_t& context,
+    uint32_t required) NOEXCEPT
 {
-    return suffice_<Word>(zero, columns, context, required);
+    sufficiency_t out{};
+    suffice_<Word>(out, zero, columns, context, required);
+    return out;
 }
 
 // Rows.
 // ----------------------------------------------------------------------------
 
-constexpr bool algorithm::suffice(const columns_t& columns, link_t row,
-    const context_t& context, uint32_t required) NOEXCEPT
+constexpr void algorithm::suffice(sufficiency_t& out,
+    const columns_t& columns, link_t row, const context_t& context,
+    uint32_t required) NOEXCEPT
 {
     const auto own = from_column(columns.cells[row]);
     const auto gone = is_absent(own) && is_nonzero(bit_and(own, purged));
     if (gone || is_boundary(own))
-        return false;
+        return;
 
     const context_t stored
     {
@@ -79,19 +83,23 @@ constexpr bool algorithm::suffice(const columns_t& columns, link_t row,
         raised(own, insufficient);
 
     if (next != own)
+    {
         columns.cells[row] = to_column(next);
+        ++out.changed;
+    }
 
-    return !sufficient;
+    if (!sufficient)
+        ++out.absent;
 }
 
 // Lanes.
 // ----------------------------------------------------------------------------
 
 template <typename Word>
-constexpr size_t algorithm::suffice_(size_t index, const columns_t& columns,
-    const context_t& context, uint32_t required) NOEXCEPT
+constexpr void algorithm::suffice_(sufficiency_t& out, size_t index,
+    const columns_t& columns, const context_t& context,
+    uint32_t required) NOEXCEPT
 {
-    size_t count{};
     const auto size = columns.cells.size();
     if constexpr (is_extended<Word>)
     {
@@ -132,23 +140,19 @@ constexpr size_t algorithm::suffice_(size_t index, const columns_t& columns,
                     continue;
 
                 for (auto row = index; row < index + lanes; ++row)
-                    if (suffice(columns, possible_narrow_cast<link_t>(row),
-                        context, required))
-                        ++count;
+                    suffice(out, columns, possible_narrow_cast<link_t>(row),
+                        context, required);
             }
         }
 
         using next = narrower<Word, link_t>;
-        return count + suffice_<next>(index, columns, context, required);
+        suffice_<next>(out, index, columns, context, required);
     }
     else
     {
         for (; index < size; ++index)
-            if (suffice(columns, possible_narrow_cast<link_t>(index), context,
-                required))
-                ++count;
-
-        return count;
+            suffice(out, columns, possible_narrow_cast<link_t>(index), context,
+                required);
     }
 }
 
